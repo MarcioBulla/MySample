@@ -1,0 +1,9 @@
+---
+const { publicSelected = false } = Astro.props;
+---
+<label>Visibilidade
+  <select name="visibility">
+    <option value="private" selected={!publicSelected}>Privado</option>
+    <option value="public" selected={publicSelected}>Público</option>
+  </select>
+</label>

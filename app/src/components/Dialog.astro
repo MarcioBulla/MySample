@@ -1,0 +1,12 @@
+---
+import Icon from './Icon.astro';
+import Status from './Status.astro';
+const { id, title, preview = true } = Astro.props;
+---
+<dialog id={id} aria-labelledby={id + '-title'}>
+  <header class="dialog-header">
+    <div>{preview && <Status/>}<h2 id={id + '-title'}>{title}</h2></div>
+    <form method="dialog"><button class="icon-button" aria-label="Fechar"><Icon name="close"/></button></form>
+  </header>
+  <div class="dialog-body"><slot/></div>
+</dialog>

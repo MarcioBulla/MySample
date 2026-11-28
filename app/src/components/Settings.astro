@@ -1,0 +1,38 @@
+---
+import { settings } from '../routes';
+import PageTitle from './PageTitle.astro';
+import Dialog from './Dialog.astro';
+import Action from './Action.astro';
+import Status from './Status.astro';
+const { section = 'general', renderDialogs = false } = Astro.props;
+const active = settings.find(([slug]) => slug === section) ?? settings[0];
+const descriptions: Record<string, string> = {
+  Preferências: 'Opções locais e padrões da área de trabalho.',
+  Idioma: 'Idioma da interface e formatação regional.',
+  Aparência: 'Tema claro, escuro ou vinculado ao sistema.',
+  Perfil: 'Nome, identificação e preferências da conta.',
+  Autenticação: 'Métodos de acesso e fatores de segurança.',
+  Sessões: 'Dispositivos e revogação de sessões.',
+  'Identificação de amostras': 'Formato dos identificadores físicos e códigos de leitura humana.',
+  'Modelos de etiqueta': 'Modelos e dimensões padrão de estoque.',
+  Impressora: 'Conexão e perfil da NIIMBOT D11-H.',
+  Scanner: 'Câmera, Data Matrix e consulta por UID.',
+  Hermes: 'Configuração de revisão editorial e tradução.',
+  MCP: 'Acesso autorizado por escopo a registros científicos.',
+  Forgejo: 'Referência de código, CI e entrega da aplicação.',
+  Armazenamento: 'Espaço destinado a metadados e arquivos científicos.',
+  Backup: 'Política de cópia e retenção.',
+  Exportação: 'Formatos e escopo de exportação científica.',
+  Recuperação: 'Plano de restauração e verificação.',
+};
+---
+{renderDialogs ? active[2].map((entry, index) => entry !== 'Aparência' && entry !== 'Hermes' && <Dialog id={`setting-${index}`} title={entry}><p>{descriptions[entry]}</p>{entry === 'MCP' && <div class="note">Serviço indisponível. A política de acesso será aplicada por usuário e escopo.</div>}</Dialog>) : <>
+  <PageTitle title="Configurações" description="Preferências, conta e opções do laboratório."/>
+  <nav class="subnav" aria-label="Categorias de configuração">{settings.map(([slug, label]) => <a href={slug === 'general' ? '/settings' : `/settings/${slug}`} aria-current={slug === section ? 'page' : undefined}>{label}</a>)}</nav>
+  <section class="panel">
+    <header class="panel-header"><h2>{active[1]}</h2></header>
+    <div class="table-scroll"><table><thead><tr><th scope="col">Opção</th><th scope="col">Descrição</th><th scope="col">Ação</th></tr></thead><tbody>
+      {active[2].map((entry, index) => <tr><th scope="row">{entry}</th><td>{descriptions[entry]}</td><td>{entry === 'Aparência' ? <div class="actions"><button class="button" data-theme-value="system" aria-pressed="true">Sistema</button><button class="button" data-theme-value="light" aria-pressed="false">Claro</button><button class="button" data-theme-value="dark" aria-pressed="false">Escuro</button></div> : <div class="actions"><Status/>{entry === 'Hermes' ? <Action href="/hermes">Abrir</Action> : <Action dialog={`setting-${index}`}>Abrir</Action>}</div>}</td></tr>)}
+    </tbody></table></div>
+  </section>
+</>}

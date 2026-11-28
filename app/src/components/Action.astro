@@ -1,0 +1,6 @@
+---
+import Icon from './Icon.astro';
+const { href, dialog, icon, primary = false, label, disabled = false } = Astro.props;
+---
+{href ? <a class:list={['button', { primary }]} href={href}>{icon && <Icon name={icon} size={17}/>}<slot/></a> :
+<button class:list={['button', { primary }]} type="button" data-dialog={dialog} aria-label={label} disabled={disabled}>{icon && <Icon name={icon} size={17}/>}<slot/></button>}

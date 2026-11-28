@@ -1,0 +1,10 @@
+---
+import Icon from './Icon.astro';
+const { icon = 'file', title, description } = Astro.props;
+---
+<div class="empty">
+  <span class="empty-icon"><Icon name={icon} size={23}/></span>
+  <strong>{title}</strong>
+  {description && <p>{description}</p>}
+  <slot/>
+</div>

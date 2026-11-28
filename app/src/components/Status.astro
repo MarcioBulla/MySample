@@ -1,0 +1,5 @@
+---
+import Icon from './Icon.astro';
+const { state = 'preview' } = Astro.props;
+---
+<span class:list={['badge', state]}>{state === 'private' ? <Icon name="lock" size={13}/> : state === 'public' ? <Icon name="globe" size={13}/> : null}{({ preview: 'Prévia de interface', private: 'Privado', public: 'Público', test: 'Demonstração' })[state as string]}</span>

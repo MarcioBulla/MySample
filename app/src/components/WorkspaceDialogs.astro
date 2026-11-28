@@ -1,0 +1,55 @@
+---
+import Dialog from './Dialog.astro';
+import Icon from './Icon.astro';
+import Action from './Action.astro';
+import Visibility from './Visibility.astro';
+import { fixture, sections, templates } from '../routes';
+---
+<Dialog id="scan" title="Escanear amostra">
+  <div class="scanner-preview"><Icon name="scan" size={52}/><span>Área reservada à câmera</span></div>
+  <p class="muted">Decodificação de Data Matrix e QR Code prevista para a integração do scanner.</p>
+  <div class="fields two">
+    <label>Câmera<select disabled><option>Seleção indisponível</option></select></label>
+    <label>Imagem para leitura<input type="file" accept="image/*" disabled/></label>
+  </div>
+  <label>UID manual<input maxlength="16" placeholder="16 caracteres Crockford Base32" autocapitalize="characters"/></label>
+  <div class="dialog-footer"><Action dialog="scan-lookup" primary>Consultar UID</Action></div>
+</Dialog>
+<Dialog id="scan-lookup" title="Consulta de UID">
+  <p>A consulta será disponibilizada com o cadastro de amostras.</p>
+</Dialog>
+<Dialog id="new-group" title="Novo grupo">
+  <p>Experimente o formulário. O cadastro será habilitado com a persistência.</p>
+  <div class="fields">
+    <label>Nome do grupo<input required placeholder="Nome do grupo"/></label>
+    <label>Descrição opcional<textarea rows="3"></textarea></label>
+    <label>Grupo pai opcional<select><option>Nenhum</option><option>Test (demonstração)</option></select></label>
+    <Visibility/>
+  </div>
+  <div class="dialog-footer"><button class="button" type="button" data-close>Cancelar</button><Action disabled primary>Criar grupo</Action></div>
+</Dialog>
+<Dialog id="new-sample" title="Nova amostra">
+  <p>Escolha um grupo existente para visualizar os campos de cadastro.</p>
+  <div class="fields">
+    <label>Grupo <select id="sample-group" name="group" aria-label="Grupo" required><option value="">Selecione um grupo</option><option value="test">Test (demonstração)</option></select></label>
+    <div id="group-selection-help" class="note">Uma amostra precisa pertencer a um grupo. <button class="text-button" type="button" data-dialog="new-group">Criar um grupo</button></div>
+    <fieldset id="sample-fields" disabled aria-label="Dados da amostra">
+      <label>Nome da amostra<input required placeholder="Nome da amostra"/></label>
+      <label>Modelo<select>{templates.map(name => <option>{name}</option>)}</select></label>
+      <label>Metadados iniciais opcionais<textarea rows="2"></textarea></label>
+      <Visibility/>
+    </fieldset>
+  </div>
+  <div class="dialog-footer"><button class="button" type="button" data-close>Cancelar</button><Action disabled primary>Criar amostra</Action></div>
+</Dialog>
+<Dialog id="search" title="Busca global" preview={false}>
+  <label>Buscar no espaço de trabalho<input id="global-search" type="search" placeholder="Módulo, grupo ou amostra" autofocus/></label>
+  <ul class="search-results">
+    {[...sections.flatMap(section => Array.from(section.items)), [fixture.groupUrl, 'Test · grupo de demonstração', 'folder'], [fixture.sampleUrl, 'Sample01 · amostra de demonstração', 'flask']].map(([url, name, icon]) => <li data-search-item><a href={url}><Icon name={icon} size={17}/>{name}</a></li>)}
+  </ul>
+  <p id="search-empty" hidden>Nenhum resultado.</p>
+</Dialog>
+<Dialog id="logout" title="Encerrar sessão">
+  <p>Visualização do fluxo de saída. Nenhuma sessão autenticada está ativa neste protótipo.</p>
+  <div class="dialog-footer"><Action href="/login">Ver página de entrada</Action></div>
+</Dialog>

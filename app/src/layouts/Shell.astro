@@ -1,0 +1,203 @@
+---
+import Icon from '../components/Icon.astro';
+import WorkspaceDialogs from '../components/WorkspaceDialogs.astro';
+import { sections } from '../routes';
+import '../styles/system.css';
+const { title, publicView = false, standalone = false } = Astro.props;
+const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
+const themeOptions = [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']];
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="color-scheme" content="light dark"/>
+    <title>{title} · MySample</title>
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('mysample-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        if (localStorage.getItem('mysample-sidebar') === 'compact') document.documentElement.dataset.sidebar = 'compact';
+      } catch {}
+    </script>
+  </head>
+  <body class:list={[{ 'public-view': publicView, standalone }]}>
+    <a href="#main" class="skip-link">Pular para o conteúdo</a>
+    {(!publicView && !standalone) && <aside id="workspace-sidebar" class="sidebar" aria-label="Área de trabalho">
+      <a class="brand" href="/" aria-label="MySample, visão geral"><span class="brand-mark"><Icon name="logo" size={23}/></span><span class="brand-copy"><strong>MySample</strong><small>Estação científica</small></span></a>
+      <nav aria-label="Navegação principal">
+        {sections.map(section => <div class="nav-section">
+          <p>{section.name}</p>
+          {section.items.map(([href, label, icon]) => {
+            const active = pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
+            return <a href={href} class:list={[{ active }]} aria-current={pathname === href ? 'page' : active ? 'location' : undefined} aria-label={label} title={label}><Icon name={icon} size={18}/><span>{label}</span></a>;
+          })}
+        </div>)}
+      </nav>
+      <div class="sidebar-footer"><span class="prototype-dot"></span><span>Protótipo local</span><button type="button" class="icon-button" id="compact-sidebar" aria-label="Recolher barra lateral" aria-pressed="false" title="Recolher barra lateral"><Icon name="panel" size={18}/></button></div>
+    </aside>}
+    {(!publicView && !standalone) && <button class="drawer-scrim" id="drawer-scrim" aria-label="Fechar navegação" tabindex="-1" hidden></button>}
+    <div class="app-frame">
+      <header class="topbar">
+        {(!publicView && !standalone) ? <>
+          <button id="open-navigation" class="icon-button mobile-toggle" type="button" aria-label="Abrir navegação" aria-controls="workspace-sidebar" aria-expanded="false"><Icon name="menu"/></button>
+          <a class="mobile-brand" href="/" aria-label="MySample, visão geral"><Icon name="logo" size={24}/></a>
+          <button class="global-search" type="button" data-dialog="search" aria-label="Busca global"><Icon name="search" size={18}/><span>Buscar no MySample</span><kbd>⌘ K</kbd></button>
+          <div class="top-actions">
+            <button class="button top-action scan-action" type="button" data-dialog="scan" aria-label="Escanear" title="Escanear"><Icon name="scan" size={17}/><span>Escanear</span></button>
+            <button class="button top-action" type="button" data-dialog="new-group" aria-label="Novo grupo" title="Novo grupo"><Icon name="folder-plus" size={18}/><span>Novo grupo</span></button>
+            <button class="button top-action primary" type="button" data-dialog="new-sample" aria-label="Nova amostra" title="Nova amostra"><Icon name="plus" size={18}/><span>Nova amostra</span></button>
+          </div>
+        </> : <>
+          <a class="brand public-brand" href={publicView ? '/catalog' : '/'}><span class="brand-mark"><Icon name="logo" size={22}/></span><strong>MySample</strong></a>
+          <nav class="public-nav" aria-label="Navegação externa"><a href={publicView ? '/login' : '/catalog'}>{publicView ? 'Entrar' : 'Catálogo público'}</a><a href="/">Área de trabalho</a></nav>
+        </>}
+        <details class="popover">
+          <summary class="icon-button" aria-label="Tema" title="Tema"><Icon name="sun" size={19}/></summary>
+          <div class="menu-popover theme-menu" aria-label="Preferência de tema">
+            {themeOptions.map(([value, label]) => <button type="button" data-theme-value={value} aria-pressed={value === 'system'}>{label}</button>)}
+          </div>
+        </details>
+        {(!publicView && !standalone) && <details class="popover user-menu">
+          <summary class="user-trigger" aria-label="Menu da conta"><span class="avatar">MS</span><Icon name="caret" size={13}/></summary>
+          <div class="menu-popover">
+            <div class="menu-profile"><strong>Área de demonstração</strong><small>Sem sessão autenticada</small></div>
+            <a href="/settings/account">Configurações da conta</a><a href="/auth-required">Sessão necessária</a><a href="/access-denied">Acesso negado</a><a href="/login">Entrar</a><button type="button" data-dialog="logout">Sair</button>
+          </div>
+        </details>}
+      </header>
+      <main id="main" tabindex="-1" class="content"><slot/></main>
+    </div>
+    <slot name="dialogs"/>
+    {(!publicView && !standalone) && <WorkspaceDialogs/>}
+    <script>
+      const root = document.documentElement;
+      const store = (key: string, value: string) => {
+        try { localStorage.setItem(key, value); } catch {}
+      };
+      const syncTheme = () => {
+        const theme = root.dataset.theme ?? 'system';
+        document.querySelectorAll<HTMLButtonElement>('[data-theme-value]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.themeValue === theme));
+        });
+      };
+      syncTheme();
+      const compact = document.querySelector<HTMLButtonElement>('#compact-sidebar');
+      const syncSidebar = () => {
+        const collapsed = root.dataset.sidebar === 'compact';
+        compact?.setAttribute('aria-pressed', String(collapsed));
+        compact?.setAttribute('aria-label', collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral');
+        if (compact) compact.title = compact.getAttribute('aria-label') ?? '';
+      };
+      syncSidebar();
+      compact?.addEventListener('click', () => {
+        root.dataset.sidebar = root.dataset.sidebar === 'compact' ? 'expanded' : 'compact';
+        store('mysample-sidebar', root.dataset.sidebar);
+        syncSidebar();
+      });
+      const navigation = document.querySelector<HTMLButtonElement>('#open-navigation');
+      const scrim = document.querySelector<HTMLButtonElement>('#drawer-scrim');
+      const sidebar = document.querySelector<HTMLElement>('#workspace-sidebar');
+      const mobile = matchMedia('(max-width: 800px)');
+      const setDrawer = (open: boolean, restore = false) => {
+        document.body.classList.toggle('drawer-open', open);
+        navigation?.setAttribute('aria-expanded', String(open));
+        if (scrim) scrim.hidden = !open;
+        if (sidebar) sidebar.inert = mobile.matches && !open;
+        const main = document.querySelector<HTMLElement>('#main');
+        if (main) main.inert = open;
+        if (open) sidebar?.querySelector<HTMLElement>('a')?.focus();
+        if (restore) navigation?.focus();
+      };
+      setDrawer(false);
+      mobile.addEventListener('change', () => setDrawer(false));
+      navigation?.addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open'), document.body.classList.contains('drawer-open')));
+      scrim?.addEventListener('click', () => setDrawer(false, true));
+      let returnFocus: HTMLElement | null = null;
+      function openDialog(key: string, trigger: HTMLElement | null) {
+        const dialog = document.getElementById(key);
+        if (!(dialog instanceof HTMLDialogElement)) return;
+        const active = document.querySelector<HTMLDialogElement>('dialog[open]');
+        if (active === dialog) return;
+        if (active) active.close('switch');
+        else returnFocus = trigger;
+        dialog.returnValue = '';
+        dialog.showModal();
+      }
+      document.querySelectorAll('dialog').forEach(dialog => {
+        dialog.addEventListener('close', () => {
+          if (dialog.returnValue !== 'switch') {
+            returnFocus?.focus();
+            returnFocus = null;
+          }
+        });
+        dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+      });
+      document.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+        const trigger = event.target.closest<HTMLElement>('[data-dialog]');
+        document.querySelectorAll('details.popover[open]').forEach(menu => {
+          if (!menu.contains(event.target as Node) || trigger) menu.removeAttribute('open');
+        });
+        if (trigger?.dataset.dialog) {
+          if (document.body.classList.contains('drawer-open')) setDrawer(false);
+          openDialog(trigger.dataset.dialog, trigger.closest('details')?.querySelector('summary') ?? trigger);
+        }
+        const closer = event.target.closest('[data-close]');
+        closer?.closest('dialog')?.close();
+        const themeChoice = event.target.closest<HTMLButtonElement>('[data-theme-value]');
+        if (themeChoice?.dataset.themeValue) {
+          const theme = themeChoice.dataset.themeValue;
+          if (theme === 'system') delete root.dataset.theme;
+          else root.dataset.theme = theme;
+          store('mysample-theme', theme);
+          syncTheme();
+          const menu = themeChoice.closest('details');
+          menu?.removeAttribute('open');
+          menu?.querySelector('summary')?.focus();
+        }
+      });
+      document.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && document.getElementById('search') && !document.querySelector('dialog[open]')) {
+          event.preventDefault();
+          openDialog('search', document.activeElement as HTMLElement);
+        }
+        if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+          if (document.body.classList.contains('drawer-open')) setDrawer(false, true);
+          document.querySelectorAll('details.popover[open]').forEach(menu => {
+            menu.removeAttribute('open');
+            menu.querySelector('summary')?.focus();
+          });
+        }
+      });
+      const group = document.querySelector<HTMLSelectElement>('#sample-group');
+      const fields = document.querySelector<HTMLFieldSetElement>('#sample-fields');
+      if (group && fields) {
+        const updateGroupSelection = () => { fields.disabled = group.value !== 'test'; };
+        group.addEventListener('change', updateGroupSelection);
+        updateGroupSelection();
+      }
+      const search = document.querySelector<HTMLInputElement>('#global-search');
+      const searchItems = Array.from(document.querySelectorAll<HTMLElement>('[data-search-item]'));
+      search?.addEventListener('input', () => {
+        const query = search.value.trim().toLocaleLowerCase('pt-BR');
+        searchItems.forEach(item => { item.hidden = !item.textContent?.toLocaleLowerCase('pt-BR').includes(query); });
+        document.getElementById('search-empty')?.toggleAttribute('hidden', searchItems.some(item => !item.hidden));
+      });
+      const filter = document.querySelector<HTMLInputElement>('[data-filter]');
+      const visibility = document.querySelector<HTMLSelectElement>('[data-visibility-filter]');
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-row]'));
+      const updateFilter = () => {
+        const query = filter?.value.trim().toLocaleLowerCase('pt-BR') ?? '';
+        rows.forEach(row => {
+          row.hidden = !row.textContent?.toLocaleLowerCase('pt-BR').includes(query)
+            || Boolean(visibility?.value && visibility.value !== row.dataset.visibility);
+        });
+        document.querySelector('[data-filter-empty]')?.toggleAttribute('hidden', rows.some(row => !row.hidden));
+      };
+      filter?.addEventListener('input', updateFilter);
+      visibility?.addEventListener('change', updateFilter);
+    </script>
+  </body>
+</html>

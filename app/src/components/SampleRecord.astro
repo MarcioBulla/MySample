@@ -1,0 +1,76 @@
+---
+import { fixture, templates } from '../routes';
+import Action from './Action.astro';
+import Status from './Status.astro';
+import PageTitle from './PageTitle.astro';
+import Dialog from './Dialog.astro';
+import Empty from './Empty.astro';
+import Visibility from './Visibility.astro';
+const { renderDialogs = false } = Astro.props;
+const sampleLinks = [
+  ['calculations', 'Cálculos', 'grid'], ['labels', 'Label', 'tag'],
+  ['print', 'Imprimir etiqueta', 'printer'], ['genealogy', 'Genealogia', 'tree'],
+  ['hermes', 'Solicitar revisão Hermes', 'spark'], ['characterizations', 'Caracterizações', 'file'],
+  ['files', 'Arquivos científicos', 'folder'],
+];
+const editorTools = ['Título', 'Negrito', 'Lista', 'Tabela', 'Equação', 'Figura', 'Código', 'Referência'];
+---
+{renderDialogs ? <>
+  <Dialog id="edit-sample" title="Editar amostra">
+    <div class="fields"><label>Nome da amostra<input value={fixture.name}/></label><label>Código de leitura humana<input value={fixture.code}/></label><label>Grupo<select><option>Test (demonstração)</option></select></label><Visibility/></div>
+    <div class="dialog-footer"><Action disabled primary>Salvar alterações</Action></div>
+  </Dialog>
+  <Dialog id="insert-section" title="Inserir seção reutilizável">
+    <label>Modelo de seção<select><option>Selecione um modelo</option><option>Observações</option><option>Método</option><option>Resultados</option></select></label>
+    <div class="dialog-footer"><Action disabled primary>Inserir seção</Action></div>
+  </Dialog>
+  <Dialog id="editor-tool" title="Ferramentas do editor">
+    <p>O editor científico terá formatação e blocos estruturados. O campo de prévia aceita texto temporário.</p>
+  </Dialog>
+  <Dialog id="characterization" title="Nova caracterização">
+    <div class="fields"><label>Nome<input placeholder="Nome da caracterização"/></label><label>Modelo<select><option>Selecione um modelo</option><option>Caracterização genérica</option></select></label><Visibility/></div><p>Uma caracterização descreve a amostra de origem. Uma porção física separada é cadastrada como amostra derivada.</p>
+    <div class="dialog-footer"><Action disabled primary>Criar caracterização</Action></div>
+  </Dialog>
+  <Dialog id="derived-sample" title="Nova amostra derivada">
+    <div class="fields"><label>Amostra de origem<input value={fixture.name} readonly/></label><label>Nome da porção física<input/></label><label>Grupo<select required><option value="">Selecione um grupo</option><option>Test (demonstração)</option></select></label><label>Modelo<select>{templates.map(name => <option>{name}</option>)}</select></label><Visibility/></div>
+    <p>A porção física terá UID próprio quando o cadastro estiver disponível.</p><div class="dialog-footer"><Action disabled primary>Criar derivada</Action></div>
+  </Dialog>
+  <Dialog id="add-file" title="Adicionar arquivo científico">
+    <div class="fields"><label>Arquivo<input type="file" disabled/></label><label>Descrição<textarea rows="2"></textarea></label><Visibility/></div>
+    <div class="dialog-footer"><Action disabled primary>Adicionar arquivo</Action></div>
+  </Dialog>
+</> : <>
+  <nav class="breadcrumbs" aria-label="Localização"><a href="/groups">Grupos</a><span>/</span><a href={fixture.groupUrl}>Test</a><span>/</span><span aria-current="page">{fixture.name}</span></nav>
+  <PageTitle title={fixture.name} description={fixture.code}><Status state="private"/><Status state="test"/><Action href="/catalog/sample-preview" icon="globe">Prévia pública</Action><Action dialog="edit-sample" primary>Editar amostra</Action></PageTitle>
+  <div class="split">
+    <div class="stack">
+      <section class="panel" aria-labelledby="editor-title">
+        <div class="panel-header"><h2 id="editor-title">Documentação científica</h2><Status/></div>
+        <div class="editor-toolbar" role="group" aria-label="Ferramentas de edição">
+          {editorTools.map(tool => <Action dialog="editor-tool">{tool}</Action>)}<Action icon="plus" dialog="insert-section">Inserir seção</Action>
+        </div>
+        <textarea class="editor-area" aria-label="Documento científico" placeholder="Comece a escrever. O texto digitado nesta prévia é temporário."></textarea>
+      </section>
+      <section class="panel"><div class="panel-header"><h2>Registros relacionados</h2></div><Empty title="Sem registros relacionados" description="Caracterizações, arquivos e amostras derivadas aparecerão aqui quando forem cadastrados."/></section>
+    </div>
+    <aside class="stack" aria-label="Contexto da amostra">
+      <section class="panel">
+        <div class="panel-header"><h2>Identificação</h2></div>
+        <div class="panel-body"><dl class="metadata">
+          <div><dt>UID ilustrativo</dt><dd><code>{fixture.uid}</code></dd></div>
+          <div><dt>Código de leitura humana</dt><dd>{fixture.code}</dd></div>
+          <div><dt>Grupo</dt><dd><a href={fixture.groupUrl}>Test</a></dd></div>
+          <div><dt>Autor</dt><dd>Pesquisador de exemplo</dd></div>
+          <div><dt>Data</dt><dd>—</dd></div>
+        </dl></div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><h2>Ações da amostra</h2></div>
+        <div class="panel-body actions">
+          <Action dialog="characterization" icon="plus">Criar caracterização</Action><Action dialog="derived-sample" icon="tree">Criar amostra derivada</Action><Action dialog="add-file" icon="folder-plus">Adicionar arquivo</Action>
+          {sampleLinks.map(([url, title, icon]) => <Action href={url === 'characterizations' || url === 'files' ? `/samples/sample01/${url}` : `/${url}?sample=sample01`} icon={icon}>{title}</Action>)}
+        </div>
+      </section>
+    </aside>
+  </div>
+</>}

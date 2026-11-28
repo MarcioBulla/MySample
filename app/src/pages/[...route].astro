@@ -1,0 +1,121 @@
+---
+import Shell from '../layouts/Shell.astro';
+import PageTitle from '../components/PageTitle.astro';
+import Action from '../components/Action.astro';
+import Status from '../components/Status.astro';
+import Dialog from '../components/Dialog.astro';
+import Empty from '../components/Empty.astro';
+import FixtureTable from '../components/FixtureTable.astro';
+import Filters from '../components/Filters.astro';
+import Visibility from '../components/Visibility.astro';
+import SampleRecord from '../components/SampleRecord.astro';
+import Bench from '../components/Bench.astro';
+import Settings from '../components/Settings.astro';
+import Guide from '../components/Guide.astro';
+import { fixture, guide, settings } from '../routes';
+
+export function getStaticPaths() {
+  const titles: Record<string, string> = {
+    samples: 'Amostras', groups: 'Grupos', 'groups/test': 'Test',
+    'samples/sample01': 'Sample01', 'samples/sample01/characterizations': 'Caracterizações',
+    'samples/sample01/files': 'Arquivos científicos', templates: 'Biblioteca de modelos',
+    calculations: 'Cálculos', labels: 'Label', print: 'Imprimir etiqueta',
+    genealogy: 'Genealogia', hermes: 'Hermes', catalog: 'Catálogo público',
+    'catalog/sample-preview': 'Prévia de ficha pública', guide: 'Guia', settings: 'Configurações',
+    login: 'Entrar', 'auth-required': 'Sessão necessária', 'access-denied': 'Acesso negado',
+  };
+  const routes = Object.entries(titles);
+  guide.slice(1).forEach(([slug, label]) => routes.push([`guide/${slug}`, label]));
+  settings.slice(1).forEach(([slug, label]) => routes.push([`settings/${slug}`, label]));
+  return routes.map(([route, title]) => ({ params: { route }, props: { title } }));
+}
+const { title } = Astro.props;
+const route = Astro.params.route ?? '';
+const groupDetail = route === 'groups/test';
+const listing = ['groups', 'samples', 'groups/test'].includes(route);
+const record = route === 'samples/sample01';
+const files = route === 'samples/sample01/files';
+const related = files || route === 'samples/sample01/characterizations';
+const bench = ['templates', 'calculations', 'labels', 'print', 'genealogy', 'hermes'].includes(route);
+const documentation = route === 'guide' || route.startsWith('guide/');
+const preferences = route === 'settings' || route.startsWith('settings/');
+const publicView = route === 'catalog' || route.startsWith('catalog/');
+const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
+---
+<Shell title={title} publicView={publicView} standalone={standalone}>
+  {listing && <>
+    {groupDetail && <nav class="breadcrumbs" aria-label="Localização"><a href="/groups">Grupos</a><span>/</span><span aria-current="page">Test</span></nav>}
+    <PageTitle title={title} description={groupDetail ? 'Grupo fictício para navegar pelos formulários e pela ficha científica.' : route === 'groups' ? 'Organize as amostras do acervo em grupos.' : 'Consulte e filtre as fichas científicas.'}>
+      {groupDetail && <><Status state="private"/><Status state="test"/><Action dialog="edit-group">Editar grupo</Action></>}
+      <Action dialog={route === 'groups' ? 'new-group' : 'new-sample'} icon={route === 'groups' ? 'folder-plus' : 'plus'} primary>{route === 'groups' ? 'Novo grupo' : 'Nova amostra'}</Action>
+    </PageTitle>
+    <section class="panel" aria-label={route === 'groups' ? 'Lista de grupos' : 'Lista de amostras'}><Filters/><FixtureTable groups={route === 'groups'}/></section>
+  </>}
+  {record && <SampleRecord/>}
+  {related && <>
+    <nav class="breadcrumbs" aria-label="Localização"><a href={fixture.sampleUrl}>Sample01 · Demonstração</a><span>/</span><span aria-current="page">{title}</span></nav>
+    <PageTitle title={title} description={files ? 'Anexos, dados brutos e figuras vinculados à amostra.' : 'Registros de análise vinculados à amostra.'} preview><Action dialog={files ? 'add-file' : 'characterization'} icon="plus" primary>{files ? 'Adicionar arquivo' : 'Nova caracterização'}</Action></PageTitle>
+    <section class="panel"><Empty icon={files ? 'folder' : 'file'} title={files ? 'Sem arquivos científicos' : 'Sem caracterizações'} description={files ? 'Futuramente, arquivos terão controles de integridade, acesso e download.' : 'As caracterizações serão adicionadas quando uma análise for necessária.'}/></section>
+  </>}
+  {bench && <Bench route={route}/>}
+  {documentation && <Guide topic={route.split('/')[1]}/>}
+  {preferences && <Settings section={route.split('/')[1]}/>}
+  {route === 'catalog' && <>
+    <section class="public-hero"><Status/><h1>Catálogo científico público</h1><p>Área de consulta para fichas e dados autorizados para publicação.</p></section>
+    <section class="panel" aria-label="Busca no catálogo"><div class="filter-bar"><label>Buscar no catálogo<input type="search" placeholder="Nome ou código" disabled/></label><label>Tipo de registro<select disabled><option>Todos</option></select></label></div><Empty icon="globe" title="Nenhuma ficha publicada" description="Registros publicados terão busca, visualização científica e acesso aos arquivos autorizados."><Action href="/catalog/sample-preview">Ver layout de ficha pública</Action></Empty></section>
+  </>}
+  {route === 'catalog/sample-preview' && <>
+    <nav class="breadcrumbs" aria-label="Localização"><a href="/catalog">Catálogo</a><span>/</span><span aria-current="page">Prévia de ficha</span></nav>
+    <PageTitle title="Prévia de ficha pública" description="Exemplo estrutural sem dados científicos publicados." preview><Status state="public"/></PageTitle>
+    <div class="split"><section class="panel"><div class="panel-header"><h2>Visualização científica</h2></div><Empty title="Sem dados disponíveis" description="Figuras e dados selecionados para publicação terão espaço aqui."/></section><section class="panel"><div class="panel-header"><h2>Arquivos autorizados</h2></div><Empty title="Sem arquivos publicados"><Action disabled>Baixar arquivo</Action></Empty></section></div>
+  </>}
+  {standalone && <section class="panel login-panel">
+    <div class="panel-body"><Status/><h1>{title}</h1>
+      {route === 'login' ? <>
+        <p class="muted">A autenticação será integrada em uma etapa posterior.</p>
+        <div class="fields"><label>E-mail<input type="email" autocomplete="username" placeholder="nome@exemplo.com" disabled/></label><label>Senha<input type="password" autocomplete="current-password" disabled/></label><Action disabled primary>Entrar</Action><Action disabled>Usar chave de acesso</Action></div>
+        <Action href="/catalog">Consultar catálogo público</Action>
+      </> : <>
+        <p>{route === 'auth-required' ? 'Esta é a interface prevista para páginas que exigem uma sessão.' : 'Esta é a interface prevista para registros protegidos por permissões.'}</p>
+        <div class="actions"><Action href="/login" primary>Ver página de entrada</Action><Action href="/catalog">Catálogo público</Action></div>
+      </>}
+    </div>
+  </section>}
+  <Fragment slot="dialogs">
+    {groupDetail && <Dialog id="edit-group" title="Editar grupo"><div class="fields"><label>Nome do grupo<input value="Test"/></label><label>Descrição<textarea rows="3">Grupo fictício para revisão da interface.</textarea></label><label>Grupo pai<select><option>Nenhum</option></select></label><Visibility/></div><div class="dialog-footer"><Action disabled primary>Salvar alterações</Action></div></Dialog>}
+    {(record || related) && <SampleRecord renderDialogs/>}
+    {bench && <Bench route={route} renderDialogs/>}
+    {preferences && <Settings section={route.split('/')[1]} renderDialogs/>}
+  </Fragment>
+</Shell>
+<script>
+  const contextual = new URLSearchParams(location.search).get('sample') === 'sample01';
+  if (contextual) {
+    document.querySelector('[data-sample-context]')?.removeAttribute('hidden');
+    for (const href of ['/labels', '/print']) {
+      const link = document.querySelector<HTMLAnchorElement>(`.page-title a[href="${href}"]`);
+      if (link) link.href = `${href}?sample=sample01`;
+    }
+  }
+  document.querySelector<HTMLSelectElement>('[data-orientation]')?.addEventListener('change', event => {
+    const selection = event.currentTarget as HTMLSelectElement;
+    document.querySelector('[data-tube]')?.classList.toggle('vertical', selection.value === 'vertical');
+  });
+  document.querySelector<HTMLSelectElement>('[data-length-select]')?.addEventListener('change', event => {
+    const target = document.querySelector('[data-label-length]');
+    if (target) target.textContent = (event.currentTarget as HTMLSelectElement).value;
+  });
+  const labelFields = Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-label-field]'));
+  const updateLabelPreview = () => {
+    const values = new Map(labelFields.map(field => [field.dataset.labelField, field.value.trim()]));
+    document.querySelectorAll('[data-label-code]').forEach(code => { code.textContent = values.get('code') || '—'; });
+    const metadata = document.querySelector('[data-label-meta]');
+    if (metadata) metadata.textContent = [values.get('date'), values.get('author')].filter(Boolean).join(' · ') || 'Exemplo ilustrativo';
+    const note = document.querySelector<HTMLElement>('[data-label-note]');
+    if (note) {
+      note.textContent = values.get('note') ?? '';
+      note.hidden = !note.textContent;
+    }
+  };
+  labelFields.forEach(field => field.addEventListener('input', updateLabelPreview));
+</script>
