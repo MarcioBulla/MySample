@@ -1,0 +1,34 @@
+# Application shell validation
+
+The final local run on 2026-11-28 passed all nine browser tests. Astro 7.4.10 built 38 routes. Playwright ran against Chromium 158.0.8127.88 with Node 26.13.1 and Bun 1.4.5. The automated accessibility checks applied axe WCAG 2 and 2.1 A/AA rules to representative views and a modal.
+
+| Check | Result |
+| --- | --- |
+| Astro preview startup and 38 rendered routes | Passed |
+| Sidebar, workspace navigation and test record filters | Passed |
+| Scan, New Group and New Sample dialogs, Escape/focus return, private defaults and required group selection | Passed |
+| Global search, account menu and access-state previews | Passed |
+| Compact sidebar and persisted light/dark/system selection | Passed |
+| 320, 390, 768 and 1024 px layouts, mobile navigation and 1440 px desktop | Passed |
+| Label fields and orientation, print handoff, MCP placeholder, and empty public catalog | Passed |
+| Internal links, page fragments and dialog targets | Passed |
+| axe checks on representative views, dialog and dark mode | Passed |
+
+## Reproduce
+
+```sh
+cd app
+bun install --frozen-lockfile
+CHROMIUM_PATH=/usr/bin/chromium MYSAMPLE_SCREENSHOTS=../docs/screenshots bun run test
+```
+
+For managed Chromium, run `bunx playwright install chromium` and omit `CHROMIUM_PATH`. Local Playwright uses its default Chromium sandbox behavior. The Forgejo job explicitly enables Chromium's sandbox and still needs a remote smoke run. The shell checks viewport sizes, keyboard behavior and automated accessibility rules. Physical mobile devices, assistive technology, hardware, and production access controls remain outside this verification.
+
+## Screenshots
+
+- [Overview](screenshots/overview-desktop.png) and [dark theme](screenshots/overview-dark.png)
+- [Mobile navigation](screenshots/navigation-mobile.png) and [mobile listing](screenshots/samples-mobile.png)
+- [New sample dialog](screenshots/new-sample-dialog.png) and [sample record](screenshots/sample-record.png)
+- [Calculation layout](screenshots/calculations.png)
+- [Label](screenshots/label.png) and [print](screenshots/print.png)
+- [Guide](screenshots/guide.png) and [public catalog](screenshots/catalog.png)
