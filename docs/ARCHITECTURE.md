@@ -11,7 +11,7 @@
 
 ## Application and visual system
 
-Astro emits static routes in Phase 1. TypeScript, reusable Astro components, shared CSS tokens and native dialogs implement the interface. Astro and Bun fit the baselines already used in ColdLab. CSS variables centralize green and neutral surfaces, semantic states, spacing, type, focus and light/dark colors. Native controls support keyboard interaction. Tailwind would add a parallel styling vocabulary for the current design. Vue is a candidate for a later interactive island if a state-heavy scientific control benefits from it.
+Astro emits static routes in Phase 1. TypeScript, reusable Astro components, shared CSS tokens and native dialogs implement the interface. Astro and Bun fit the baselines already used in ColdLab. CSS variables centralize sky-blue and neutral surfaces, semantic states, spacing, type, focus and light/dark colors. Native controls support keyboard interaction. Tailwind would add a parallel styling vocabulary for the current design. Vue is a candidate for a later interactive island if a state-heavy scientific control benefits from it.
 
 The shell includes group navigation, a private fictional Test/Sample01 example, a blank editor, separate Label and Print screens, a dedicated public layout with an empty catalog, and UI previews for access states. Top-bar actions are available throughout the workspace. The Guide renders a flowchart SVG, MathML, tables and technical examples. Mermaid source is shown as an example. Interactive Mermaid and future annotated screenshots can accompany the implemented tools.
 
