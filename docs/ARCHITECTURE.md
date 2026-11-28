@@ -1,5 +1,7 @@
 # MySample architecture
 
+[Português do Brasil](pt-BR/ARCHITECTURE.md) · [English](ARCHITECTURE.md) · [Español](es/ARCHITECTURE.md)
+
 **Status** — Phases 0–1. Independent project and Git history. Reserved hostname: `mysample.marciobulla.com`. The local shell is the approval checkpoint for scientific functionality.
 
 ## Local discovery
