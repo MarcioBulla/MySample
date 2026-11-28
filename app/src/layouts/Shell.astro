@@ -13,6 +13,7 @@ const themeOptions = [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escur
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <meta name="color-scheme" content="light dark"/>
+    <link rel="icon" type="image/svg+xml" href="/mysample-mark.svg"/>
     <title>{title} · MySample</title>
     <script is:inline>
       try {
@@ -25,7 +26,7 @@ const themeOptions = [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escur
   <body class:list={[{ 'public-view': publicView, standalone }]}>
     <a href="#main" class="skip-link">Pular para o conteúdo</a>
     {(!publicView && !standalone) && <aside id="workspace-sidebar" class="sidebar" aria-label="Área de trabalho">
-      <a class="brand" href="/" aria-label="MySample, visão geral"><span class="brand-mark"><Icon name="logo" size={23}/></span><span class="brand-copy"><strong>MySample</strong><small>Estação científica</small></span></a>
+      <a class="brand" href="/" aria-label="MySample, visão geral"><img class="brand-mark" src="/mysample-mark.svg" width="40" height="40" alt=""/><span class="brand-copy"><strong>MySample</strong><small>Estação científica</small></span></a>
       <nav aria-label="Navegação principal">
         {sections.map(section => <div class="nav-section">
           <p>{section.name}</p>
@@ -42,7 +43,7 @@ const themeOptions = [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escur
       <header class="topbar">
         {(!publicView && !standalone) ? <>
           <button id="open-navigation" class="icon-button mobile-toggle" type="button" aria-label="Abrir navegação" aria-controls="workspace-sidebar" aria-expanded="false"><Icon name="menu"/></button>
-          <a class="mobile-brand" href="/" aria-label="MySample, visão geral"><Icon name="logo" size={24}/></a>
+          <a class="mobile-brand" href="/" aria-label="MySample, visão geral"><img src="/mysample-mark.svg" width="24" height="24" alt=""/></a>
           <button class="global-search" type="button" data-dialog="search" aria-label="Busca global"><Icon name="search" size={18}/><span>Buscar no MySample</span><kbd>⌘ K</kbd></button>
           <div class="top-actions">
             <button class="button top-action scan-action" type="button" data-dialog="scan" aria-label="Escanear" title="Escanear"><Icon name="scan" size={17}/><span>Escanear</span></button>
@@ -50,7 +51,7 @@ const themeOptions = [['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escur
             <button class="button top-action primary" type="button" data-dialog="new-sample" aria-label="Nova amostra" title="Nova amostra"><Icon name="plus" size={18}/><span>Nova amostra</span></button>
           </div>
         </> : <>
-          <a class="brand public-brand" href={publicView ? '/catalog' : '/'}><span class="brand-mark"><Icon name="logo" size={22}/></span><strong>MySample</strong></a>
+          <a class="brand public-brand" href={publicView ? '/catalog' : '/'}><img class="brand-mark" src="/mysample-mark.svg" width="40" height="40" alt=""/><strong>MySample</strong></a>
           <nav class="public-nav" aria-label="Navegação externa"><a href={publicView ? '/login' : '/catalog'}>{publicView ? 'Entrar' : 'Catálogo público'}</a><a href="/">Área de trabalho</a></nav>
         </>}
         <details class="popover">

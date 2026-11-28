@@ -59,6 +59,24 @@ test('Astro startup and every built route', () => usePage(async page => {
   }
 }));
 
+test('workspace, mobile header and catalog share the SVG logo and favicon', () => usePage(async page => {
+  for (const [path, selector] of [['/', '.sidebar .brand-mark'], ['/', '.mobile-brand img'], ['/catalog', '.public-brand .brand-mark']]) {
+    await page.setViewportSize({ width: selector.includes('mobile') ? 390 : 1440, height: 900 });
+    await visit(page, path);
+    const mark = page.locator(selector);
+    assert.ok(await mark.isVisible());
+    const href = await page.locator('link[rel="icon"]').getAttribute('href');
+    assert.equal(await mark.getAttribute('src'), href);
+    assert.ok(await mark.evaluate(async element => {
+      await element.decode();
+      return element.naturalWidth > 0;
+    }));
+    const response = await fetch(new URL(href, origin));
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /image\/svg\+xml/);
+  }
+}));
+
 test('workspace navigation and demonstration group filters', () => usePage(async page => {
   await visit(page, '/');
   await screenshot(page, 'overview-desktop');
