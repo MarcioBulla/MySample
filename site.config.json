@@ -1,0 +1,11 @@
+{
+  "name": "MySample",
+  "domain": "mysample.marciobulla.com",
+  "scheme": "https",
+  "siteId": "mysample",
+  "upstream": {
+    "scheme": "http",
+    "address": "127.0.0.1",
+    "port": 18082
+  }
+}

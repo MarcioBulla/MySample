@@ -22,7 +22,7 @@ bun install --frozen-lockfile
 CHROMIUM_PATH=/usr/bin/chromium MYSAMPLE_SCREENSHOTS=../docs/screenshots bun run test
 ```
 
-For managed Chromium, run `bunx playwright install chromium` and omit `CHROMIUM_PATH`. Local Playwright uses its default Chromium sandbox behavior. The Forgejo job explicitly enables Chromium's sandbox and still needs a remote smoke run. The shell checks viewport sizes, keyboard behavior and automated accessibility rules. Physical mobile devices, assistive technology, hardware, and production access controls remain outside this verification.
+For managed Chromium, run `bunx playwright install chromium` and omit `CHROMIUM_PATH`. Local Playwright uses its default Chromium sandbox behavior. The Forgejo job explicitly enables Chromium's sandbox. [Run #1](https://git.marciobulla.com/MarcioBulla/MySample/actions/runs/1) passed on push to main at commit `5b3b617` in 1 minute 35 seconds. The shell checks viewport sizes, keyboard behavior and automated accessibility rules. Physical mobile devices, assistive technology, hardware, and production access controls remain outside this verification.
 
 ## Screenshots
 
