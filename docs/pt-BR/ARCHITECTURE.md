@@ -17,7 +17,7 @@ Na Fase 1, Astro gera rotas estáticas. A interface usa TypeScript, componentes 
 
 A interface oferece navegação por grupos, o exemplo fictício privado Test/Sample01, editor vazio, módulo Label unificado, catálogo público vazio e prévias de acesso. A barra superior acompanha todo o espaço de trabalho. O Guia apresenta fluxograma SVG, MathML, tabelas, exemplos técnicos e um exemplo de código Mermaid. Diagramas interativos e capturas anotadas podem acompanhar os módulos quando implementados.
 
-Cálculos usa Tabulator para editar temporariamente a tabela de reagentes. O módulo Label mostra a prévia plana no tamanho escolhido e uma galeria giratória dos três perfis nominais Eppendorf do `Label.zip`. A lista pode receber outros tipos de frasco no futuro.
+Cálculos usa Tabulator para editar temporariamente a tabela de reagentes. O módulo Label mostra os controles de tamanho e rotação acima de uma galeria com etiquetas planas proporcionais e tubos giratórios dos três perfis nominais Eppendorf do `Label.zip`. A lista pode receber outros tipos de frasco no futuro.
 
 ## Idiomas
 

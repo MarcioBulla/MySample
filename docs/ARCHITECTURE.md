@@ -17,7 +17,7 @@ Astro emits static routes in Phase 1. TypeScript, reusable Astro components, sha
 
 The shell includes group navigation, a private fictional Test/Sample01 example, a blank editor, a unified Label workspace, a dedicated public layout with an empty catalog, and UI previews for access states. Top-bar actions are available throughout the workspace. The Guide renders a flowchart SVG, MathML, tables and technical examples. Mermaid source is shown as an example. Interactive Mermaid and future annotated screenshots can accompany the implemented tools.
 
-Calculations uses Tabulator for temporary reagent data entry. The Label workspace shows a flat label with the selected stock size and a rotatable gallery of three nominal Eppendorf profiles from `Label.zip`. Future container types can extend the profile list.
+Calculations uses Tabulator for temporary reagent data entry. The Label workspace shows the stock and rotation controls above a gallery of proportional flat labels and rotating tubes of three nominal Eppendorf profiles from `Label.zip`. Future container types can extend the profile list.
 
 ## Localization
 

@@ -2,13 +2,12 @@
 import { getI18n } from '../i18n';
 import { fixture } from '../routes';
 
-const { showOverlap = false } = Astro.props;
 const { t } = getI18n(Astro.url.pathname);
 ---
 <div class="flat-label label-artwork">
-  {showOverlap && <div class="label-overlay" aria-hidden="true"><span class="label-white-zone"></span><span class="label-overlap-zone"></span></div>}
+  <div class="label-overlay" aria-hidden="true"><span class="label-white-zone"></span><span class="label-overlap-zone"></span></div>
   <div class="label-artwork-content">
-    <div class="label-metadata"><strong>{fixture.code}</strong>{!showOverlap && <small>{t('Exemplo ilustrativo')}</small>}</div>
+    <div class="label-metadata"><strong>{fixture.code}</strong></div>
     <span class="matrix-space">{t('Área Data Matrix')}</span>
   </div>
 </div>

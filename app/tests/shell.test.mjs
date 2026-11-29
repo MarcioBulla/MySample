@@ -191,15 +191,16 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   const gallery = page.locator('#simulations');
   const previews = gallery.locator('[data-label-simulation]');
   assert.equal(await previews.count(), 3);
+  assert.equal(await page.locator('.label-artwork').count(), 3);
   assert.deepEqual(await previews.getByRole('heading').allTextContents(), ['Eppendorf · 0,5 mL', 'Eppendorf · 1,5 mL', 'Eppendorf · 2,0 mL']);
   for (const length of [22, 30, 40]) {
     await page.locator('.stock-options').getByText(`12 × ${length} mm`, { exact: true }).click();
-    assert.equal(await page.locator('[data-label-length]').textContent(), String(length));
-    const ratio = await page.locator('.label-flat-surface .label-artwork').evaluate(element => {
-      const { width, height } = element.getBoundingClientRect();
+    assert.ok(await page.locator(`[name="stock-length"][value="${length}"]`).isChecked());
+    const ratios = await previews.locator('.label-artwork').evaluateAll(labels => labels.map(label => {
+      const { width, height } = label.getBoundingClientRect();
       return width / height;
-    });
-    assert.ok(Math.abs(ratio - length / 12) < .02, `12 × ${length} mm aspect ratio`);
+    }));
+    assert.ok(ratios.every(ratio => Math.abs(ratio - length / 12) < .02), `12 × ${length} mm aspect ratio`);
   }
   assert.equal(await previews.first().locator('[data-overlap]').textContent(), '15,5');
   assert.equal(await previews.first().locator('[data-overlap-area]').textContent(), '185,95');

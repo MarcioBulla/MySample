@@ -17,7 +17,7 @@ En la fase 1, Astro genera rutas estáticas. La interfaz usa TypeScript, compone
 
 La interfaz incluye navegación por grupos, el ejemplo ficticio privado Test/Sample01, un editor vacío, un espacio unificado de Label, un catálogo público vacío y vistas de acceso. La barra superior se conserva en todo el espacio de trabajo. La Guía incluye un diagrama SVG, MathML, tablas, ejemplos técnicos y código de ejemplo Mermaid. Los diagramas interactivos y las capturas anotadas podrán acompañar a los módulos cuando estén implementados.
 
-Cálculos usa Tabulator para editar los reactivos de forma temporal. En Label se ve la etiqueta plana con el tamaño elegido y una galería giratoria de los tres perfiles nominales Eppendorf de `Label.zip`. La lista admite otros tipos de frasco en el futuro.
+Cálculos usa Tabulator para editar los reactivos de forma temporal. En Label se ven los controles de tamaño y rotación sobre una galería con etiquetas planas proporcionales y tubos giratorios de los tres perfiles nominales Eppendorf de `Label.zip`. La lista admite otros tipos de frasco en el futuro.
 
 ## Idiomas
 

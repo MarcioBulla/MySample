@@ -1,7 +1,6 @@
 .label-workspace > .page-title { margin-bottom: .35rem; }
-.label-setup { display: grid; gap: 1rem; }
-.label-setup > * + * { margin-top: 0; }
 .label-control-row { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 1.5rem; }
+.label-control-row > * + * { margin-top: 0; }
 .stock-picker legend { font-size: .875rem; font-weight: 640; margin-bottom: .35rem; }
 .stock-options { display: flex; flex-wrap: wrap; gap: .45rem; }
 .stock-options label { position: relative; }
@@ -32,7 +31,6 @@
 .label-rotation { gap: .3rem; flex: 1 1 12rem; max-width: 24rem; }
 .label-rotation span { display: flex; justify-content: space-between; gap: .5rem; }
 .label-rotation input { min-height: 1.75rem; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
-.label-flat-surface { min-height: 8.6rem; align-content: center; }
 .label-artwork {
   width: min(100%, calc(var(--stock-length, 22) * 6.8px));
   aspect-ratio: var(--stock-length, 22) / 12;

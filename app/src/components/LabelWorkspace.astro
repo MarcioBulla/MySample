@@ -17,23 +17,17 @@ const stockLengths = [22, 30, 40];
 <div class="label-workspace stack" data-label-workspace data-label-code={fixture.code}>
   <PageTitle title="Label" preview/>
   <section class="panel" aria-label={t('Tamanho da etiqueta')}>
-    <div class="label-setup panel-body">
-      <div class="label-flat-surface label-surface">
-        <LabelArtwork/>
-        <span class="small muted">12 × <output data-label-length>22</output> mm</span>
-      </div>
-      <div class="label-control-row">
-        <fieldset class="stock-picker">
-          <legend>{t('Tamanho da etiqueta')}</legend>
-          <div class="stock-options">
-            {stockLengths.map(length => <label><input type="radio" name="stock-length" value={length} checked={length === 22}/><span>12 × {length} mm</span></label>)}
-          </div>
-        </fieldset>
-        <label class="label-rotation">
-          <span>{t('Rotação dos tubos')} <output data-master-angle>0°</output></span>
-          <input type="range" min="0" max="360" step="5" value="0" data-master-rotation/>
-        </label>
-      </div>
+    <div class="label-control-row panel-body">
+      <fieldset class="stock-picker">
+        <legend>{t('Tamanho da etiqueta')}</legend>
+        <div class="stock-options">
+          {stockLengths.map(length => <label><input type="radio" name="stock-length" value={length} checked={length === 22}/><span>12 × {length} mm</span></label>)}
+        </div>
+      </fieldset>
+      <label class="label-rotation">
+        <span>{t('Rotação dos tubos')} <output data-master-angle>0°</output></span>
+        <input type="range" min="0" max="360" step="5" value="0" data-master-rotation/>
+      </label>
     </div>
   </section>
 
@@ -48,7 +42,7 @@ const stockLengths = [22, 30, 40];
         <div class="panel-header"><h3>{container.name} · {t(container.capacity)}</h3></div>
         <div class="label-simulations">
           <div class="label-surface">
-            <LabelArtwork showOverlap/>
+            <LabelArtwork/>
             <canvas class="label-tube-preview" width="300" height="455" aria-hidden="true"></canvas>
             <div class="label-turn-controls">
               <button class="button" type="button" data-rotate>{t('Girar 90°')}</button>
@@ -78,7 +72,6 @@ const stockLengths = [22, 30, 40];
     const format = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 });
     const slider = workspace.querySelector<HTMLInputElement>('[data-master-rotation]');
     const masterAngle = workspace.querySelector('[data-master-angle]');
-    const selected = workspace.querySelector('[data-label-length]');
     let length = 22;
 
     const render = (preview: typeof previews[number]) => {
@@ -115,7 +108,6 @@ const stockLengths = [22, 30, 40];
     const updateStock = () => {
       const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
       length = Number(stock?.value ?? 22);
-      if (selected) selected.textContent = String(length);
       workspace.style.setProperty('--stock-length', String(length));
       previews.forEach(render);
     };
