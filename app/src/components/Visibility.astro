@@ -1,9 +1,11 @@
 ---
 const { publicSelected = false } = Astro.props;
+import { getI18n } from '../i18n';
+const { t } = getI18n(Astro.url.pathname);
 ---
-<label>Visibilidade
+<label>{t('Visibilidade')}
   <select name="visibility">
-    <option value="private" selected={!publicSelected}>Privado</option>
-    <option value="public" selected={publicSelected}>Público</option>
+    <option value="private" selected={!publicSelected}>{t('Privado')}</option>
+    <option value="public" selected={publicSelected}>{t('Público')}</option>
   </select>
 </label>

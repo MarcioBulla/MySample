@@ -1,4 +1,5 @@
 ---
+import { getI18n } from '../i18n';
 import { guide } from '../routes';
 import PageTitle from './PageTitle.astro';
 import Action from './Action.astro';
@@ -20,39 +21,40 @@ const contents: Record<string, [string, string, string]> = {
   'troubleshooting': ['Comportamento da prévia', 'Ações de persistência, câmera, Bluetooth e impressão aparecem indisponíveis nesta fase. Teste menus, navegação, tema e formulários nesta versão.', '/settings'],
 };
 const detail = contents[topic];
+const { t, href } = getI18n(Astro.url.pathname);
 ---
-<PageTitle title="Guia" description="Documentação de uso e arquitetura do espaço científico."/>
+<PageTitle title={t('Guia')} description={t('Documentação de uso e arquitetura do espaço científico.')}/>
 <div class="guide-layout">
-  <nav class="panel link-list-wrap" aria-label="Tópicos do guia">
-    <div class="panel-header"><h2>Índice</h2></div><div class="panel-body"><ul class="link-list">{guide.map(([slug, label]) => <li><a href={slug === 'introduction' ? '/guide' : `/guide/${slug}`} aria-current={slug === topic ? 'page' : undefined}>{label}</a></li>)}</ul></div>
+  <nav class="panel link-list-wrap" aria-label={t('Tópicos do guia')}>
+    <div class="panel-header"><h2>{t('Índice')}</h2></div><div class="panel-body"><ul class="link-list">{guide.map(([slug, label]) => <li><a href={href(slug === 'introduction' ? '/guide' : `/guide/${slug}`)} aria-current={slug === topic ? 'page' : undefined}>{t(label)}</a></li>)}</ul></div>
   </nav>
   <article class="panel doc-content">
-    <h2>{current}</h2>
+    <h2>{t(current)}</h2>
     {topic === 'introduction' && <>
-      <p>O MySample organiza a documentação de laboratório em grupos e fichas científicas. A interface local mostra como navegar, registrar dados e consultar relações quando os módulos forem integrados.</p>
-      <nav aria-label="Nesta página"><ul><li><a href="#workflow">Fluxo científico</a></li><li><a href="#concepts">Conceitos do acervo</a></li></ul></nav>
-      <h2 id="workflow">Fluxo científico</h2>
+      <p>{t('O MySample organiza a documentação de laboratório em grupos e fichas científicas. A interface local mostra como navegar, registrar dados e consultar relações quando os módulos forem integrados.')}</p>
+      <nav aria-label={t('Nesta página')}><ul><li><a href="#workflow">{t('Fluxo científico')}</a></li><li><a href="#concepts">{t('Conceitos do acervo')}</a></li></ul></nav>
+      <h2 id="workflow">{t('Fluxo científico')}</h2>
       <svg class="doc-flow" viewBox="0 0 680 104" role="img" aria-labelledby="guide-flow-title">
-        <title id="guide-flow-title">Group to sample record to label design to printing</title>
+        <title id="guide-flow-title">{t('Do grupo à ficha de amostra, ao desenho de etiqueta e à impressão')}</title>
         <g fill="var(--accent-soft)" stroke="currentColor"><rect x="12" y="26" width="137" height="50" rx="8"/><rect x="181" y="26" width="137" height="50" rx="8"/><rect x="350" y="26" width="137" height="50" rx="8"/><rect x="519" y="26" width="149" height="50" rx="8"/></g>
         <g fill="none" stroke="currentColor" stroke-width="2"><path d="M149 51h31m-8-5 8 5-8 5M318 51h31m-8-5 8 5-8 5M487 51h31m-8-5 8 5-8 5"/></g>
         <g fill="currentColor" text-anchor="middle" font-size="17"><text x="80" y="57">Group</text><text x="249" y="57">Sample record</text><text x="419" y="57">Label</text><text x="592" y="57">Print Label</text></g>
       </svg>
-      <h2 id="concepts">Conceitos do acervo</h2>
-      <div class="table-scroll"><table><thead><tr><th scope="col">Elemento</th><th scope="col">Responsabilidade</th></tr></thead><tbody><tr><th scope="row">Grupo</th><td>Organização de amostras.</td></tr><tr><th scope="row">Ficha científica</th><td>Documentação, metadados e vínculos de uma amostra.</td></tr><tr><th scope="row">Caracterização</th><td>Registro de uma análise realizada sobre uma amostra.</td></tr></tbody></table></div>
-      <Action href="/guide/getting-started" primary>Primeiros passos</Action>
+      <h2 id="concepts">{t('Conceitos do acervo')}</h2>
+      <div class="table-scroll"><table><thead><tr><th scope="col">{t('Elemento')}</th><th scope="col">{t('Responsabilidade')}</th></tr></thead><tbody><tr><th scope="row">{t('Grupo')}</th><td>{t('Organização de amostras.')}</td></tr><tr><th scope="row">{t('Ficha científica')}</th><td>{t('Documentação, metadados e vínculos de uma amostra.')}</td></tr><tr><th scope="row">{t('Caracterização')}</th><td>{t('Registro de uma análise realizada sobre uma amostra.')}</td></tr></tbody></table></div>
+      <Action href={href('/guide/getting-started')} primary>{t('Primeiros passos')}</Action>
     </>}
     {topic === 'architecture' && <>
-      <p>O Astro reúne navegação, documentação e módulos científicos. Autenticação, persistência e publicação serão integradas em etapas posteriores.</p>
-      <h3>Fonte do diagrama Mermaid</h3><pre><code>{'flowchart LR\n  Browser --> Astro\n  Astro --> ScientificModules\n  Astro --> PublicCatalog'}</code></pre>
-      <h3>Exemplo de notação científica</h3><p><math aria-label="Massa igual à quantidade de matéria vezes a massa molar"><mi>m</mi><mo>=</mo><mi>n</mi><mo>⋅</mo><mi>M</mi></math></p>
-      <p class="note">O guia pode incluir tabelas, SVG e fórmulas. A integração de diagramas Mermaid interativos e capturas acompanha a documentação dos módulos.</p>
+      <p>{t('O Astro reúne navegação, documentação e módulos científicos. Autenticação, persistência e publicação serão integradas em etapas posteriores.')}</p>
+      <h3>{t('Fonte do diagrama Mermaid')}</h3><pre><code>{'flowchart LR\n  Browser --> Astro\n  Astro --> ScientificModules\n  Astro --> PublicCatalog'}</code></pre>
+      <h3>{t('Exemplo de notação científica')}</h3><p><math aria-label={t('Massa igual à quantidade de matéria vezes a massa molar')}><mi>m</mi><mo>=</mo><mi>n</mi><mo>⋅</mo><mi>M</mi></math></p>
+      <p class="note">{t('O guia pode incluir tabelas, SVG e fórmulas. A integração de diagramas Mermaid interativos e capturas acompanha a documentação dos módulos.')}</p>
     </>}
     {topic === 'troubleshooting' && <section class="state-examples" aria-labelledby="state-examples-title">
-      <h3 id="state-examples-title">Exemplos de estados da interface</h3>
-      <div class="note"><span class="loading-indicator" aria-hidden="true"></span><strong>Carregando registros</strong><p>Durante uma consulta, o conteúdo indicará que os dados estão a caminho.</p></div>
-      <div class="note error-note"><strong>Falha na consulta</strong><p>Em caso de falha, a interface indicará a ação afetada e o caminho para tentar novamente.</p></div>
+      <h3 id="state-examples-title">{t('Exemplos de estados da interface')}</h3>
+      <div class="note"><span class="loading-indicator" aria-hidden="true"></span><strong>{t('Carregando registros')}</strong><p>{t('Durante uma consulta, o conteúdo indicará que os dados estão a caminho.')}</p></div>
+      <div class="note error-note"><strong>{t('Falha na consulta')}</strong><p>{t('Em caso de falha, a interface indicará a ação afetada e o caminho para tentar novamente.')}</p></div>
     </section>}
-    {detail && <><h3>{detail[0]}</h3><p>{detail[1]}</p><Action href={detail[2]}>Ver interface</Action><p><a href="/guide">Voltar ao índice</a></p></>}
+    {detail && <><h3>{t(detail[0])}</h3><p>{t(detail[1])}</p><Action href={href(detail[2])}>{t('Ver interface')}</Action><p><a href={href('/guide')}>{t('Voltar ao índice')}</a></p></>}
   </article>
 </div>

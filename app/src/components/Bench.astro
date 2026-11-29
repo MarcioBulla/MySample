@@ -1,4 +1,5 @@
 ---
+import { getI18n } from '../i18n';
 import PageTitle from './PageTitle.astro';
 import Dialog from './Dialog.astro';
 import Action from './Action.astro';
@@ -10,73 +11,74 @@ import { fixture, templates } from '../routes';
 const { route, renderDialogs = false } = Astro.props;
 const benchRoutes = ['calculations', 'labels', 'print', 'genealogy', 'hermes'];
 const columns = ['Reagente', 'Fórmula', 'Massa molar', 'Razão estequiométrica', 'Razão fracionária', 'Pureza', 'Quantidade de referência', 'Massa calculada', 'Massa pesada', 'Unidade'];
+const { t, href } = getI18n(Astro.url.pathname);
 ---
 {renderDialogs ? <>
-  {route === 'templates' && <Dialog id="template-editor" title="Configurar modelo">
-    <div class="fields"><label>Nome<input placeholder="Nome do modelo"/></label><label>Categoria<select>{templates.map(name => <option>{name}</option>)}</select></label><label>Montagem de seções<textarea placeholder="Adicione seções conforme o uso científico" rows="3"></textarea></label><Visibility/></div><div class="dialog-footer"><Action disabled>Duplicar modelo</Action><Action disabled primary>Salvar modelo</Action></div>
+  {route === 'templates' && <Dialog id="template-editor" title={t('Configurar modelo')}>
+    <div class="fields"><label>{t('Nome')}<input placeholder={t('Nome do modelo')}/></label><label>{t('Categoria')}<select>{templates.map(name => <option>{t(name)}</option>)}</select></label><label>{t('Montagem de seções')}<textarea placeholder={t('Adicione seções conforme o uso científico')} rows="3"></textarea></label><Visibility/></div><div class="dialog-footer"><Action disabled>{t('Duplicar modelo')}</Action><Action disabled primary>{t('Salvar modelo')}</Action></div>
   </Dialog>}
-  {route === 'calculations' && <Dialog id="calculation-editor" title="Novo cálculo">
-    <div class="fields"><label>Nome<input/></label><label>Modelo<select><option>Planilha vazia</option><option>Tabela de reagentes</option></select></label><label>Amostra vinculada<select><option>Nenhuma</option><option>Sample01 (demonstração)</option></select></label><Visibility/></div><div class="dialog-footer"><Action disabled primary>Criar cálculo</Action></div>
+  {route === 'calculations' && <Dialog id="calculation-editor" title={t('Novo cálculo')}>
+    <div class="fields"><label>{t('Nome')}<input/></label><label>{t('Modelo')}<select><option>{t('Planilha vazia')}</option><option>{t('Tabela de reagentes')}</option></select></label><label>{t('Amostra vinculada')}<select><option>{t('Nenhuma')}</option><option>{t('Sample01 (demonstração)')}</option></select></label><Visibility/></div><div class="dialog-footer"><Action disabled primary>{t('Criar cálculo')}</Action></div>
   </Dialog>}
-  {route === 'print' && <Dialog id="print-check" title="Verificação para impressão"><p>O fluxo final verificará o estoque, a orientação, o raster e o dispositivo Bluetooth antes de solicitar confirmação.</p><div class="dialog-footer"><Action disabled primary>Confirmar impressão</Action></div></Dialog>}
-  {route === 'labels' && <Dialog id="label-template" title="Modelo de etiqueta"><div class="fields"><label>Nome<input/></label><label>Estoque<select><option>12 × 22 mm</option><option>12 × 30 mm</option><option>12 × 40 mm</option></select></label><Visibility/></div><div class="dialog-footer"><Action disabled primary>Salvar modelo</Action></div></Dialog>}
+  {route === 'print' && <Dialog id="print-check" title={t('Verificação para impressão')}><p>{t('O fluxo final verificará o estoque, a orientação, o raster e o dispositivo Bluetooth antes de solicitar confirmação.')}</p><div class="dialog-footer"><Action disabled primary>{t('Confirmar impressão')}</Action></div></Dialog>}
+  {route === 'labels' && <Dialog id="label-template" title={t('Modelo de etiqueta')}><div class="fields"><label>{t('Nome')}<input/></label><label>{t('Estoque')}<select><option>12 × 22 mm</option><option>12 × 30 mm</option><option>12 × 40 mm</option></select></label><Visibility/></div><div class="dialog-footer"><Action disabled primary>{t('Salvar modelo')}</Action></div></Dialog>}
 </> : <>
-  {benchRoutes.includes(route) && <div class="breadcrumbs" data-sample-context hidden><a href={fixture.sampleUrl}>{fixture.name}</a><span>/</span><span>Contexto da amostra de demonstração</span></div>}
+  {benchRoutes.includes(route) && <div class="breadcrumbs" data-sample-context hidden><a href={href(fixture.sampleUrl)}>{fixture.name}</a><span>/</span><span>{t('Contexto da amostra de demonstração')}</span></div>}
   {route === 'templates' && <>
-    <PageTitle title="Biblioteca de modelos" description="Estruturas reutilizáveis para registros e ferramentas do laboratório." preview><Action dialog="template-editor" icon="plus" primary>Novo modelo</Action></PageTitle>
-    <section class="panel" aria-label="Biblioteca de modelos"><div class="table-scroll"><table><thead><tr><th scope="col">Categoria</th><th scope="col">Estrutura inicial</th><th scope="col">Ações</th></tr></thead><tbody>
-      {templates.map((name, index) => <tr><th scope="row">{name}</th><td>{index === 0 ? 'Ficha mínima, com editor vazio' : 'Espaço para modelos personalizados'}</td><td><Action dialog="template-editor">Configurar</Action></td></tr>)}
+    <PageTitle title={t('Biblioteca de modelos')} description={t('Estruturas reutilizáveis para registros e ferramentas do laboratório.')} preview><Action dialog="template-editor" icon="plus" primary>{t('Novo modelo')}</Action></PageTitle>
+    <section class="panel" aria-label={t('Biblioteca de modelos')}><div class="table-scroll"><table><thead><tr><th scope="col">{t('Categoria')}</th><th scope="col">{t('Estrutura inicial')}</th><th scope="col">{t('Ações')}</th></tr></thead><tbody>
+      {templates.map((name, index) => <tr><th scope="row">{t(name)}</th><td>{index === 0 ? t('Ficha mínima, com editor vazio') : t('Espaço para modelos personalizados')}</td><td><Action dialog="template-editor">{t('Configurar')}</Action></td></tr>)}
     </tbody></table></div></section>
   </>}
   {route === 'calculations' && <>
-    <PageTitle title="Cálculos" description="Planilhas reutilizáveis e configuração de reagentes." preview><Action dialog="calculation-editor" icon="plus" primary>Novo cálculo</Action></PageTitle>
-    <section class="panel"><div class="panel-header"><h2>Planilha de síntese</h2><div class="actions"><Action disabled>Importar</Action><Action disabled>Exportar</Action></div></div>
-      <div class="panel-body"><label>Barra de fórmulas<input disabled placeholder="fx"/></label></div>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de reagentes"><table class="sheet-table"><thead><tr><th scope="col">Linha</th>{columns.map(column => <th scope="col">{column}</th>)}</tr></thead><tbody>{[1, 2, 3].map(row => <tr><th scope="row">{row}</th>{columns.map(() => <td>—</td>)}</tr>)}</tbody></table></div>
-      <div class="panel-body"><p class="muted small">Edição de células, fórmulas, recálculo e resultados serão integrados na fase de cálculos.</p></div>
+    <PageTitle title={t('Cálculos')} description={t('Planilhas reutilizáveis e configuração de reagentes.')} preview><Action dialog="calculation-editor" icon="plus" primary>{t('Novo cálculo')}</Action></PageTitle>
+    <section class="panel"><div class="panel-header"><h2>{t('Planilha de síntese')}</h2><div class="actions"><Action disabled>{t('Importar')}</Action><Action disabled>{t('Exportar')}</Action></div></div>
+      <div class="panel-body"><label>{t('Barra de fórmulas')}<input disabled placeholder="fx"/></label></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label={t('Tabela de reagentes')}><table class="sheet-table"><thead><tr><th scope="col">{t('Linha')}</th>{columns.map(column => <th scope="col">{t(column)}</th>)}</tr></thead><tbody>{[1, 2, 3].map(row => <tr><th scope="row">{row}</th>{columns.map(() => <td>—</td>)}</tr>)}</tbody></table></div>
+      <div class="panel-body"><p class="muted small">{t('Edição de células, fórmulas, recálculo e resultados serão integrados na fase de cálculos.')}</p></div>
     </section>
   </>}
   {route === 'labels' && <>
-    <PageTitle title="Label" description="Configure o layout e avalie a aplicação da etiqueta no tubo." preview><Action href="/print" icon="printer" primary>Ir para impressão</Action></PageTitle>
+    <PageTitle title="Label" description={t('Configure o layout e avalie a aplicação da etiqueta no tubo.')} preview><Action href={href('/print')} icon="printer" primary>{t('Ir para impressão')}</Action></PageTitle>
     <div class="split">
       <div class="stack">
-        <section class="panel"><div class="panel-header"><h2>Prévia plana</h2></div><div class="panel-body preview-block label-preview"><div class="flat-label" data-flat-label><span class="label-safe-band" title="Área reservada à margem branca"></span><span class="matrix-space">Área Data Matrix</span><div class="label-metadata"><strong data-label-code>TEST-001</strong><small data-label-meta>Exemplo ilustrativo</small><small data-label-note hidden></small></div></div><p class="small">12 × <span data-label-length>22</span> mm</p></div></section>
-        <section class="panel"><div class="panel-header"><h2>Prévia aplicada</h2></div><div class="panel-body preview-block label-preview"><div class="tube" data-tube><div class="flat-label"><strong data-label-code>TEST-001</strong></div></div><p class="small">Geometria ilustrativa do microtubo</p></div></section>
+        <section class="panel"><div class="panel-header"><h2>{t('Prévia plana')}</h2></div><div class="panel-body preview-block label-preview"><div class="flat-label" data-flat-label><span class="label-safe-band" title={t('Área reservada à margem branca')}></span><span class="matrix-space">{t('Área Data Matrix')}</span><div class="label-metadata"><strong data-label-code>TEST-001</strong><small data-label-meta data-default-text={t('Exemplo ilustrativo')}>{t('Exemplo ilustrativo')}</small><small data-label-note hidden></small></div></div><p class="small">12 × <span data-label-length>22</span> mm</p></div></section>
+        <section class="panel"><div class="panel-header"><h2>{t('Prévia aplicada')}</h2></div><div class="panel-body preview-block label-preview"><div class="tube" data-tube><div class="flat-label"><strong data-label-code>TEST-001</strong></div></div><p class="small">{t('Geometria ilustrativa do microtubo')}</p></div></section>
       </div>
-      <section class="panel"><div class="panel-header"><h2>Configuração</h2><Action dialog="label-template">Modelo</Action></div><div class="panel-body fields">
-        <label>Tubo<select><option>0,5 mL</option><option>1,5 mL</option><option>2,0 mL</option></select></label>
-        <label>Comprimento do estoque<select data-length-select><option value="22">12 × 22 mm</option><option value="30">12 × 30 mm</option><option value="40">12 × 40 mm</option></select></label>
-        <label>Diâmetro medido (mm)<input type="number" min="1" step=".1" placeholder="Medida do tubo"/></label>
-        <label>Orientação<select data-orientation><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select></label>
-        <label>Sobreposição (mm)<input type="number" min="0" step=".1" value="0"/></label>
-        <label>Margem branca (mm)<input type="number" min="0" step=".1" value="1"/></label>
-        <label>Código de leitura humana<input value="TEST-001" maxlength="20" data-label-field="code"/></label><label>Data<input type="date" data-label-field="date"/></label><label>Autor abreviado<input maxlength="16" data-label-field="author"/></label><label>Observações<textarea rows="2" maxlength="44" data-label-field="note"></textarea></label>
-        <p class="note">O Data Matrix final conterá somente o UID físico de 16 caracteres. A área tracejada representa a posição do código.</p>
+      <section class="panel"><div class="panel-header"><h2>{t('Configuração')}</h2><Action dialog="label-template">{t('Modelo')}</Action></div><div class="panel-body fields">
+        <label>{t('Tubo')}<select><option>{t('0,5 mL')}</option><option>{t('1,5 mL')}</option><option>{t('2,0 mL')}</option></select></label>
+        <label>{t('Comprimento do estoque')}<select data-length-select><option value="22">12 × 22 mm</option><option value="30">12 × 30 mm</option><option value="40">12 × 40 mm</option></select></label>
+        <label>{t('Diâmetro medido (mm)')}<input type="number" min="1" step=".1" placeholder={t('Medida do tubo')}/></label>
+        <label>{t('Orientação')}<select data-orientation><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select></label>
+        <label>{t('Sobreposição (mm)')}<input type="number" min="0" step=".1" value="0"/></label>
+        <label>{t('Margem branca (mm)')}<input type="number" min="0" step=".1" value="1"/></label>
+        <label>{t('Código de leitura humana')}<input value="TEST-001" maxlength="20" data-label-field="code"/></label><label>{t('Data')}<input type="date" data-label-field="date"/></label><label>{t('Autor abreviado')}<input maxlength="16" data-label-field="author"/></label><label>{t('Observações')}<textarea rows="2" maxlength="44" data-label-field="note"></textarea></label>
+        <p class="note">{t('O Data Matrix final conterá somente o UID físico de 16 caracteres. A área tracejada representa a posição do código.')}</p>
       </div></section>
     </div>
   </>}
   {route === 'print' && <>
-    <PageTitle title="Imprimir etiqueta" description="Revise o raster final e as condições de impressão." preview><Action href="/labels" icon="tag">Abrir Label</Action></PageTitle>
+    <PageTitle title={t('Imprimir etiqueta')} description={t('Revise o raster final e as condições de impressão.')} preview><Action href={href('/labels')} icon="tag">{t('Abrir Label')}</Action></PageTitle>
     <div class="split">
-      <section class="panel"><div class="panel-header"><h2>Raster final</h2><Action disabled>Exportar PNG</Action></div><Empty icon="tag" title="Aguardando raster" description="O Label enviará o raster para conferência quando a geração estiver disponível."/></section>
+      <section class="panel"><div class="panel-header"><h2>{t('Raster final')}</h2><Action disabled>{t('Exportar PNG')}</Action></div><Empty icon="tag" title={t('Aguardando raster')} description={t('O Label enviará o raster para conferência quando a geração estiver disponível.')}/></section>
       <section class="panel"><div class="panel-header"><h2>NIIMBOT D11-H · 300 DPI</h2></div><div class="panel-body fields">
-        <label>Impressora<select disabled><option>Nenhum dispositivo conectado</option></select></label><Action disabled>Conectar via Bluetooth</Action>
-        <label>Cópias<input type="number" min="1" step="1" value="1"/></label>
-        <label class="inline"><input type="checkbox"/> Estoque conferido</label><label class="inline"><input type="checkbox"/> Orientação conferida</label>
-        <p class="note" role="status">Bluetooth indisponível nesta prévia. Status e falhas de impressão terão espaço aqui.</p><Action dialog="print-check" primary>Revisar confirmação</Action>
+        <label>{t('Impressora')}<select disabled><option>{t('Nenhum dispositivo conectado')}</option></select></label><Action disabled>{t('Conectar via Bluetooth')}</Action>
+        <label>{t('Cópias')}<input type="number" min="1" step="1" value="1"/></label>
+        <label class="inline"><input type="checkbox"/> {t('Estoque conferido')}</label><label class="inline"><input type="checkbox"/> {t('Orientação conferida')}</label>
+        <p class="note" role="status">{t('Bluetooth indisponível nesta prévia. Status e falhas de impressão terão espaço aqui.')}</p><Action dialog="print-check" primary>{t('Revisar confirmação')}</Action>
       </div></section>
     </div>
   </>}
   {route === 'genealogy' && <>
-    <PageTitle title="Genealogia" description="Rastreabilidade entre porções físicas e suas origens." preview><Action href={fixture.sampleUrl} icon="flask">Abrir amostra de demonstração</Action></PageTitle>
-    <section class="panel"><div class="panel-header"><h2>Diagrama de relações</h2></div><Empty icon="tree" title="Nenhuma relação cadastrada" description="Área reservada ao diagrama Mermaid ou a uma visualização interativa."/></section>
-    <div class="fields two" style="margin-top:1rem"><section class="panel"><div class="panel-header"><h2>Amostras pais</h2></div><Empty title="Sem amostras pais"/></section><section class="panel"><div class="panel-header"><h2>Amostras derivadas</h2></div><Empty title="Sem amostras derivadas"/></section></div>
+    <PageTitle title={t('Genealogia')} description={t('Rastreabilidade entre porções físicas e suas origens.')} preview><Action href={href(fixture.sampleUrl)} icon="flask">{t('Abrir amostra de demonstração')}</Action></PageTitle>
+    <section class="panel"><div class="panel-header"><h2>{t('Diagrama de relações')}</h2></div><Empty icon="tree" title={t('Nenhuma relação cadastrada')} description={t('Área reservada ao diagrama Mermaid ou a uma visualização interativa.')}/></section>
+    <div class="fields two" style="margin-top:1rem"><section class="panel"><div class="panel-header"><h2>{t('Amostras pais')}</h2></div><Empty title={t('Sem amostras pais')}/></section><section class="panel"><div class="panel-header"><h2>{t('Amostras derivadas')}</h2></div><Empty title={t('Sem amostras derivadas')}/></section></div>
   </>}
   {route === 'hermes' && <>
-    <PageTitle title="Hermes" description="Fluxo de apoio editorial com aprovação do pesquisador." preview/>
+    <PageTitle title="Hermes" description={t('Fluxo de apoio editorial com aprovação do pesquisador.')} preview/>
     <div class="split">
-      <section class="panel"><div class="panel-header"><h2>Solicitação editorial</h2><Icon name="spark"/></div><div class="panel-body fields"><label>Tipo de revisão<select><option>Revisão de texto científico</option><option>Assistência editorial</option><option>Tradução</option></select></label><label>Trecho para análise<textarea rows="7"></textarea></label><Action disabled primary>Solicitar sugestão</Action></div></section>
-      <section class="panel"><div class="panel-header"><h2>Aprovação manual</h2></div><Empty icon="spark" title="Sem sugestões" description="As alterações sugeridas terão controles de revisão e aprovação."/><div class="panel-body actions"><Action disabled>Aprovar</Action><Action disabled>Descartar</Action></div></section>
+      <section class="panel"><div class="panel-header"><h2>{t('Solicitação editorial')}</h2><Icon name="spark"/></div><div class="panel-body fields"><label>{t('Tipo de revisão')}<select><option>{t('Revisão de texto científico')}</option><option>{t('Assistência editorial')}</option><option>{t('Tradução')}</option></select></label><label>{t('Trecho para análise')}<textarea rows="7"></textarea></label><Action disabled primary>{t('Solicitar sugestão')}</Action></div></section>
+      <section class="panel"><div class="panel-header"><h2>{t('Aprovação manual')}</h2></div><Empty icon="spark" title={t('Sem sugestões')} description={t('As alterações sugeridas terão controles de revisão e aprovação.')}/><div class="panel-body actions"><Action disabled>{t('Aprovar')}</Action><Action disabled>{t('Descartar')}</Action></div></section>
     </div>
   </>}
 </>}

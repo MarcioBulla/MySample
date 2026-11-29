@@ -17,6 +17,10 @@ Na Fase 1, Astro gera rotas estáticas. A interface usa TypeScript, componentes 
 
 A interface oferece navegação por grupos, o exemplo fictício privado Test/Sample01, editor vazio, telas separadas de Label e impressão, catálogo público vazio e prévias de acesso. A barra superior acompanha todo o espaço de trabalho. O Guia apresenta fluxograma SVG, MathML, tabelas, exemplos técnicos e um exemplo de código Mermaid. Diagramas interativos e capturas anotadas podem acompanhar os módulos quando implementados.
 
+## Idiomas
+
+O português do Brasil usa os caminhos originais. Inglês e espanhol usam `/en/` e `/es/`. O Astro gera as três versões a partir dos mesmos componentes e catálogos de tradução. O seletor de idioma preserva a página e o contexto da URL. Cada alteração visível deve ser feita nos três idiomas. O subagente Codex `localization` é versionado no projeto e usa Luna com raciocínio médio.
+
 ## Etapas
 
 | Fase | Escopo |

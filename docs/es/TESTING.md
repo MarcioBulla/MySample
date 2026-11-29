@@ -2,11 +2,14 @@
 
 [Português do Brasil](../pt-BR/TESTING.md) · [English](../TESTING.md) · [Español](TESTING.md)
 
+El 29/11/2026, las 11 pruebas pasaron en Chromium. Astro generó 114 páginas, 38 por idioma.
+
 La suite Playwright usa Chromium y valida la salida estática de Astro. La comprobación automatizada de accesibilidad utiliza axe y las reglas A y AA de WCAG 2 y 2.1 en vistas representativas y un diálogo.
 
 | Comprobación | Cobertura |
 | --- | --- |
 | Vista previa de Astro | Inicio, rutas, enlaces internos, fragmentos y diálogos |
+| Idiomas | Cambio de idioma en la misma página con parámetros y fragmento conservados, también en móvil |
 | Marca | Logotipo SVG e icono de pestaña en el espacio de trabajo, móvil y catálogo |
 | Navegación | Barra lateral, filtros de registros de prueba, búsqueda global, menú de cuenta y vistas de acceso |
 | Diálogos | Escanear, Nuevo grupo y Nueva muestra, Escape, retorno de foco, opción privada inicial y grupo obligatorio |

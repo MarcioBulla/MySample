@@ -2,11 +2,12 @@
 
 [Português do Brasil](pt-BR/TESTING.md) · [English](TESTING.md) · [Español](es/TESTING.md)
 
-The final local run on 2026-11-28 passed all ten browser tests. Astro 7.4.10 built 38 routes. Playwright ran against Chromium 158.0.8127.88 with Node 26.13.1 and Bun 1.4.5. The automated accessibility checks applied axe WCAG 2 and 2.1 A/AA rules to representative views and a modal.
+The final local run on 2026-11-29 passed all eleven browser tests. Astro 7.4.10 built 114 routes, 38 per language. Playwright ran against Chromium 158.0.8127.88 with Node 26.13.1 and Bun 1.4.5. The automated accessibility checks applied axe WCAG 2 and 2.1 A/AA rules to representative views and a modal.
 
 | Check | Result |
 | --- | --- |
-| Astro preview startup and 38 rendered routes | Passed |
+| Astro preview startup and 114 rendered routes | Passed |
+| Language switch retains page, query and fragment, including on mobile | Passed |
 | Shared SVG logo and favicon in workspace, mobile and catalog | Passed |
 | Sidebar, workspace navigation and test record filters | Passed |
 | Scan, New Group and New Sample dialogs, Escape/focus return, private defaults and required group selection | Passed |

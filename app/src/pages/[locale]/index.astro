@@ -1,0 +1,8 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Home from '../../components/Home.astro';
+export function getStaticPaths() {
+  return ['en', 'es'].map(locale => ({ params: { locale } }));
+}
+---
+<Shell title="Visão geral"><Home/></Shell>

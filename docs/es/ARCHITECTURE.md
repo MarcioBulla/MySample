@@ -17,6 +17,10 @@ En la fase 1, Astro genera rutas estáticas. La interfaz usa TypeScript, compone
 
 La interfaz incluye navegación por grupos, el ejemplo ficticio privado Test/Sample01, un editor vacío, vistas separadas de Label e impresión, un catálogo público vacío y vistas de acceso. La barra superior se conserva en todo el espacio de trabajo. La Guía incluye un diagrama SVG, MathML, tablas, ejemplos técnicos y código de ejemplo Mermaid. Los diagramas interactivos y las capturas anotadas podrán acompañar a los módulos cuando estén implementados.
 
+## Idiomas
+
+El portugués de Brasil conserva las rutas originales. El inglés y el español usan `/en/` y `/es/`. Astro genera las tres versiones a partir de los mismos componentes y catálogos de traducción. El selector de idioma conserva la página y el contexto de la URL. Cada cambio visible se realiza en los tres idiomas. El subagente de Codex `localization` se versiona en el proyecto y usa Luna con razonamiento medio.
+
 ## Etapas
 
 | Fase | Alcance |

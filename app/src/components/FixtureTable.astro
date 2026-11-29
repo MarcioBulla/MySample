@@ -2,17 +2,19 @@
 import { fixture } from '../routes';
 import Icon from './Icon.astro';
 import Status from './Status.astro';
+import { getI18n } from '../i18n';
 const { groups = false } = Astro.props;
+const { t, href } = getI18n(Astro.url.pathname);
 ---
 <div class="table-scroll">
   <table data-filter-list>
-    <thead><tr><th scope="col">Nome</th><th scope="col">{groups ? 'Conteúdo' : 'Código'}</th><th scope="col">Visibilidade</th><th scope="col">Origem</th></tr></thead>
+    <thead><tr><th scope="col">{t('Nome')}</th><th scope="col">{t(groups ? 'Conteúdo' : 'Código')}</th><th scope="col">{t('Visibilidade')}</th><th scope="col">{t('Origem')}</th></tr></thead>
     <tbody>
       <tr data-filter-row data-visibility="private">
-        <th scope="row"><a class="record-link" href={groups ? fixture.groupUrl : fixture.sampleUrl}><Icon name={groups ? 'folder' : 'flask'} size={17}/>{groups ? fixture.group : fixture.name}</a></th>
-        <td>{groups ? '1 amostra de exemplo' : fixture.code}</td><td><Status state="private"/></td><td><Status state="test"/></td>
+        <th scope="row"><a class="record-link" href={href(groups ? fixture.groupUrl : fixture.sampleUrl)}><Icon name={groups ? 'folder' : 'flask'} size={17}/>{groups ? fixture.group : fixture.name}</a></th>
+        <td>{groups ? t('1 amostra de exemplo') : fixture.code}</td><td><Status state="private"/></td><td><Status state="test"/></td>
       </tr>
-      <tr data-filter-empty hidden><td colspan="4">Nenhum registro corresponde aos filtros.</td></tr>
+      <tr data-filter-empty hidden><td colspan="4">{t('Nenhum registro corresponde aos filtros.')}</td></tr>
     </tbody>
   </table>
 </div>

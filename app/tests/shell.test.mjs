@@ -52,7 +52,7 @@ async function screenshot(page, name, fullPage = true) {
 }
 
 test('Astro startup and every built route', () => usePage(async page => {
-  assert.equal(routes.length, 38);
+  assert.equal(routes.length, 114);
   for (const route of routes) {
     await visit(page, route);
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);
@@ -212,18 +212,28 @@ test('bench handoff, planned integrations and separation of test data from publi
 }));
 
 test('internal links, fragments and dialog destinations resolve', () => usePage(async page => {
-  const links = new Set();
+  const normalizePath = path => path.replace(/\/$/, '') || '/';
+  const knownRoutes = new Set(routes.map(normalizePath));
   for (const route of routes) {
     await visit(page, route);
-    const badDialogs = await page.locator('[data-dialog]').evaluateAll(items => items.filter(item => !document.getElementById(item.dataset.dialog)).map(item => item.dataset.dialog));
-    assert.deepEqual(badDialogs, [], route);
-    const fragments = await page.locator('a[href^="#"]').evaluateAll(items => items.filter(item => !document.getElementById(item.hash.slice(1))).map(item => item.hash));
-    assert.deepEqual(fragments, [], route);
-    for (const href of await page.locator('a[href^="/"]').evaluateAll(items => items.map(item => item.getAttribute('href')))) links.add(href);
-  }
-  for (const link of links) {
-    const response = await fetch(new URL(link, origin));
-    assert.equal(response.status, 200, link);
+    const broken = await page.evaluate(() => {
+      const dialogs = Array.from(document.querySelectorAll('[data-dialog]'))
+        .filter(item => !document.getElementById(item.dataset.dialog))
+        .map(item => item.dataset.dialog);
+      const fragments = Array.from(document.querySelectorAll('a[href^="#"]'))
+        .filter(item => !document.getElementById(item.hash.slice(1)))
+        .map(item => item.hash);
+      const links = Array.from(document.querySelectorAll('a[href^="/"]'))
+        .map(link => ({ path: new URL(link.href).pathname, locale: link.getAttribute('lang') || document.documentElement.lang }));
+      return { dialogs, fragments, links };
+    });
+    assert.deepEqual(broken.dialogs, [], route);
+    assert.deepEqual(broken.fragments, [], route);
+    for (const { path, locale } of broken.links) {
+      assert.ok(knownRoutes.has(normalizePath(path)), `${route} → ${path}`);
+      const prefix = path.split('/')[1];
+      assert.equal(['en', 'es'].includes(prefix) ? prefix : 'pt-BR', locale, `${route} → ${path}`);
+    }
   }
 }));
 
@@ -234,6 +244,7 @@ test('axe checks representative pages and an open dialog', () => usePage(async p
       const result = await window.axe.run({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } });
       return result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }));
     });
+
     assert.deepEqual(violations, [], name);
   }
   for (const path of ['/', '/samples/sample01', '/guide', '/catalog', '/settings/integrations']) {
@@ -251,4 +262,31 @@ test('axe checks representative pages and an open dialog', () => usePage(async p
   await page.getByRole('button', { name: 'Claro', exact: true }).click();
   await visit(page, '/guide');
   await screenshot(page, 'guide');
+}));
+
+test('localized static routes set the document language and preserve the current destination', () => usePage(async page => {
+  for (const [path, lang, choice, expected] of [
+    ['/en/guide', 'en', 'Español', '/es/guide'],
+    ['/es/labels?sample=sample01#main', 'es', 'English', '/en/labels?sample=sample01#main'],
+  ]) {
+    await visit(page, path);
+    assert.equal(await page.locator('html').getAttribute('lang'), lang);
+    assert.equal(await page.locator(`.language-menu a[lang="${lang}"]`).getAttribute('aria-current'), 'page');
+    await page.locator('.language-menu summary').click();
+    await page.getByRole('link', { name: choice, exact: true }).click();
+    await page.waitForURL(`**${expected}`);
+    assert.equal(await page.locator('html').getAttribute('lang'), choice === 'English' ? 'en' : 'es');
+  }
+  await page.getByLabel('Abbreviated author').fill('Demo researcher');
+  await page.getByLabel('Abbreviated author').clear();
+  assert.equal(await page.locator('[data-label-meta]').textContent(), 'Illustrative example');
+  await page.setViewportSize({ width: 320, height: 840 });
+  for (const path of ['/en/', '/es/']) {
+    await visit(page, path);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
+    await page.locator('.language-menu summary').click();
+    assert.ok(await page.getByRole('link', { name: 'Português (Brasil)' }).isVisible());
+  }
+  await visit(page, '/');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
 }));

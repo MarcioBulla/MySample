@@ -1,34 +1,5 @@
 ---
 import Shell from '../layouts/Shell.astro';
-import Action from '../components/Action.astro';
-import Empty from '../components/Empty.astro';
-import Icon from '../components/Icon.astro';
-import PageTitle from '../components/PageTitle.astro';
-import Status from '../components/Status.astro';
-import { fixture } from '../routes';
-const stats = [
-  ['Amostras', 'flask'], ['Grupos', 'folder'], ['Amostras públicas', 'globe'], ['Amostras privadas', 'lock'],
-];
+import Home from '../components/Home.astro';
 ---
-<Shell title="Visão geral">
-  <PageTitle title="Visão geral" description="Documentação científica, amostras e registros de laboratório."/>
-  <section class="stats" aria-label="Resumo do acervo">
-    {stats.map(([label, icon]) => <article class="stat"><h2>{label}</h2><span class="stat-icon"><Icon name={icon} size={19}/></span><strong aria-label="Sem contagem">—</strong><small>Disponível após o cadastro</small></article>)}
-  </section>
-  <div class="overview-grid">
-    <div class="stack">
-      <section class="panel"><div class="panel-header"><h2>Amostras modificadas recentemente</h2><a href="/samples" class="small">Ver amostras</a></div><Empty icon="flask" title="Nenhuma atividade registrada" description="Alterações nos registros científicos terão espaço aqui."/></section>
-      <section class="panel"><div class="panel-header"><h2>Acessadas recentemente</h2></div><Empty icon="clock" title="Histórico vazio" description="Amostras consultadas recentemente terão espaço aqui."/></section>
-    </div>
-    <div class="stack">
-      <section class="panel">
-        <div class="panel-header"><h2>Acesso rápido a grupos</h2><a href="/groups" class="small">Ver todos</a></div>
-        <div class="group-card"><a class="record-link" href={fixture.groupUrl}><Icon name="folder" size={19}/>Test</a><div class="actions"><Status state="private"/><Status state="test"/></div></div>
-      </section>
-      <section class="panel">
-        <div class="panel-header"><h2>Guia do laboratório</h2></div>
-        <div class="panel-body"><p class="muted small">Conheça a estrutura dos registros e o fluxo previsto para a bancada.</p><Action icon="book" href="/guide">Abrir guia</Action></div>
-      </section>
-    </div>
-  </div>
-</Shell>
+<Shell title="Visão geral"><Home/></Shell>

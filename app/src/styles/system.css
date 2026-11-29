@@ -87,6 +87,8 @@ kbd { margin-left: auto; display: inline-block; white-space: nowrap; border: 1px
 .icon-button, .user-trigger { padding: .38rem; min-width: 2.35rem; background: transparent; border-color: transparent; }
 .avatar { display: grid; place-items: center; width: 1.95rem; height: 1.95rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .78rem; font-weight: 750; }
 .popover { position: relative; }
+.language-trigger { list-style: none; border: 1px solid var(--line); border-radius: .4rem; padding: .42rem .52rem; cursor: pointer; color: var(--ink); font-size: .75rem; font-weight: 700; }
+.language-trigger::-webkit-details-marker { display: none; }
 .popover summary { list-style: none; }
 .popover summary::-webkit-details-marker { display: none; }
 .menu-popover { z-index: 3; display: grid; min-width: 12rem; position: absolute; top: calc(100% + .45rem); right: 0; padding: .35rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -236,6 +238,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .public-brand { gap: .25rem; font-size: .94rem; }
 }
 @media (max-width: 350px) {
+  .mobile-brand { display: none; }
   .fields.two { grid-template-columns: 1fr; }
   .topbar :is(.button,.icon-button,.user-trigger,.global-search) { min-width: 2.05rem; }
 }

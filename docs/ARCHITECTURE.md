@@ -17,6 +17,10 @@ Astro emits static routes in Phase 1. TypeScript, reusable Astro components, sha
 
 The shell includes group navigation, a private fictional Test/Sample01 example, a blank editor, separate Label and Print screens, a dedicated public layout with an empty catalog, and UI previews for access states. Top-bar actions are available throughout the workspace. The Guide renders a flowchart SVG, MathML, tables and technical examples. Mermaid source is shown as an example. Interactive Mermaid and future annotated screenshots can accompany the implemented tools.
 
+## Localization
+
+Brazilian Portuguese uses the original paths. English and Spanish use `/en/` and `/es/`. Astro renders all three from shared components and translation catalogs. The language selector retains the current page and URL context. Keep each user-facing change synchronized across all three languages. The `localization` Codex agent is versioned with the project and uses Luna at medium reasoning.
+
 ## Roadmap
 
 | Phase | Scope |

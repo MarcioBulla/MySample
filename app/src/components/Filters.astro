@@ -1,4 +1,8 @@
+---
+import { getI18n } from '../i18n';
+const { t } = getI18n(Astro.url.pathname);
+---
 <div class="filter-bar">
-  <label>Buscar <input data-filter type="search" placeholder="Nome ou código"/></label>
-  <label>Visibilidade <select data-visibility-filter><option value="">Todas</option><option value="private">Privado</option><option value="public">Público</option></select></label>
+  <label>{t('Buscar')} <input data-filter type="search" placeholder={t('Nome ou código')}/></label>
+  <label>{t('Visibilidade')} <select data-visibility-filter><option value="">{t('Todas')}</option><option value="private">{t('Privado')}</option><option value="public">{t('Público')}</option></select></label>
 </div>
