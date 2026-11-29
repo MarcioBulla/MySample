@@ -95,6 +95,7 @@ export const componentMessages: Record<string, readonly [string, string]> = {
   "Exportar": ["Export", "Exportar"],
   "Exportar PNG": ["Export PNG", "Exportar PNG"],
   "Falha na consulta": ["Lookup failed", "Error de consulta"],
+  "Ferramentas": ["Tools", "Herramientas"],
   "Ferramentas de edição": ["Editing tools", "Herramientas de edición"],
   "Ferramentas do editor": ["Editor tools", "Herramientas del editor"],
   "Ficha científica": ["Scientific record", "Ficha científica"],

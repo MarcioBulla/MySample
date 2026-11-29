@@ -9,7 +9,7 @@ The final local run on 2026-11-29 passed all eleven browser tests. Astro 7.4.10 
 | Astro preview startup and 114 rendered routes | Passed |
 | Language switch retains page, query and fragment, including on mobile | Passed |
 | Shared SVG logo and favicon in workspace, mobile and catalog | Passed |
-| Sidebar, workspace navigation and test record filters | Passed |
+| Collapsible sidebar, Guide under Workspace, profile menu Settings and test record filters | Passed |
 | Scan, New Group and New Sample dialogs, Escape/focus return, private defaults and required group selection | Passed |
 | Global search, account menu and access-state previews | Passed |
 | Compact sidebar and persisted light/dark/system selection | Passed |

@@ -78,7 +78,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
           <summary class="user-trigger" aria-label={t('Menu da conta')}><span class="avatar">MS</span><Icon name="caret" size={13}/></summary>
           <div class="menu-popover">
             <div class="menu-profile"><strong>{t('Área de demonstração')}</strong><small>{t('Sem sessão autenticada')}</small></div>
-            <a href={href('/settings/account')}>{t('Configurações da conta')}</a><a href={href('/auth-required')}>{t('Sessão necessária')}</a><a href={href('/access-denied')}>{t('Acesso negado')}</a><a href={href('/login')}>{t('Entrar')}</a><button type="button" data-dialog="logout">{t('Sair')}</button>
+            <a href={href('/settings')}>{t('Configurações')}</a><a href={href('/auth-required')}>{t('Sessão necessária')}</a><a href={href('/access-denied')}>{t('Acesso negado')}</a><a href={href('/login')}>{t('Entrar')}</a><button type="button" data-dialog="logout">{t('Sair')}</button>
           </div>
         </details>}
       </header>

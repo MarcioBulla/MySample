@@ -289,4 +289,22 @@ test('localized static routes set the document language and preserve the current
   }
   await visit(page, '/');
   assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [prefix, workspace, tools, guide, settings] of [
+    ['', 'Área de trabalho', 'Ferramentas', 'Guia', 'Configurações'],
+    ['/en', 'Workspace', 'Tools', 'Guide', 'Settings'],
+    ['/es', 'Espacio de trabajo', 'Herramientas', 'Guía', 'Configuración'],
+  ]) {
+    await visit(page, prefix + '/');
+    const sidebar = page.locator('.sidebar nav');
+    assert.deepEqual(await sidebar.locator('.nav-section > p').allTextContents(), [workspace, tools]);
+    assert.ok(await sidebar.locator('.nav-section').first().getByRole('link', { name: guide, exact: true }).isVisible());
+    for (const path of ['/hermes', '/catalog', '/settings']) {
+      assert.equal(await sidebar.locator(`a[href="${prefix}${path}"]`).count(), 0);
+    }
+    await page.locator('.user-menu summary').click();
+    await page.locator('.user-menu').getByRole('link', { name: settings, exact: true }).click();
+    assert.equal(new URL(page.url()).pathname.replace(/\/$/, ''), prefix + '/settings');
+    assert.ok(await page.getByRole('heading', { level: 1, name: settings, exact: true }).isVisible());
+  }
 }));

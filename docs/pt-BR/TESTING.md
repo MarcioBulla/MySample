@@ -11,7 +11,7 @@ A suíte Playwright usa Chromium e valida a saída estática do Astro. A verific
 | Visualização Astro | Inicialização, rotas renderizadas, links internos, fragmentos e diálogos |
 | Idiomas | Troca de idioma na mesma página com parâmetros e fragmento preservados, inclusive no celular |
 | Marca | Logo SVG e favicon no ambiente de trabalho, no celular e no catálogo |
-| Navegação | Barra lateral, filtros de registros de teste, busca global, menu de conta e prévias de acesso |
+| Navegação | Barra lateral retrátil, Guia em Área de Trabalho, Configurações no menu do perfil, filtros, busca global e prévias de acesso |
 | Diálogos | Escanear, Novo grupo e Nova amostra, Escape, retorno de foco, padrão privado e grupo obrigatório |
 | Layout e tema | Celular, tablet e desktop, menu móvel e preferência persistente de tema claro, escuro ou do sistema |
 | Bancada | Campos e orientação de Label, encaminhamento para impressão, prévia MCP e catálogo público vazio |

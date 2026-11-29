@@ -4,7 +4,7 @@ import Dialog from './Dialog.astro';
 import Icon from './Icon.astro';
 import Action from './Action.astro';
 import Visibility from './Visibility.astro';
-import { fixture, sections, templates } from '../routes';
+import { fixture, sections, secondarySearchItems, templates } from '../routes';
 const { t, href } = getI18n(Astro.url.pathname);
 ---
 <Dialog id="scan" title={t('Escanear amostra')}>
@@ -47,7 +47,7 @@ const { t, href } = getI18n(Astro.url.pathname);
 <Dialog id="search" title={t('Busca global')} preview={false}>
   <label>{t('Buscar no espaço de trabalho')}<input id="global-search" type="search" placeholder={t('Módulo, grupo ou amostra')} autofocus/></label>
   <ul class="search-results">
-    {[...sections.flatMap(section => Array.from(section.items)), [fixture.groupUrl, 'Test · grupo de demonstração', 'folder'], [fixture.sampleUrl, 'Sample01 · amostra de demonstração', 'flask']].map(([url, name, icon]) => <li data-search-item><a href={href(url)}><Icon name={icon} size={17}/>{t(name)}</a></li>)}
+    {[...sections.flatMap(section => Array.from(section.items)), ...secondarySearchItems, [fixture.groupUrl, 'Test · grupo de demonstração', 'folder'], [fixture.sampleUrl, 'Sample01 · amostra de demonstração', 'flask']].map(([url, name, icon]) => <li data-search-item><a href={href(url)}><Icon name={icon} size={17}/>{t(name)}</a></li>)}
   </ul>
   <p id="search-empty" hidden>{t('Nenhum resultado.')}</p>
 </Dialog>

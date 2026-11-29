@@ -11,7 +11,7 @@ La suite Playwright usa Chromium y valida la salida estática de Astro. La compr
 | Vista previa de Astro | Inicio, rutas, enlaces internos, fragmentos y diálogos |
 | Idiomas | Cambio de idioma en la misma página con parámetros y fragmento conservados, también en móvil |
 | Marca | Logotipo SVG e icono de pestaña en el espacio de trabajo, móvil y catálogo |
-| Navegación | Barra lateral, filtros de registros de prueba, búsqueda global, menú de cuenta y vistas de acceso |
+| Navegación | Barra lateral plegable, Guía en Espacio de trabajo, Configuración en el menú del perfil, filtros, búsqueda global y vistas de acceso |
 | Diálogos | Escanear, Nuevo grupo y Nueva muestra, Escape, retorno de foco, opción privada inicial y grupo obligatorio |
 | Diseño y tema | Móvil, tableta y escritorio, menú móvil y preferencia persistente de tema claro, oscuro o del sistema |
 | Laboratorio | Campos y orientación de Label, paso a impresión, vista de MCP y catálogo público vacío |

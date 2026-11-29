@@ -2,16 +2,18 @@ export const sections = [
   { name: 'Área de trabalho', items: [
     ['/', 'Visão geral', 'home'], ['/samples', 'Amostras', 'flask'],
     ['/groups', 'Grupos', 'folder'], ['/templates', 'Modelos', 'layers'],
+    ['/guide', 'Guia', 'book'],
   ] },
-  { name: 'Laboratório', items: [
+  { name: 'Ferramentas', items: [
     ['/calculations', 'Cálculos', 'grid'], ['/labels', 'Label', 'tag'],
     ['/print', 'Imprimir etiqueta', 'printer'], ['/genealogy', 'Genealogia', 'tree'],
   ] },
-  { name: 'Recursos', items: [
-    ['/guide', 'Guia', 'book'], ['/hermes', 'Hermes', 'spark'],
-    ['/catalog', 'Catálogo público', 'globe'],
-  ] },
-  { name: 'Sistema', items: [['/settings', 'Configurações', 'settings']] },
+] as const;
+
+export const secondarySearchItems = [
+  ['/hermes', 'Hermes', 'spark'],
+  ['/catalog', 'Catálogo público', 'globe'],
+  ['/settings', 'Configurações', 'settings'],
 ] as const;
 
 export const guide = [
