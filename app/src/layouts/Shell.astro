@@ -13,7 +13,7 @@ const languageUrl = (language: 'pt-BR' | 'en' | 'es') => href(`${unprefixedPath}
 const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', t('Escuro')]];
 ---
 <!doctype html>
-<html lang={locale}>
+<html lang={locale === 'es' ? 'es-AR' : locale}>
   <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -71,7 +71,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
           <div class="menu-popover" aria-label={t('Idioma')}>
             <a href={languageUrl('pt-BR')} lang="pt-BR" aria-current={locale === 'pt-BR' ? 'page' : undefined}>Português (Brasil)</a>
             <a href={languageUrl('en')} lang="en" aria-current={locale === 'en' ? 'page' : undefined}>English</a>
-            <a href={languageUrl('es')} lang="es" aria-current={locale === 'es' ? 'page' : undefined}>Español</a>
+            <a href={languageUrl('es')} lang="es-AR" aria-current={locale === 'es' ? 'page' : undefined}>Español (Argentina)</a>
           </div>
         </details>
         {(!publicView && !standalone) && <details class="popover user-menu">

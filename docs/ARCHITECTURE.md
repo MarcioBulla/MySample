@@ -1,6 +1,6 @@
 # MySample architecture
 
-[Português do Brasil](pt-BR/ARCHITECTURE.md) · [English](ARCHITECTURE.md) · [Español](es/ARCHITECTURE.md)
+[Português do Brasil](pt-BR/ARCHITECTURE.md) · [English](ARCHITECTURE.md) · [Español (Argentina)](es/ARCHITECTURE.md)
 
 **Status** — Phases 0–1. Independent project and Git history. Reserved hostname: `mysample.marciobulla.com`. The local shell is the approval checkpoint for scientific functionality.
 
@@ -15,11 +15,13 @@
 
 Astro emits static routes in Phase 1. TypeScript, reusable Astro components, shared CSS tokens and native dialogs implement the interface. Astro and Bun fit the baselines already used in ColdLab. CSS variables centralize sky-blue and neutral surfaces, semantic states, spacing, type, focus and light/dark colors. Native controls support keyboard interaction. Tailwind would add a parallel styling vocabulary for the current design. Vue is a candidate for a later interactive island if a state-heavy scientific control benefits from it.
 
-The shell includes group navigation, a private fictional Test/Sample01 example, a blank editor, separate Label and Print screens, a dedicated public layout with an empty catalog, and UI previews for access states. Top-bar actions are available throughout the workspace. The Guide renders a flowchart SVG, MathML, tables and technical examples. Mermaid source is shown as an example. Interactive Mermaid and future annotated screenshots can accompany the implemented tools.
+The shell includes group navigation, a private fictional Test/Sample01 example, a blank editor, a unified Label workspace, a dedicated public layout with an empty catalog, and UI previews for access states. Top-bar actions are available throughout the workspace. The Guide renders a flowchart SVG, MathML, tables and technical examples. Mermaid source is shown as an example. Interactive Mermaid and future annotated screenshots can accompany the implemented tools.
+
+Calculations uses Tabulator for temporary reagent data entry. The Label workspace shows a flat label with the selected stock size and a rotatable gallery of three nominal Eppendorf profiles from `Label.zip`. Future container types can extend the profile list.
 
 ## Localization
 
-Brazilian Portuguese uses the original paths. English and Spanish use `/en/` and `/es/`. Astro renders all three from shared components and translation catalogs. The language selector retains the current page and URL context. Keep each user-facing change synchronized across all three languages. The `localization` Codex agent is versioned with the project and uses Luna at medium reasoning.
+Brazilian Portuguese uses the original paths. English and Argentine Spanish use `/en/` and `/es/`. Astro renders all three from shared components and translation catalogs. The language selector retains the current page and URL context. Keep each user-facing change synchronized across all three languages. The `localization` Codex agent is versioned with the project and uses Luna at medium reasoning.
 
 ## Roadmap
 

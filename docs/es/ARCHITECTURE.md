@@ -1,6 +1,6 @@
 # Arquitectura de MySample
 
-[Português do Brasil](../pt-BR/ARCHITECTURE.md) · [English](../ARCHITECTURE.md) · [Español](ARCHITECTURE.md)
+[Português do Brasil](../pt-BR/ARCHITECTURE.md) · [English](../ARCHITECTURE.md) · [Español (Argentina)](ARCHITECTURE.md)
 
 **Estado** — Fases 0–1. El proyecto tiene un historial Git independiente. Dominio `mysample.marciobulla.com`. La aprobación visual de la interfaz precede al desarrollo de las funciones científicas.
 
@@ -15,11 +15,13 @@
 
 En la fase 1, Astro genera rutas estáticas. La interfaz usa TypeScript, componentes reutilizables de Astro, variables CSS y diálogos nativos. Astro y Bun siguen la base de ColdLab. Las variables CSS agrupan la paleta celeste y neutra, los estados, el espaciado, la tipografía, el foco y los temas claro y oscuro. Los controles nativos permiten usar el teclado. Tailwind añadiría un vocabulario de estilos en paralelo. Vue puede evaluarse para una isla interactiva con estado científico complejo.
 
-La interfaz incluye navegación por grupos, el ejemplo ficticio privado Test/Sample01, un editor vacío, vistas separadas de Label e impresión, un catálogo público vacío y vistas de acceso. La barra superior se conserva en todo el espacio de trabajo. La Guía incluye un diagrama SVG, MathML, tablas, ejemplos técnicos y código de ejemplo Mermaid. Los diagramas interactivos y las capturas anotadas podrán acompañar a los módulos cuando estén implementados.
+La interfaz incluye navegación por grupos, el ejemplo ficticio privado Test/Sample01, un editor vacío, un espacio unificado de Label, un catálogo público vacío y vistas de acceso. La barra superior se conserva en todo el espacio de trabajo. La Guía incluye un diagrama SVG, MathML, tablas, ejemplos técnicos y código de ejemplo Mermaid. Los diagramas interactivos y las capturas anotadas podrán acompañar a los módulos cuando estén implementados.
+
+Cálculos usa Tabulator para editar los reactivos de forma temporal. En Label se ve la etiqueta plana con el tamaño elegido y una galería giratoria de los tres perfiles nominales Eppendorf de `Label.zip`. La lista admite otros tipos de frasco en el futuro.
 
 ## Idiomas
 
-El portugués de Brasil conserva las rutas originales. El inglés y el español usan `/en/` y `/es/`. Astro genera las tres versiones a partir de los mismos componentes y catálogos de traducción. El selector de idioma conserva la página y el contexto de la URL. Cada cambio visible se realiza en los tres idiomas. El subagente de Codex `localization` se versiona en el proyecto y usa Luna con razonamiento medio.
+El portugués de Brasil conserva las rutas originales. El inglés y el español de Argentina usan `/en/` y `/es/`. Astro genera las tres versiones a partir de los mismos componentes y catálogos de traducción. El selector de idioma conserva la página y el contexto de la URL. Cada cambio visible se realiza en los tres idiomas. El subagente de Codex `localization` se versiona en el proyecto y usa Luna con razonamiento medio.
 
 ## Etapas
 
@@ -56,4 +58,4 @@ Usar el Runner nativo existente con la cuenta `runner` y jobs OCI en Podman root
 
 El workflow sigue los disparadores de push a `main` y ejecución manual de `sites-demo`. El checkout autenticado selecciona el SHA exacto. La imagen inmutable con Chromium pasó en el Runner existente con el sandbox activo.
 
-El registro con ID `mysample` creó el host virtual para `mysample.marciobulla.com` en `127.0.0.1:18082`, preparó el directorio de versiones y aprovisionó los dos secretos del repositorio. El workflow valida cada push. Una ejecución manual aprobada en `main` con `publish=true` ejecuta las pruebas en navegador, empaqueta la salida con hashes y usa SSH restringido con clave propia y clave de host fijada. El publicador verifica la integridad y cambia el puntero de la versión de forma atómica. Consulta `/release.json` para confirmar la revisión. Un futuro servicio Astro SSR requiere Quadlet rootless revisado, volúmenes privados, control de estado, rollback y una ruta de Pangolin aprobada.
+El registro con ID `mysample` creó el host virtual para `mysample.marciobulla.com` en `127.0.0.1:18082`, preparó el directorio de versiones y aprovisionó los dos secretos del repositorio. El workflow valida cada push. Una ejecución manual aprobada en `main` con `publish=true` ejecuta las pruebas en navegador, empaqueta la salida con hashes y usa SSH restringido con clave propia y clave de host fijada. El publicador verifica la integridad y cambia el puntero de la versión de forma atómica. Consultá `/release.json` para confirmar la revisión. Un futuro servicio Astro SSR requiere Quadlet rootless revisado, volúmenes privados, control de estado, rollback y una ruta de Pangolin aprobada.

@@ -20,7 +20,7 @@ export function getStaticPaths() {
     samples: 'Amostras', groups: 'Grupos', 'groups/test': 'Test',
     'samples/sample01': 'Sample01', 'samples/sample01/characterizations': 'Caracterizações',
     'samples/sample01/files': 'Arquivos científicos', templates: 'Biblioteca de modelos',
-    calculations: 'Cálculos', labels: 'Label', print: 'Imprimir etiqueta',
+    calculations: 'Cálculos', labels: 'Label', print: 'Label',
     genealogy: 'Genealogia', hermes: 'Hermes', catalog: 'Catálogo público',
     'catalog/sample-preview': 'Prévia de ficha pública', guide: 'Guia', settings: 'Configurações',
     login: 'Entrar', 'auth-required': 'Sessão necessária', 'access-denied': 'Acesso negado',
@@ -98,34 +98,5 @@ const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
   const contextual = new URLSearchParams(location.search).get('sample') === 'sample01';
   if (contextual) {
     document.querySelector('[data-sample-context]')?.removeAttribute('hidden');
-    for (const link of document.querySelectorAll<HTMLAnchorElement>('.page-title a')) {
-      const path = new URL(link.href).pathname.replace(/^\/(en|es)(?=\/|$)/, '') || '/';
-      if (path === '/labels' || path === '/print') {
-        const target = new URL(link.href);
-        target.searchParams.set('sample', 'sample01');
-        link.href = target.href;
-      }
-    }
   }
-  document.querySelector<HTMLSelectElement>('[data-orientation]')?.addEventListener('change', event => {
-    const selection = event.currentTarget as HTMLSelectElement;
-    document.querySelector('[data-tube]')?.classList.toggle('vertical', selection.value === 'vertical');
-  });
-  document.querySelector<HTMLSelectElement>('[data-length-select]')?.addEventListener('change', event => {
-    const target = document.querySelector('[data-label-length]');
-    if (target) target.textContent = (event.currentTarget as HTMLSelectElement).value;
-  });
-  const labelFields = Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-label-field]'));
-  const updateLabelPreview = () => {
-    const values = new Map(labelFields.map(field => [field.dataset.labelField, field.value.trim()]));
-    document.querySelectorAll('[data-label-code]').forEach(code => { code.textContent = values.get('code') || '—'; });
-    const metadata = document.querySelector<HTMLElement>('[data-label-meta]');
-    if (metadata) metadata.textContent = [values.get('date'), values.get('author')].filter(Boolean).join(' · ') || metadata.dataset.defaultText || '';
-    const note = document.querySelector<HTMLElement>('[data-label-note]');
-    if (note) {
-      note.textContent = values.get('note') ?? '';
-      note.hidden = !note.textContent;
-    }
-  };
-  labelFields.forEach(field => field.addEventListener('input', updateLabelPreview));
 </script>

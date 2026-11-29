@@ -9,9 +9,11 @@
     "test": "node --test tests/shell.test.mjs"
   },
   "dependencies": {
-    "astro": "7.4.10"
+    "astro": "7.4.10",
+    "tabulator-tables": "6.7.1"
   },
   "devDependencies": {
+    "@types/tabulator-tables": "6.3.6",
     "axe-core": "4.11.1",
     "playwright": "1.65.1"
   }

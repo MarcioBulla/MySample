@@ -1,0 +1,78 @@
+.reagent-grid .grid-status { padding: 1rem; }
+
+.reagent-grid .tabulator {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .875rem;
+}
+
+.reagent-grid .tabulator .tabulator-header,
+.reagent-grid .tabulator .tabulator-header .tabulator-col {
+  border-color: var(--line);
+  background: var(--subtle);
+  color: var(--ink);
+}
+
+.reagent-grid .tabulator .tabulator-header .tabulator-col-content { padding: .62rem .55rem; }
+.reagent-grid .tabulator .tabulator-col-title-wrap { overflow-wrap: anywhere; }
+.reagent-grid .tabulator .tabulator-row,
+.reagent-grid .tabulator .tabulator-row .tabulator-cell.tabulator-frozen,
+.reagent-grid .tabulator .tabulator-tableholder .tabulator-table {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.reagent-grid .tabulator .tabulator-row .tabulator-cell {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: .58rem .7rem;
+}
+
+.reagent-grid .tabulator .tabulator-row .tabulator-editable:hover,
+.reagent-grid .tabulator .tabulator-row .grid-calculated-cell {
+  background: var(--accent-soft);
+}
+
+.reagent-grid .tabulator .tabulator-row .grid-calculated-cell { color: var(--muted); }
+.reagent-grid .tabulator .tabulator-row .tabulator-editing {
+  border: 1px solid var(--focus);
+  background: var(--surface);
+}
+
+.reagent-grid .tabulator .tabulator-row .tabulator-cell :is(input, textarea) {
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  min-height: 0;
+}
+
+.reagent-grid .tabulator .tabulator-row .tabulator-validation-fail {
+  border-color: var(--error);
+  background: var(--error-soft);
+}
+
+.reagent-grid .tabulator .tabulator-tableholder .tabulator-placeholder .tabulator-placeholder-contents {
+  padding: 1.15rem;
+  color: var(--muted);
+  font: inherit;
+}
+
+.grid-row-controls { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
+.grid-row-index { color: var(--muted); font-variant-numeric: tabular-nums; }
+.grid-remove-row {
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: .25rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+}
+.grid-remove-row:hover { color: var(--error); background: var(--error-soft); }

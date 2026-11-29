@@ -1,8 +1,8 @@
 # Validação da interface
 
-[Português do Brasil](TESTING.md) · [English](../TESTING.md) · [Español](../es/TESTING.md)
+[Português do Brasil](TESTING.md) · [English](../TESTING.md) · [Español (Argentina)](../es/TESTING.md)
 
-Em 29/11/2026, os 11 testes passaram no Chromium. O Astro gerou 114 páginas, 38 por idioma.
+Em 29/11/2026, os 12 testes passaram no Chromium. O Astro gerou 114 páginas, 38 por idioma.
 
 A suíte Playwright usa Chromium e valida a saída estática do Astro. A verificação automatizada de acessibilidade usa axe nas regras A e AA das WCAG 2 e 2.1 em telas representativas e em um diálogo.
 
@@ -14,7 +14,8 @@ A suíte Playwright usa Chromium e valida a saída estática do Astro. A verific
 | Navegação | Barra lateral retrátil, Guia em Área de Trabalho, Configurações no menu do perfil, filtros, busca global e prévias de acesso |
 | Diálogos | Escanear, Novo grupo e Nova amostra, Escape, retorno de foco, padrão privado e grupo obrigatório |
 | Layout e tema | Celular, tablet e desktop, menu móvel e preferência persistente de tema claro, escuro ou do sistema |
-| Bancada | Campos e orientação de Label, encaminhamento para impressão, prévia MCP e catálogo público vazio |
+| Bancada | Proporções da etiqueta, área sobreposta, galeria de três tubos e rotação em Label, prévia MCP e catálogo público vazio |
+| Tabulator | Edição local, números decimais, gerenciamento de linhas e botões traduzidos |
 | Acessibilidade | Telas representativas, um diálogo e modo escuro |
 
 ## Reproduzir
@@ -33,5 +34,5 @@ Para usar o Chromium gerenciado, execute `bunx playwright install chromium` e om
 - [Navegação móvel](../screenshots/navigation-mobile.png) e [lista no celular](../screenshots/samples-mobile.png)
 - [Diálogo Nova amostra](../screenshots/new-sample-dialog.png) e [ficha científica](../screenshots/sample-record.png)
 - [Cálculos](../screenshots/calculations.png)
-- [Label](../screenshots/label.png) e [impressão](../screenshots/print.png)
+- [Galeria Label](../screenshots/label.png)
 - [Guia](../screenshots/guide.png) e [catálogo público](../screenshots/catalog.png)

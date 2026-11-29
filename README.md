@@ -1,12 +1,12 @@
 # MySample
 
-[Português do Brasil](#português-do-brasil) · [English](#english) · [Español](#español)
+[Português do Brasil](#português-do-brasil) · [English](#english) · [Español (Argentina)](#español-argentina)
 
 ## Português do Brasil
 
 MySample reúne documentação científica e fichas de amostras em uma interface Astro. A Fase 1 inclui grupos, modelos, editor, Label, Guia e catálogo. Os formulários demonstram os fluxos, e os dados são fictícios.
 
-No ambiente local, o português usa `/`, o inglês usa `/en/` e o espanhol usa `/es/`. O seletor no cabeçalho mantém a página atual ao trocar de idioma.
+No ambiente local, o português usa `/`, o inglês usa `/en/` e o espanhol da Argentina usa `/es/`. O seletor no cabeçalho mantém a página atual ao trocar de idioma.
 
 [Arquitetura](docs/pt-BR/ARCHITECTURE.md) · [Validação e capturas](docs/pt-BR/TESTING.md)
 
@@ -14,15 +14,15 @@ No ambiente local, o português usa `/`, o inglês usa `/en/` e o espanhol usa `
 
 MySample brings scientific documentation and sample records together in an Astro interface. Phase 1 includes groups, templates, an editor, Label, the Guide and a catalog. The forms demonstrate workflows using fictional data.
 
-Locally, Brazilian Portuguese uses `/`, English uses `/en/` and Spanish uses `/es/`. The header language selector keeps you on the current page.
+Locally, Brazilian Portuguese uses `/`, English uses `/en/` and Argentine Spanish uses `/es/`. The header language selector keeps you on the current page.
 
 [Architecture](docs/ARCHITECTURE.md) · [Validation and screenshots](docs/TESTING.md)
 
-## Español
+## Español (Argentina)
 
 MySample reúne documentación científica y fichas de muestras en una interfaz Astro. La fase 1 incluye grupos, plantillas, un editor, Label, la Guía y un catálogo. Los formularios muestran los flujos con datos ficticios.
 
-En el entorno local, el portugués de Brasil usa `/`, el inglés usa `/en/` y el español usa `/es/`. El selector del encabezado conserva la página actual al cambiar de idioma.
+En el entorno local, el portugués de Brasil usa `/`, el inglés usa `/en/` y el español de Argentina usa `/es/`. El selector del encabezado conserva la página actual al cambiar de idioma.
 
 [Arquitectura](docs/es/ARCHITECTURE.md) · [Validación y capturas](docs/es/TESTING.md)
 
@@ -36,7 +36,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-[Abra a interface local · Open the local interface · Abre la interfaz local](http://127.0.0.1:4321/)
+[Abra a interface local · Open the local interface · Abrí la interfaz local](http://127.0.0.1:4321/)
 
 ## Validação · Validation · Validación
 
@@ -48,13 +48,13 @@ CHROMIUM_PATH=/usr/bin/chromium bun run test
 
 - Se o Chromium do sistema estiver indisponível, execute `bunx playwright install chromium` e omita `CHROMIUM_PATH`.
 - If system Chromium is unavailable, run `bunx playwright install chromium` and omit `CHROMIUM_PATH`.
-- Si Chromium no está instalado en el sistema, ejecuta `bunx playwright install chromium` y omite `CHROMIUM_PATH`.
+- Si Chromium no está instalado en el sistema, ejecutá `bunx playwright install chromium` y omití `CHROMIUM_PATH`.
 
 
 ## Traduções · Localization · Traducciones
 
 - Mantenha textos e documentação nos três idiomas. Use o subagente `localization` em alterações de conteúdo.
 - Keep text and documentation synchronized across all three languages. Use the `localization` subagent for copy changes.
-- Mantén los textos y la documentación en los tres idiomas. Usa el subagente `localization` para los cambios de contenido.
+- Mantené los textos y la documentación en los tres idiomas. Usá el subagente `localization` para los cambios de contenido.
 
 [Configuração do subagente · Subagent configuration · Configuración del subagente](.codex/agents/localization.toml)

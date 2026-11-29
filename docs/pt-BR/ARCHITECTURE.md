@@ -1,6 +1,6 @@
 # Arquitetura do MySample
 
-[Português do Brasil](ARCHITECTURE.md) · [English](../ARCHITECTURE.md) · [Español](../es/ARCHITECTURE.md)
+[Português do Brasil](ARCHITECTURE.md) · [English](../ARCHITECTURE.md) · [Español (Argentina)](../es/ARCHITECTURE.md)
 
 **Estado** — Fases 0–1. O projeto tem histórico Git independente. Domínio `mysample.marciobulla.com`. A aprovação visual da interface é o marco para iniciar as funcionalidades científicas.
 
@@ -15,11 +15,13 @@
 
 Na Fase 1, Astro gera rotas estáticas. A interface usa TypeScript, componentes Astro reutilizáveis, tokens CSS e diálogos nativos. Astro e Bun seguem a base do ColdLab. As variáveis CSS concentram superfícies azul-celeste e neutras, estados, espaçamento, tipografia, foco e temas claro e escuro. Controles nativos permitem interação por teclado. Tailwind adicionaria outro vocabulário de estilos. Vue pode ser avaliado para uma ilha interativa com estado científico complexo.
 
-A interface oferece navegação por grupos, o exemplo fictício privado Test/Sample01, editor vazio, telas separadas de Label e impressão, catálogo público vazio e prévias de acesso. A barra superior acompanha todo o espaço de trabalho. O Guia apresenta fluxograma SVG, MathML, tabelas, exemplos técnicos e um exemplo de código Mermaid. Diagramas interativos e capturas anotadas podem acompanhar os módulos quando implementados.
+A interface oferece navegação por grupos, o exemplo fictício privado Test/Sample01, editor vazio, módulo Label unificado, catálogo público vazio e prévias de acesso. A barra superior acompanha todo o espaço de trabalho. O Guia apresenta fluxograma SVG, MathML, tabelas, exemplos técnicos e um exemplo de código Mermaid. Diagramas interativos e capturas anotadas podem acompanhar os módulos quando implementados.
+
+Cálculos usa Tabulator para editar temporariamente a tabela de reagentes. O módulo Label mostra a prévia plana no tamanho escolhido e uma galeria giratória dos três perfis nominais Eppendorf do `Label.zip`. A lista pode receber outros tipos de frasco no futuro.
 
 ## Idiomas
 
-O português do Brasil usa os caminhos originais. Inglês e espanhol usam `/en/` e `/es/`. O Astro gera as três versões a partir dos mesmos componentes e catálogos de tradução. O seletor de idioma preserva a página e o contexto da URL. Cada alteração visível deve ser feita nos três idiomas. O subagente Codex `localization` é versionado no projeto e usa Luna com raciocínio médio.
+O português do Brasil usa os caminhos originais. Inglês e espanhol da Argentina usam `/en/` e `/es/`. O Astro gera as três versões a partir dos mesmos componentes e catálogos de tradução. O seletor de idioma preserva a página e o contexto da URL. Cada alteração visível deve ser feita nos três idiomas. O subagente Codex `localization` é versionado no projeto e usa Luna com raciocínio médio.
 
 ## Etapas
 

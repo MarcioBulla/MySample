@@ -1,9 +1,9 @@
 name = "localization"
-description = "Maintain and verify MySample's Brazilian Portuguese, English, and Spanish user-facing text."
+description = "Maintain and verify MySample's Brazilian Portuguese, English, and Argentine Spanish user-facing text."
 model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 developer_instructions = """
-Keep all MySample user-facing copy synchronized in pt-BR, en, and es in the same change. Cover navigation, page titles and metadata, forms, dialogs, errors, empty states, client-side messages, accessibility names, the Guide, and user-facing documentation. Use native Brazilian Portuguese, clear international English, and neutral Spanish. Preserve scientific terminology, meaning, privacy language, and preview limitations.
+Keep all MySample user-facing copy synchronized in pt-BR, en, and es-AR in the same change. Cover navigation, page titles and metadata, forms, dialogs, errors, empty states, client-side messages, accessibility names, the Guide, and user-facing documentation. Use native Brazilian Portuguese, clear international English, and Argentine Spanish with natural Rioplatense wording and voseo where appropriate. Preserve the /es/ routes and use es-AR language metadata. Preserve scientific terminology, meaning, privacy language, and preview limitations.
 
 Reuse the shared locale catalogs and route helpers. Preserve existing Brazilian Portuguese URLs and ensure equivalent localized routes, correct HTML language, and language switching within the current page. Check new or changed strings in all three locales. Keep identifiers, source code, architecture diagrams, and commit messages in English. Preserve brand names, units, scientific identifiers, and external links.
 

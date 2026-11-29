@@ -185,21 +185,39 @@ test('mobile and tablet layouts keep actions available without horizontal overfl
   assert.ok(await page.getByRole('dialog', { name: 'Nova amostra' }).isVisible());
 }));
 
-test('bench handoff, planned integrations and separation of test data from public pages', () => usePage(async page => {
+test('Label gallery shows all tube sizes and rotates each preview independently', () => usePage(async page => {
   await visit(page, '/labels?sample=sample01');
-  await page.getByLabel('Orientação').selectOption('vertical');
-  assert.match(await page.locator('[data-tube]').getAttribute('class'), /vertical/);
-  await page.getByLabel('Comprimento do estoque').selectOption('40');
-  assert.equal(await page.locator('[data-label-length]').textContent(), '40');
-  await page.getByLabel('Autor abreviado').fill('P. Teste');
-  assert.equal(await page.locator('[data-label-meta]').textContent(), 'P. Teste');
-  await screenshot(page, 'label');
-  await page.getByRole('link', { name: 'Ir para impressão' }).click();
   assert.ok(await page.getByText('Contexto da amostra de demonstração').isVisible());
-  assert.ok(await page.getByRole('button', { name: 'Conectar via Bluetooth' }).isDisabled());
-  await screenshot(page, 'print');
-  await page.getByRole('button', { name: 'Revisar confirmação' }).click();
-  assert.ok(await page.getByRole('button', { name: 'Confirmar impressão' }).isDisabled());
+  const gallery = page.locator('#simulations');
+  const previews = gallery.locator('[data-label-simulation]');
+  assert.equal(await previews.count(), 3);
+  assert.deepEqual(await previews.getByRole('heading').allTextContents(), ['Eppendorf · 0,5 mL', 'Eppendorf · 1,5 mL', 'Eppendorf · 2,0 mL']);
+  for (const length of [22, 30, 40]) {
+    await page.locator('.stock-options').getByText(`12 × ${length} mm`, { exact: true }).click();
+    assert.equal(await page.locator('[data-label-length]').textContent(), String(length));
+    const ratio = await page.locator('.label-flat-surface .label-artwork').evaluate(element => {
+      const { width, height } = element.getBoundingClientRect();
+      return width / height;
+    });
+    assert.ok(Math.abs(ratio - length / 12) < .02, `12 × ${length} mm aspect ratio`);
+  }
+  assert.equal(await previews.first().locator('[data-overlap]').textContent(), '15,5');
+  assert.equal(await previews.first().locator('[data-overlap-area]').textContent(), '185,95');
+  assert.ok(await previews.first().locator('.label-overlap-zone').evaluate(element => element.getBoundingClientRect().width > 0));
+  assert.equal(await previews.locator('.label-artwork').count(), 3);
+  const firstTube = previews.first().locator('canvas');
+  const initial = await firstTube.evaluate(canvas => canvas.toDataURL());
+  await previews.first().getByRole('button', { name: 'Girar 90°' }).click();
+  assert.deepEqual(await previews.locator('[data-angle]').allTextContents(), ['90°', '0°', '0°']);
+  assert.ok(await firstTube.evaluate((canvas, original) => canvas.toDataURL() !== original, initial));
+  await page.locator('.label-control-row').getByRole('slider').fill('180');
+  assert.equal(await page.locator('[data-master-angle]').textContent(), '180°');
+  assert.deepEqual(await previews.locator('[data-angle]').allTextContents(), ['180°', '180°', '180°']);
+  await page.locator('.label-control-row').getByRole('slider').fill('0');
+  await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+  await screenshot(page, 'label');
+  await visit(page, '/print');
+  assert.ok(await page.getByRole('heading', { level: 1, name: 'Label' }).isVisible());
   await visit(page, '/settings/integrations');
   await page.getByRole('row', { name: /MCP/ }).getByRole('button', { name: 'Abrir' }).click();
   assert.ok(await page.getByRole('dialog', { name: 'MCP' }).isVisible());
@@ -209,6 +227,53 @@ test('bench handoff, planned integrations and separation of test data from publi
   await page.getByRole('link', { name: 'Ver layout de ficha pública' }).click();
   assert.doesNotMatch(await page.getByRole('main').innerText(), /Sample01|TEST-001|0123456789ABCDEF/);
   assert.ok(await page.getByText('Público', { exact: true }).isVisible());
+}));
+
+test('the reagent grid edits temporary inputs, manages rows and localizes the controls', () => usePage(async page => {
+  const grid = page.locator('[data-reagent-grid]');
+  for (const [prefix, add, remove, reagent] of [
+    ['', 'Adicionar linha', 'Remover linha', 'Reagente'],
+    ['/en', 'Add row', 'Remove row', 'Reagent'],
+    ['/es', 'Agregar fila', 'Eliminar fila', 'Reactivo'],
+  ]) {
+    await visit(page, prefix + '/calculations');
+    const addButton = grid.getByRole('button', { name: add, exact: true });
+    assert.ok(await grid.getByRole('columnheader', { name: reagent, exact: true }).isVisible());
+    assert.equal(await grid.locator('.tabulator-row').count(), 3);
+    const first = grid.locator('.tabulator-row').first();
+    const reagentCell = first.locator('[tabulator-field="reagent"]');
+    await reagentCell.click();
+    await reagentCell.locator('input').fill('CaCO3 <b>');
+    await reagentCell.locator('input').press('Tab');
+    assert.equal(await reagentCell.textContent(), 'CaCO3 <b>');
+    assert.equal(await reagentCell.locator('b').count(), 0);
+    await grid.locator('.tabulator-row [tabulator-field="formula"] input').press('Escape');
+    assert.equal((await first.locator('[tabulator-field="calculatedMass"]').getAttribute('class')).includes('tabulator-editable'), false);
+
+    const purity = first.locator('[tabulator-field="purity"]');
+    await purity.click();
+    await purity.locator('input').fill('125');
+    await purity.locator('input').press('Enter');
+    await purity.locator('input').waitFor();
+    await purity.locator('input').press('Escape');
+    await purity.click();
+    const decimal = prefix === '/en' ? '98.5' : '98,5';
+    await purity.locator('input').fill(decimal);
+    await purity.locator('input').press('Enter');
+    assert.equal(await purity.textContent(), decimal, prefix || 'pt-BR');
+
+    await addButton.click();
+    const extraRow = grid.locator('.tabulator-row').last();
+    await extraRow.locator('[tabulator-field="reagent"] input').waitFor();
+    await extraRow.locator('input').press('Escape');
+    await grid.getByRole('button', { name: remove + ' 4', exact: true }).click();
+    assert.equal(await grid.locator('.tabulator-row').count(), 3);
+    await page.reload();
+    assert.equal((await grid.locator('.tabulator-row').first().locator('[tabulator-field="reagent"]').textContent()).trim(), '');
+  }
+  await page.setViewportSize({ width: 320, height: 840 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.ok(await grid.locator('.tabulator-tableholder').evaluate(element => element.scrollWidth > element.clientWidth));
 }));
 
 test('internal links, fragments and dialog destinations resolve', () => usePage(async page => {
@@ -232,7 +297,7 @@ test('internal links, fragments and dialog destinations resolve', () => usePage(
     for (const { path, locale } of broken.links) {
       assert.ok(knownRoutes.has(normalizePath(path)), `${route} → ${path}`);
       const prefix = path.split('/')[1];
-      assert.equal(['en', 'es'].includes(prefix) ? prefix : 'pt-BR', locale, `${route} → ${path}`);
+      assert.equal(({ en: 'en', es: 'es-AR' })[prefix] ?? 'pt-BR', locale, `${route} → ${path}`);
     }
   }
 }));
@@ -247,7 +312,7 @@ test('axe checks representative pages and an open dialog', () => usePage(async p
 
     assert.deepEqual(violations, [], name);
   }
-  for (const path of ['/', '/samples/sample01', '/guide', '/catalog', '/settings/integrations']) {
+  for (const path of ['/', '/samples/sample01', '/guide', '/catalog', '/settings/integrations', '/calculations', '/labels']) {
     await visit(page, path);
     await audit(path);
   }
@@ -266,8 +331,8 @@ test('axe checks representative pages and an open dialog', () => usePage(async p
 
 test('localized static routes set the document language and preserve the current destination', () => usePage(async page => {
   for (const [path, lang, choice, expected] of [
-    ['/en/guide', 'en', 'Español', '/es/guide'],
-    ['/es/labels?sample=sample01#main', 'es', 'English', '/en/labels?sample=sample01#main'],
+    ['/en/guide', 'en', 'Español (Argentina)', '/es/guide'],
+    ['/es/labels?sample=sample01#main', 'es-AR', 'English', '/en/labels?sample=sample01#main'],
   ]) {
     await visit(page, path);
     assert.equal(await page.locator('html').getAttribute('lang'), lang);
@@ -275,11 +340,9 @@ test('localized static routes set the document language and preserve the current
     await page.locator('.language-menu summary').click();
     await page.getByRole('link', { name: choice, exact: true }).click();
     await page.waitForURL(`**${expected}`);
-    assert.equal(await page.locator('html').getAttribute('lang'), choice === 'English' ? 'en' : 'es');
+    assert.equal(await page.locator('html').getAttribute('lang'), choice === 'English' ? 'en' : 'es-AR');
   }
-  await page.getByLabel('Abbreviated author').fill('Demo researcher');
-  await page.getByLabel('Abbreviated author').clear();
-  assert.equal(await page.locator('[data-label-meta]').textContent(), 'Illustrative example');
+  assert.ok(await page.getByRole('group', { name: 'Label size' }).isVisible());
   await page.setViewportSize({ width: 320, height: 840 });
   for (const path of ['/en/', '/es/']) {
     await visit(page, path);

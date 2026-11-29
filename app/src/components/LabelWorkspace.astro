@@ -1,0 +1,125 @@
+---
+import { getI18n } from '../i18n';
+import { fixture } from '../routes';
+import PageTitle from './PageTitle.astro';
+import LabelArtwork from './LabelArtwork.astro';
+import '../styles/label-workspace.css';
+
+const { t } = getI18n(Astro.url.pathname);
+// Nominal dimensions in millimetres from Label.zip. The gallery accepts additional container profiles.
+const containers = [
+  { name: 'Eppendorf', capacity: '0,5 mL', diameter: 7.8, height: 30, bodyHeight: 16.5 },
+  { name: 'Eppendorf', capacity: '1,5 mL', diameter: 10.8, height: 38.9, bodyHeight: 20 },
+  { name: 'Eppendorf', capacity: '2,0 mL', diameter: 10.8, height: 40, bodyHeight: 32.3 },
+];
+const stockLengths = [22, 30, 40];
+---
+<div class="label-workspace stack" data-label-workspace data-label-code={fixture.code}>
+  <PageTitle title="Label" preview/>
+  <section class="panel" aria-label={t('Tamanho da etiqueta')}>
+    <div class="label-setup panel-body">
+      <div class="label-flat-surface label-surface">
+        <LabelArtwork/>
+        <span class="small muted">12 × <output data-label-length>22</output> mm</span>
+      </div>
+      <div class="label-control-row">
+        <fieldset class="stock-picker">
+          <legend>{t('Tamanho da etiqueta')}</legend>
+          <div class="stock-options">
+            {stockLengths.map(length => <label><input type="radio" name="stock-length" value={length} checked={length === 22}/><span>12 × {length} mm</span></label>)}
+          </div>
+        </fieldset>
+        <label class="label-rotation">
+          <span>{t('Rotação dos tubos')} <output data-master-angle>0°</output></span>
+          <input type="range" min="0" max="360" step="5" value="0" data-master-rotation/>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section id="simulations" class="stack" aria-labelledby="label-simulation-title">
+    <div>
+      <h2 id="label-simulation-title">{t('Simulações da etiqueta')}</h2>
+      <p class="muted small">{t('Prévia geométrica com dimensões nominais do protótipo.')}</p>
+      <p class="label-overlap-legend muted small"><span class="label-overlap-zone" aria-hidden="true"></span>{t('Área sobreposta')}</p>
+    </div>
+    <div class="label-gallery">
+      {containers.map(container => <article class="panel label-card" data-label-simulation data-profile={JSON.stringify(container)}>
+        <div class="panel-header"><h3>{container.name} · {t(container.capacity)}</h3></div>
+        <div class="label-simulations">
+          <div class="label-surface">
+            <LabelArtwork showOverlap/>
+            <canvas class="label-tube-preview" width="300" height="455" aria-hidden="true"></canvas>
+            <div class="label-turn-controls">
+              <button class="button" type="button" data-rotate>{t('Girar 90°')}</button>
+              <output class="small muted" data-angle aria-live="polite">0°</output>
+            </div>
+          </div>
+        </div>
+        <dl class="label-measurements">
+          <div><dt>{t('Sobreposição')}</dt><dd><output data-overlap>0</output> mm · <output data-overlap-area>0</output> mm²</dd></div>
+          <div><dt>{t('Faixa branca')}</dt><dd><output data-white-band>0</output> mm</dd></div>
+        </dl>
+      </article>)}
+    </div>
+  </section>
+</div>
+
+<script>
+  import { drawTubePreview } from '../label-preview';
+  import type { TubeProfile } from '../label-preview';
+
+  const workspace = document.querySelector<HTMLElement>('[data-label-workspace]');
+  if (workspace) {
+    const previews = [...workspace.querySelectorAll<HTMLElement>('[data-label-simulation]')].flatMap(element => {
+      const canvas = element.querySelector('canvas');
+      return canvas ? [{ element, canvas, profile: JSON.parse(element.dataset.profile ?? '{}') as TubeProfile, angle: 0 }] : [];
+    });
+    const format = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 });
+    const slider = workspace.querySelector<HTMLInputElement>('[data-master-rotation]');
+    const masterAngle = workspace.querySelector('[data-master-angle]');
+    const selected = workspace.querySelector('[data-label-length]');
+    let length = 22;
+
+    const render = (preview: typeof previews[number]) => {
+      const { overlap, whiteBand } = drawTubePreview(preview.canvas, preview.profile, length, preview.angle, workspace.dataset.labelCode ?? '');
+      const outputs = {
+        '[data-overlap]': format.format(overlap),
+        '[data-overlap-area]': format.format(overlap * 12),
+        '[data-white-band]': format.format(whiteBand),
+        '[data-angle]': `${preview.angle}°`,
+      };
+      preview.element.style.setProperty('--stock-overlap', `${overlap / length * 100}%`);
+      preview.element.style.setProperty('--stock-white-band', `${whiteBand / length * 100}%`);
+      preview.element.toggleAttribute('data-has-overlap', overlap > 0);
+      for (const [selector, value] of Object.entries(outputs)) {
+        const output = preview.element.querySelector(selector);
+        if (output) output.textContent = value;
+      }
+    };
+
+    previews.forEach(preview => {
+      preview.element.querySelector('[data-rotate]')?.addEventListener('click', () => {
+        preview.angle = (preview.angle + 90) % 360;
+        render(preview);
+      });
+    });
+    slider?.addEventListener('input', () => {
+      const angle = slider.valueAsNumber;
+      if (masterAngle) masterAngle.textContent = `${angle}°`;
+      previews.forEach(preview => {
+        preview.angle = angle;
+        render(preview);
+      });
+    });
+    const updateStock = () => {
+      const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
+      length = Number(stock?.value ?? 22);
+      if (selected) selected.textContent = String(length);
+      workspace.style.setProperty('--stock-length', String(length));
+      previews.forEach(render);
+    };
+    workspace.querySelector('.stock-picker')?.addEventListener('change', updateStock);
+    updateStock();
+  }
+</script>

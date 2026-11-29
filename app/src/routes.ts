@@ -6,7 +6,7 @@ export const sections = [
   ] },
   { name: 'Ferramentas', items: [
     ['/calculations', 'Cálculos', 'grid'], ['/labels', 'Label', 'tag'],
-    ['/print', 'Imprimir etiqueta', 'printer'], ['/genealogy', 'Genealogia', 'tree'],
+    ['/genealogy', 'Genealogia', 'tree'],
   ] },
 ] as const;
 
