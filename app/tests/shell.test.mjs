@@ -192,6 +192,10 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   const previews = gallery.locator('[data-label-simulation]');
   assert.equal(await previews.count(), 3);
   assert.equal(await page.locator('.label-artwork').count(), 3);
+  assert.ok(await page.locator('[name="stock-length"][value="40"]').isChecked());
+  assert.deepEqual(await gallery.locator('.label-overlap-legend li').allTextContents(), [
+    'Área sobreposta', 'Margem de segurança', 'Área visível',
+  ]);
   assert.deepEqual(await previews.getByRole('heading').allTextContents(), ['Eppendorf · 0,5 mL', 'Eppendorf · 1,5 mL', 'Eppendorf · 2,0 mL']);
   for (const length of [22, 30, 40]) {
     await page.locator('.stock-options').getByText(`12 × ${length} mm`, { exact: true }).click();
@@ -206,7 +210,41 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   assert.equal(await previews.first().locator('[data-overlap-area]').textContent(), '185,95');
   assert.ok(await previews.first().locator('.label-overlap-zone').evaluate(element => element.getBoundingClientRect().width > 0));
   assert.equal(await previews.locator('.label-artwork').count(), 3);
-  const firstTube = previews.first().locator('canvas');
+  const firstArtwork = previews.first().locator('[data-label-artwork]');
+  const initialArtwork = await firstArtwork.evaluate(canvas => canvas.toDataURL());
+  const tag = previews.first().getByRole('textbox', { name: 'Tag experimental' });
+  await tag.clear();
+  assert.deepEqual(await previews.locator('[data-label-line="1"]').evaluateAll(inputs => inputs.map(input => input.value)), ['', '', '']);
+  assert.ok(await firstArtwork.evaluate((canvas, original) => canvas.toDataURL() !== original, initialArtwork));
+  await tag.fill('TAG000');
+  await tag.blur();
+  assert.equal(await firstArtwork.evaluate(canvas => canvas.toDataURL()), initialArtwork);
+  assert.ok(await firstArtwork.evaluate(canvas => {
+    const card = canvas.closest('[data-label-simulation]');
+    const width = Math.round(canvas.width * parseFloat(card.style.getPropertyValue('--stock-white-band')) / 100);
+    const pixels = canvas.getContext('2d').getImageData(0, 0, width, canvas.height).data;
+    return pixels.every(value => value === 255);
+  }));
+  await page.evaluate(() => {
+    const append = document.body.append.bind(document.body);
+    document.body.append = (...nodes) => {
+      append(...nodes);
+      const frame = nodes.find(node => node instanceof HTMLIFrameElement && node.hasAttribute('data-label-print-frame'));
+      if (frame?.contentWindow) frame.contentWindow.print = () => { frame.dataset.testPrinted = 'true'; };
+    };
+  });
+  await page.getByRole('button', { name: 'Imprimir test' }).click();
+  const printFrame = page.locator('iframe[data-test-printed="true"]');
+  await printFrame.waitFor({ state: 'attached' });
+  const printed = await printFrame.evaluate(frame => ({
+    style: frame.contentDocument.querySelector('style').textContent,
+    src: frame.contentDocument.querySelector('img').src,
+  }));
+  assert.match(printed.style, /size: 40mm 12mm/);
+  assert.equal(printed.src, initialArtwork);
+  await printFrame.evaluate(frame => frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('afterprint')));
+  assert.equal(await page.locator('[data-label-print-frame]').count(), 0);
+  const firstTube = previews.first().locator('.label-tube-preview');
   const initial = await firstTube.evaluate(canvas => canvas.toDataURL());
   await previews.first().getByRole('button', { name: 'Girar 90°' }).click();
   assert.deepEqual(await previews.locator('[data-angle]').allTextContents(), ['90°', '0°', '0°']);

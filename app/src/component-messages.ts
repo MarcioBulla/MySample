@@ -345,4 +345,10 @@ export const componentMessages: Record<string, readonly [string, string]> = {
   "Faixa branca": ["White band", "Franja blanca"],
   "A prévia da etiqueta está no módulo Label. A NIIMBOT D11-H é a impressora de referência para a integração futura.": ["The label preview lives in Label. The NIIMBOT D11-H is the reference printer for the future integration.", "La vista previa de la etiqueta está en el módulo Label. La NIIMBOT D11-H es la impresora de referencia para la futura integración."],
   "Área sobreposta": ["Overlap area", "Área de superposición"],
+  "Identificação da amostra": ["Sample identification", "Identificación de la muestra"],
+  "Tag experimental": ["Experimental tag", "Etiqueta experimental"],
+  "Rotação": ["Rotation", "Rotación"],
+  "Imprimir test": ["Print test label", "Imprimir etiqueta de prueba"],
+  "Margem de segurança": ["Safety margin", "Margen de seguridad"],
+  "Área visível": ["Visible area", "Área visible"],
 };

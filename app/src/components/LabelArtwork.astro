@@ -1,13 +1,14 @@
 ---
 import { getI18n } from '../i18n';
-import { fixture } from '../routes';
 
 const { t } = getI18n(Astro.url.pathname);
+const { lines, uid, date, author } = Astro.props;
+const names = [t('Identificação da amostra'), t('Tag experimental'), t('Observações')];
 ---
 <div class="flat-label label-artwork">
+  <canvas data-label-artwork role="img" aria-label={`Data Matrix ECC 200: ${uid} · ${date} · ${author}`}></canvas>
   <div class="label-overlay" aria-hidden="true"><span class="label-white-zone"></span><span class="label-overlap-zone"></span></div>
-  <div class="label-artwork-content">
-    <div class="label-metadata"><strong>{fixture.code}</strong></div>
-    <span class="matrix-space">{t('Área Data Matrix')}</span>
+  <div class="label-artwork-inputs">
+    {names.map((name, index) => <input type="text" aria-label={name} value={lines[index]} maxlength="120" data-label-line={index}/>)}
   </div>
 </div>

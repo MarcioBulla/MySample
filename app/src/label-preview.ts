@@ -1,3 +1,6 @@
+import { drawLabelArtwork } from './label-artwork';
+import type { LabelContent } from './label-artwork';
+
 export interface TubeProfile {
   diameter: number;
   height: number;
@@ -10,7 +13,7 @@ const safetyMargin = 1;
 const fullTurn = 2 * Math.PI;
 
 // Geometry and cylinder projection adapted from the standalone Label.zip preview.
-export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, code: string) {
+export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent) {
   const { diameter, height, bodyHeight } = tube;
   const circumference = Math.PI * diameter;
   const overlap = Math.max(0, length - circumference);
@@ -20,27 +23,10 @@ export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, le
     : 0;
   const whiteBand = blankDots / pixelsPerMillimetre;
   const context = canvas.getContext('2d');
-  const artwork = document.createElement('canvas');
-  const texture = artwork.getContext('2d');
-  if (!context || !texture) return { overlap, whiteBand };
-
   artwork.width = rasterWidth;
   artwork.height = Math.round(labelHeight * pixelsPerMillimetre);
-  texture.fillStyle = '#fff';
-  texture.fillRect(0, 0, artwork.width, artwork.height);
-  const padding = 8;
-  const codeBox = 44;
-  const codeWidth = artwork.width - blankDots - codeBox - padding * 3;
-  if (codeWidth > 0) {
-    texture.fillStyle = '#14283a';
-    texture.font = '700 27px monospace';
-    texture.textBaseline = 'middle';
-    texture.fillText(code, blankDots + padding, artwork.height / 2, codeWidth);
-    texture.setLineDash([4, 3]);
-    texture.lineWidth = 2;
-    texture.strokeStyle = '#526577';
-    texture.strokeRect(artwork.width - codeBox - padding, (artwork.height - codeBox) / 2, codeBox, codeBox);
-  }
+  const textEnd = drawLabelArtwork(artwork, blankDots, content);
+  if (!context) return { overlap, whiteBand, textEnd };
 
   const scale = 7.5;
   const center = 150;
@@ -123,5 +109,5 @@ export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, le
   context.fillStyle = '#263c49';
   context.fillText(`${Math.round(length / circumference * 100)}%`, center, ringY);
 
-  return { overlap, whiteBand };
+  return { overlap, whiteBand, textEnd };
 }
