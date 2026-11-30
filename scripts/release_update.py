@@ -16,7 +16,7 @@ REGISTRY = "ghcr.io/marciobulla/mysample-web"
 CURRENT = "localhost/mysample-web:current"
 PREVIOUS = "localhost/mysample-web:previous"
 SERVICE = "mysample-web.service"
-ENDPOINT = "http://127.0.0.1:18084/release.json"
+ENDPOINT = "http://127.0.0.1:18085/release.json"
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 
 

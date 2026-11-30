@@ -6,6 +6,7 @@ ContainerName=mysample-web
 Image=localhost/mysample-web:current
 Pull=never
 Pod=mysample.pod
+Environment=MYSAMPLE_LOCAL_ORIGIN=http://127.0.0.1:18085
 Volume=mysample-state.volume:/data:U
 ReadOnly=true
 Tmpfs=/tmp:rw,nosuid,nodev,noexec,mode=1777,size=16m

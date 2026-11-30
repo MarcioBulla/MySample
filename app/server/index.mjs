@@ -115,7 +115,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     directory: process.env.MYSAMPLE_DATA_DIR ?? '/data',
     webRoot: process.env.MYSAMPLE_WEB_ROOT ?? '/app/dist',
     publicOrigin: process.env.MYSAMPLE_ORIGIN ?? 'https://mysample.marciobulla.com',
-    localOrigin: process.env.MYSAMPLE_LOCAL_ORIGIN ?? 'http://127.0.0.1:18084',
+    localOrigin: process.env.MYSAMPLE_LOCAL_ORIGIN ?? 'http://127.0.0.1:18085',
   });
   server.listen(8080, '0.0.0.0');
 }

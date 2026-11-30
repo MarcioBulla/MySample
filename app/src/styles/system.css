@@ -180,6 +180,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .doc-flow { width: 100%; height: auto; color: var(--accent); }
 .public-view .app-frame, .standalone .app-frame { margin-left: 0; }
 .public-view .topbar, .standalone .topbar { padding-inline: max(1rem, calc((100% - 70rem)/2)); }
+.standalone .public-brand { margin-inline-end: auto; }
 .public-nav { margin-left: auto; display: flex; gap: 1rem; align-items: center; }
 .public-nav a { font-size: .875rem; }
 .public-view .content { max-width: 72rem; }

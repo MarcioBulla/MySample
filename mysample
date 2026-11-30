@@ -30,8 +30,8 @@ case "${1:-}" in
       exit 1
     fi
     if ! systemctl --user is-active --quiet mysample-pod.service &&
-      [ -n "$(ss -H -ltn 'sport = :18084')" ]; then
-      printf '%s\n' 'Port 18084 is already in use.' >&2
+      [ -n "$(ss -H -ltn 'sport = :18085')" ]; then
+      printf '%s\n' 'Port 18085 is already in use.' >&2
       exit 1
     fi
     revision=$(git -C "$project_dir" rev-parse HEAD)
@@ -47,11 +47,11 @@ case "${1:-}" in
     systemctl --user daemon-reload
     systemctl --user restart mysample-web.service
     attempts=0
-    until curl -fsS --max-time 2 http://127.0.0.1:18084/release.json 2>/dev/null |
+    until curl -fsS --max-time 2 http://127.0.0.1:18085/release.json 2>/dev/null |
       grep -Fq "\"commit\":\"$revision\""; do
       attempts=$((attempts + 1))
       if [ "$attempts" -ge 15 ]; then
-        printf '%s\n' 'The installed revision did not answer on port 18084. Check ./mysample logs; use ./mysample rollback if a previous image exists.' >&2
+        printf '%s\n' 'The installed revision did not answer on port 18085. Check ./mysample logs; use ./mysample rollback if a previous image exists.' >&2
         exit 1
       fi
       sleep 1

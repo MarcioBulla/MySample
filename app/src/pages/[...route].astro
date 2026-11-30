@@ -78,12 +78,9 @@ const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
   </>}
   {standalone && <section class="panel login-panel">
     <div class="panel-body">{route !== 'login' && <Status/>}<h1>{t(title)}</h1>
-      {route === 'login' ? <>
-        <LoginForm/>
-        <Action href={href('/catalog')}>{t('Consultar catálogo público')}</Action>
-      </> : <>
+      {route === 'login' ? <LoginForm/> : <>
         <p>{t(route === 'auth-required' ? 'Esta é a interface prevista para páginas que exigem uma sessão.' : 'Esta é a interface prevista para registros protegidos por permissões.')}</p>
-        <div class="actions"><Action href={href('/login')} primary>{t('Ver página de entrada')}</Action><Action href={href('/catalog')}>{t('Catálogo público')}</Action></div>
+        <div class="actions"><Action href={href('/login')} primary>{t('Ver página de entrada')}</Action></div>
       </>}
     </div>
   </section>}

@@ -60,10 +60,10 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
             <button class="button top-action primary" type="button" data-dialog="new-sample" aria-label={t('Nova amostra')} title={t('Nova amostra')}><Icon name="plus" size={18}/><span>{t('Nova amostra')}</span></button>
           </div>
           <BluetoothPrinter/>
-        </> : <>
-          <a class="brand public-brand" href={href(publicView ? '/catalog' : '/')}><img class="brand-mark" src="/mysample-mark.svg" width="40" height="40" alt=""/><strong>MySample</strong></a>
-          <nav class="public-nav" aria-label={t('Navegação externa')}><a href={href(publicView ? '/login' : '/catalog')}>{publicView ? t('Entrar') : t('Catálogo público')}</a><a href={href('/')}>{t('Área de trabalho')}</a></nav>
-        </>}
+        </> : publicView ? <>
+          <a class="brand public-brand" href={href('/catalog')}><img class="brand-mark" src="/mysample-mark.svg" width="40" height="40" alt=""/><strong>MySample</strong></a>
+          <nav class="public-nav" aria-label={t('Navegação externa')}><a href={href('/login')}>{t('Entrar')}</a><a href={href('/')}>{t('Área de trabalho')}</a></nav>
+        </> : <span class="brand public-brand"><img class="brand-mark" src="/mysample-mark.svg" width="40" height="40" alt=""/><strong>MySample</strong></span>}
         <details class="popover">
           <summary class="icon-button" aria-label={t('Tema')} title={t('Tema')}><Icon name="sun" size={19}/></summary>
           <div class="menu-popover theme-menu" aria-label={t('Preferência de tema')}>

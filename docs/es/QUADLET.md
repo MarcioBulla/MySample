@@ -7,7 +7,7 @@
 ## Estructura actual del paquete
 
 - El paquete se ejecuta sin privilegios de root con el administrador systemd del usuario, usando un pod de Podman llamado `mysample` y un contenedor llamado `mysample-web`.
-- El contenedor se publica solo en `127.0.0.1:18084`. Confirmá que ese puerto esté disponible en ColdLab antes de un cambio de ruta autorizado. El servicio compartido Nginx Sites ya usa el puerto `18082`; mantené esa ruta sin cambios hasta entonces.
+- El contenedor se publica solo en `127.0.0.1:18085`. Confirmá que ese puerto esté disponible en ColdLab antes de un cambio de ruta autorizado. El servicio compartido Nginx Sites ya usa el puerto `18082`; mantené esa ruta sin cambios hasta entonces.
 - Web Bluetooth requiere un contexto seguro en el navegador. Un cambio de ruta autorizado más adelante podrá dirigir el proxy HTTPS existente al servicio en loopback. La migración a ColdLab y el cambio del proxy siguen pendientes.
 
 ## Comandos locales
@@ -22,12 +22,14 @@ Ejecutá estos comandos desde el checkout de MySample como la cuenta sin privile
 ./mysample stop
 ```
 
+Si MySample ya estaba instalado con un puerto anterior en el host, ejecutá `./mysample stop` antes de `./mysample install`. Esto detiene el pod existente para que Podman pueda recrearlo con el mapeo de puertos actualizado.
+
 `install` exige un checkout sin cambios rastreados. Archiva y construye la revisión Git del checkout antes de reiniciar el servicio, guarda la imagen actual para el rollback, instala los archivos Quadlet en `${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd`, recarga el administrador systemd del usuario y reinicia `mysample-web.service`. Los archivos sin seguimiento no se incluyen en la imagen. `rollback` restaura la imagen guardada y reinicia el servicio. `status`, `logs` y `stop` consultan o controlan las unidades del usuario.
 
 Después de instalar, verificá el servicio local y la revisión que está sirviendo:
 
 ```sh
-curl -fsS http://127.0.0.1:18084/release.json
+curl -fsS http://127.0.0.1:18085/release.json
 ```
 
 El campo JSON `commit` debería coincidir con la revisión Git usada para construir la imagen.
@@ -65,4 +67,4 @@ El host conserva su propio archivo de clave pública de confianza. Fijá y revis
 
 Revisá el diff de Git antes de instalar. Forgejo es un origen de código opcional; la instalación local con Quadlet y la entrega estática existente mediante Forgejo son caminos independientes. Conservá el historial Git propio de MySample.
 
-La migración a ColdLab es una etapa separada y pendiente. Antes de un cambio de ruta autorizado, confirmá que `127.0.0.1:18084` esté disponible y validá el recorrido por el proxy HTTPS. Para volver a la imagen anterior, ejecutá `./mysample rollback`. Si el cambio de ruta ya fue autorizado y hace falta revertirlo, apuntá la ruta existente de nuevo al servicio Sites en `127.0.0.1:18082`. No cambies ninguna ruta antes de esa revisión y aprobación.
+La migración a ColdLab es una etapa separada y pendiente. Antes de un cambio de ruta autorizado, confirmá que `127.0.0.1:18085` esté disponible y validá el recorrido por el proxy HTTPS. Para volver a la imagen anterior, ejecutá `./mysample rollback`. Si el cambio de ruta ya fue autorizado y hace falta revertirlo, apuntá la ruta existente de nuevo al servicio Sites en `127.0.0.1:18082`. No cambies ninguna ruta antes de esa revisión y aprobación.

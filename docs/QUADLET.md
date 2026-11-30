@@ -7,7 +7,7 @@
 ## Current package layout
 
 - The package runs rootless under the systemd user manager with a Podman pod named `mysample` and a container named `mysample-web`.
-- The container is published only on `127.0.0.1:18084`. Confirm this port is available in ColdLab before a future authorized cutover. Port `18082` is already used by the shared Nginx Sites service; leave that route unchanged until then.
+- The container is published only on `127.0.0.1:18085`. Confirm this port is available in ColdLab before a future authorized cutover. Port `18082` is already used by the shared Nginx Sites service; leave that route unchanged until then.
 - Web Bluetooth requires a secure browser context. A future authorized cutover can route the existing HTTPS proxy to the loopback service. The ColdLab migration and proxy change are still pending.
 
 ## Local commands
@@ -22,12 +22,14 @@ Run these from the MySample checkout as the rootless service account:
 ./mysample stop
 ```
 
+If MySample was already installed with a previous host port, run `./mysample stop` before `./mysample install`. This stops the existing pod so Podman can recreate it with the updated port mapping.
+
 `install` requires a checkout with no tracked changes. It archives and builds the checked-out Git revision before restarting the service, saves the current image as the rollback image, installs the Quadlet files under `${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd`, reloads the user systemd manager and restarts `mysample-web.service`. Untracked files are not included in the build. `rollback` restores the saved image and restarts the service. `status`, `logs` and `stop` inspect or manage the user-level units.
 
 After installation, check the local service and the revision it serves:
 
 ```sh
-curl -fsS http://127.0.0.1:18084/release.json
+curl -fsS http://127.0.0.1:18085/release.json
 ```
 
 The JSON `commit` should match the Git revision used for the image.
@@ -65,4 +67,4 @@ The host keeps its own trusted public key file. Pin and review that PEM key inde
 
 Review the Git diff before installation. Forgejo is an optional code origin; the local Quadlet install and the existing static Forgejo delivery are separate paths. Preserve MySample's independent Git history.
 
-The ColdLab migration is a separate pending step. Before an authorized cutover, confirm `127.0.0.1:18084` is available and validate the HTTPS proxy path. If the image needs to be reverted, run `./mysample rollback`. If a cutover has already been authorized and the public route needs to be reverted, point the existing route back to the Sites service at `127.0.0.1:18082`. Do not change either route before that review and approval.
+The ColdLab migration is a separate pending step. Before an authorized cutover, confirm `127.0.0.1:18085` is available and validate the HTTPS proxy path. If the image needs to be reverted, run `./mysample rollback`. If a cutover has already been authorized and the public route needs to be reverted, point the existing route back to the Sites service at `127.0.0.1:18082`. Do not change either route before that review and approval.
