@@ -3,6 +3,6 @@ import Icon from './Icon.astro';
 import { getI18n } from '../i18n';
 const { state = 'preview' } = Astro.props;
 const { t } = getI18n(Astro.url.pathname);
-const labels: Record<string, string> = { preview: 'Prévia de interface', private: 'Privado', public: 'Público', test: 'Demonstração' };
+const labels: Record<string, string> = { private: 'Privado', public: 'Público', test: 'Demonstração' };
 ---
-<span class:list={['badge', state]}>{state === 'private' ? <Icon name="lock" size={13}/> : state === 'public' ? <Icon name="globe" size={13}/> : null}{t(labels[state as string])}</span>
+<span class:list={['badge', state]}>{state === 'private' ? <Icon name="lock" size={13}/> : state === 'public' ? <Icon name="globe" size={13}/> : null}{state === 'preview' ? 'WIP' : t(labels[state as string])}</span>
