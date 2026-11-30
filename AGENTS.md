@@ -15,6 +15,7 @@ Use the ai-memory scope `workspace=default`, `project=MySample`. This checkout c
 - Preserve pt-BR at `/`, en at `/en/`, and es-AR at `/es/`. The `localization` subagent uses Luna with medium reasoning. Source is `decisions/trilingual-localization.md`.
 - The Tabulator reagent grid and the Eppendorf gallery were added in `9b68121`. The label simulator uses `Label.zip` as a reference and preserves `/print` as a compatibility route. Source is `project/tools-and-label-gallery.md`. Later Git checkpoints include Bluetooth and PDF printing in `dd3bf97` and local label preferences in `2b362c2`. Hardware behavior still needs validation on the D11-H.
 - The current migration follows MQTT Trust Gateway's rootless Podman approach. The dedicated `mysample` pod runs `mysample-web` on `127.0.0.1:18085`, with HTTPS provided by the existing external proxy after an authorized route change. Follow `docs/QUADLET.md`. Review `docs/ARCHITECTURE.md`, `docs/WIP.md` and `docs/ROADMAP.md` before changing scientific workflows.
+- Intended authorization model: administrators can add scientific sample records. Regular users have read-only access to records they are authorized to view. This model is planned and must not be described as implemented until backend authorization and its validation are complete.
 
 ## Help and release agents
 

@@ -38,9 +38,11 @@ Os protótipos de integração e editoriais anteriores estão **abandonados**. O
 ## Entrada — Registros de amostras científicas
 
 - **Placeholder de interface** — Criar e editar amostras. O formulário de criação exige a seleção de um grupo antes de habilitar os campos, mas o envio está desativado e o backend não tem um endpoint para validar grupos.
+- **Planejado** — Administradores poderão adicionar novos registros de amostras científicas. Usuários comuns terão acesso somente para leitura aos registros que estiverem autorizados a consultar. As regras por papel para essas ações ainda não estão implementadas.
 - **Placeholder de interface** — Metadados, autor, data, código legível por pessoas e UID são demonstrados em um dado estático. Não é emitida uma identidade permanente e não há gerenciamento de autoria ou datas.
 - **Parcialmente implementado** — Filtragem local dos dados de exemplo e links contextuais para cálculos, etiquetas, genealogia, caracterizações e arquivos. A busca entre registros salvos e o contexto de registros reais estão pendentes.
 - **Planejado** — Persistir documentação e metadados científicos. Adicionar identidade permanente transacional, identidades independentes para duplicatas, histórico de revisões e arquivamento.
+- **Planejado** — Começar com um índice de amostras em SQLite que contenha apenas um subconjunto pesquisável de metadados, como NanoID, nome da amostra e campos de busca selecionados. Manter o índice separado dos registros científicos completos e dos anexos.
 
 ## Editor científico
 

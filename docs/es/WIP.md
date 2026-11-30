@@ -38,9 +38,11 @@ Los prototipos anteriores de integración y de edición quedaron **abandonados**
 ## Entrada — Registros de muestras científicas
 
 - **Placeholder de interfaz** — Crear y editar muestras. El formulario de creación exige elegir un grupo antes de habilitar los campos, pero el envío está desactivado y el backend no tiene un endpoint para validar grupos.
+- **Planificado** — Los administradores podrán agregar nuevos registros de muestras científicas. Los usuarios comunes tendrán acceso de solo lectura a los registros que estén autorizados a consultar. Las reglas por rol para estas acciones todavía no están implementadas.
 - **Placeholder de interfaz** — Los metadatos, el autor, la fecha, un código legible y el UID se muestran en un dato estático. No se asigna una identidad permanente y no hay gestión de autoría ni fechas.
 - **Implementado parcialmente** — Filtrado local de datos de ejemplo y enlaces contextuales a cálculos, etiquetas, genealogía, caracterizaciones y archivos. Siguen pendientes la búsqueda entre registros guardados y el contexto de registros reales.
 - **Planificado** — Persistir la documentación y los metadatos científicos. Agregar identidad permanente transaccional, identidades independientes para duplicados, historial de revisiones y archivo.
+- **Planificado** — Empezar con un índice de muestras en SQLite que contenga solo un subconjunto consultable de metadatos, como NanoID, nombre de la muestra y campos de búsqueda seleccionados. Mantener el índice separado de los registros científicos completos y sus adjuntos.
 
 ## Editor científico
 

@@ -25,7 +25,7 @@ Prior integration and editorial prototypes are **abandoned**. The two environmen
 
 ## Authentication and authorization
 
-- **Partially implemented** — One administrator account is persisted. A multi-account administrator role and a regular-user role with defined capabilities are planned.
+- **Partially implemented** — One administrator account is persisted. Multi-account administrator and regular-user roles are planned. Administrators will be able to add scientific sample records; regular users will have read-only access to records they are authorized to view.
 - **Partially implemented** — Backend authorization checks session access to pages. Record-, action-, group- and role-level policy, permission and user management, and account settings are missing. Account settings screens are explanatory.
 - **Planned** — Select compatible AutoBoot authentication components or patterns after review. There is no runtime integration or shared account store in MySample. See [architecture](ARCHITECTURE.md).
 
@@ -38,9 +38,11 @@ Prior integration and editorial prototypes are **abandoned**. The two environmen
 ## Input — Scientific sample records
 
 - **Interface placeholder** — Create and edit samples. The creation form requires selecting a group before enabling its fields, but submit is disabled and the backend has no group validation endpoint.
+- **Planned** — Let administrators add scientific sample records. Regular users may only view records authorized for them; enforce these permissions in backend operations.
 - **Interface placeholder** — Metadata, author, date, human-readable code and UID are demonstrated on a static fixture. No permanent identity is issued and there is no author/date management.
 - **Partially implemented** — Local fixture filtering and contextual links to calculations, labels, genealogy, characterizations and files. Search across saved records and real record context are pending.
 - **Planned** — Persist scientific documentation and metadata. Add transactional permanent identity, independent identities for duplicates, revision history and archival.
+- **Planned** — Start with a SQLite sample index containing only a searchable metadata subset, such as NanoID, sample name and selected search fields. Keep the index separate from full scientific records and attachments.
 
 ## Scientific editor
 
