@@ -57,7 +57,8 @@ Prior integration and editorial prototypes are **abandoned**. The two environmen
 
 ## Scientific tools and physical validation
 
-- **Planned** — Scientific calculations, units and formula evaluation, saved spreadsheets and sample linkage.
+- **Partially implemented** — The reagent calculator parses chemical formulas for molar mass. Manual molar-mass overrides and batch scaling calculate reagent mass from stoichiometric ratios and purity on a 1 mol, 100% purity basis. Results are not persisted and worksheets cannot be saved.
+- **Planned** — Extend calculations with scientific units and broader formula evaluation, reuse the calculator worksheet in sample record templates.
 - **Implemented with validation pending** — Verify discovery, firmware, transport errors, fit and print alignment on a physical NIIMBOT D11-H.
 - **Interface placeholder** — Scan opens the camera/file/UID dialog. Camera and file controls are disabled and UID lookup has no backend.
 - **Interface placeholder** — Characterization, genealogy, derived-sample and scientific file screens. Creation, relationship validation and file access require scientific persistence.

@@ -1,4 +1,4 @@
-import { drawLabelArtwork } from './label-artwork';
+import { drawLabelArtwork, LABEL_DPI, LABEL_HEIGHT_DOTS, LABEL_HEIGHT_MM } from './label-artwork';
 import type { LabelContent } from './label-artwork';
 import { defaultLabelPreferences } from './label-preferences';
 
@@ -8,8 +8,8 @@ export interface TubeProfile {
   bodyHeight: number;
 }
 
-const pixelsPerMillimetre = 300 / 25.4;
-const labelHeight = 12;
+const pixelsPerMillimetre = LABEL_DPI / 25.4;
+const labelHeight = LABEL_HEIGHT_MM;
 
 // Geometry and cylinder projection adapted from the standalone Label.zip preview.
 export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent, safetyMargin = defaultLabelPreferences.safetyMargin) {
@@ -23,7 +23,7 @@ export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, le
   const whiteBand = blankDots / pixelsPerMillimetre;
   const context = canvas.getContext('2d');
   artwork.width = rasterWidth;
-  artwork.height = Math.round(labelHeight * pixelsPerMillimetre);
+  artwork.height = LABEL_HEIGHT_DOTS;
   const textEnd = drawLabelArtwork(artwork, blankDots, content);
   if (!context) return { overlap, whiteBand, textEnd };
 

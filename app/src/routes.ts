@@ -5,7 +5,7 @@ export const sections = [
     ['/guide', 'Ajuda', 'book'],
   ] },
   { name: 'Ferramentas', items: [
-    ['/calculations', 'Cálculos', 'grid'], ['/labels', 'Etiqueta', 'tag'],
+    ['/calculations', 'Calculadora', 'grid'], ['/labels', 'Etiqueta', 'tag'],
     ['/genealogy', 'Genealogia', 'tree'],
   ] },
 ] as const;
@@ -18,9 +18,9 @@ export const secondarySearchItems = [
 export const guide = [
   ['introduction', 'Introdução'], ['getting-started', 'Primeiros passos'],
   ['architecture', 'Arquitetura'], ['groups-samples', 'Grupos e amostras'],
-  ['editor', 'Editor científico'], ['templates', 'Modelos'], ['calculations', 'Cálculos'],
+  ['editor', 'Editor científico'], ['templates', 'Modelos'], ['calculations', 'Calculadora'],
   ['characterizations', 'Caracterizações'], ['genealogy', 'Genealogia'],
-  ['label-studio', 'Simulação de Etiqueta'], ['printing', 'Impressão'], ['scanner', 'Scanner'],
+  ['label-studio', 'Simulação de Etiqueta'], ['scanner', 'Scanner'],
   ['updates', 'Atualizações do sistema'], ['privacy', 'Privacidade'], ['files', 'Arquivos científicos'], ['troubleshooting', 'Solução de problemas'],
 ];
 

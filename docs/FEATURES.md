@@ -18,7 +18,7 @@ Features available in the audited checkout. Bluetooth printing has a working cod
 
 ## Scientific tools and physical validation
 
-- Temporary Tabulator reagent editing, row management and locale-aware numeric input. Tests cover the grid without a scientific formula engine.
+- Temporary Tabulator reagent editing, row management and locale-aware numeric input. The formula parser calculates molar mass. Manual molar-mass overrides and batch scaling calculate reagent mass from stoichiometric ratios and purity on a 1 mol, 100% purity basis. Results are not persisted and worksheets cannot be saved.
 - Label preview with three nominal tube profiles, rotation, sizing, editable label text, ECC 200 Data Matrix containing the fixture UID, PDF download and browser-local print preferences.
 - **Implemented with validation pending** — NIIMBOT D11-H Bluetooth connection and send path. Browser tests use simulated device behavior. Validate discovery, firmware, transport errors, fit and print alignment on a physical printer.
 

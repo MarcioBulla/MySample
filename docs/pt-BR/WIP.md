@@ -57,7 +57,8 @@ Os protótipos de integração e editoriais anteriores estão **abandonados**. O
 
 ## Ferramentas científicas e validação física
 
-- **Planejado** — Cálculos científicos, unidades e avaliação de fórmulas, planilhas salvas e vínculo com amostras.
+- **Parcialmente implementado** — A calculadora de reagentes analisa fórmulas químicas para obter a massa molar. A substituição manual da massa molar e o ajuste percentual do lote calculam a massa do reagente pela proporção estequiométrica e pela pureza, com base em 1 mol com pureza de 100%. Os resultados não são persistidos e não é possível salvar planilhas.
+- **Planejado** — Ampliar os cálculos com unidades científicas e avaliação mais abrangente de fórmulas, reaproveitar a planilha da Calculadora em modelos de fichas de amostra.
 - **Implementado, validação pendente** — Validar descoberta, firmware, erros de transporte, ajuste e alinhamento de impressão em uma NIIMBOT D11-H física.
 - **Placeholder de interface** — A opção Escanear abre o diálogo de câmera/arquivo/UID. Os controles de câmera e arquivo estão desativados e a consulta de UID não tem backend.
 - **Placeholder de interface** — Telas de caracterização, genealogia, amostras derivadas e arquivos científicos. A criação, a validação de relações e o acesso a arquivos dependem da persistência científica.

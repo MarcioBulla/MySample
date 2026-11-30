@@ -18,7 +18,7 @@ Recursos disponíveis no checkout auditado. A impressão por Bluetooth tem um fl
 
 ## Ferramentas científicas e validação física
 
-- Edição temporária de reagentes com Tabulator, gerenciamento de linhas e entrada numérica conforme o idioma. Os testes cobrem a grade sem um mecanismo de fórmulas científicas.
+- Edição temporária de reagentes com Tabulator, gerenciamento de linhas e entrada numérica conforme o idioma. O analisador de fórmulas calcula a massa molar. A substituição manual da massa molar e o ajuste percentual do lote calculam a massa do reagente pela proporção estequiométrica e pela pureza, com base em 1 mol com pureza de 100%. Os resultados não são persistidos e não é possível salvar planilhas.
 - Prévia de etiquetas com três perfis nominais de tubos, rotação, ajuste de tamanho, texto editável, Data Matrix ECC 200 com o UID do dado de exemplo, download em PDF e preferências de impressão locais ao navegador.
 - **Implementado, validação pendente** — Conexão Bluetooth e envio para NIIMBOT D11-H. Os testes de navegador simulam o comportamento do dispositivo. Valide descoberta, firmware, erros de transporte, ajuste e alinhamento de impressão em uma impressora física.
 

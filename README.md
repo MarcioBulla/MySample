@@ -6,7 +6,7 @@ MySample is a standalone Astro application for scientific records. **Input** is 
 
 - 🌐 Responsive interface with pt-BR, English and es-AR routes, themes, keyboard-accessible dialogs and contextual Help.
 - 🔐 First-administrator setup, sign-in and sign-out, SQLite-backed sessions and protected workspace routes.
-- 🧪 Reagent grid with temporary in-memory editing, label previews, UID-only Data Matrix and PDF export.
+- 🧪 The reagent calculator parses formulas for molar mass. Manual molar-mass overrides and batch scaling calculate reagent mass from stoichiometry and purity on a 1 mol, 100% purity basis. Results and worksheets are not saved. Label previews, UID-only Data Matrix and PDF export are also available.
 - 🖨️ Bluetooth printing code for the NIIMBOT D11-H, pending validation on a physical printer.
 - 📦 Local rootless Podman Quadlet package and signed GitHub release `v0.1.0`.
 

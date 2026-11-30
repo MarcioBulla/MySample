@@ -1,22 +1,19 @@
 ---
 import { getI18n } from '../i18n';
 import Icon from './Icon.astro';
+import { reagentOptions } from '../reagent-names.mjs';
 import 'tabulator-tables/dist/css/tabulator.css';
 import '../styles/reagent-grid.css';
 
-const { t } = getI18n(Astro.url.pathname);
+const { t, locale } = getI18n(Astro.url.pathname);
 const headings = {
-  id: t('Linha'),
   reagent: t('Reagente'),
   formula: t('Fórmula'),
-  molarMass: t('Massa molar'),
+  molarMass: t('Massa molar (g/mol)'),
   stoichiometricRatio: t('Razão estequiométrica'),
-  fractionalRatio: t('Razão fracionária'),
   purity: t('Pureza (%)'),
-  referenceAmount: t('Quantidade de referência'),
-  calculatedMass: t('Massa calculada'),
-  measuredMass: t('Massa pesada'),
-  unit: t('Unidade'),
+  calculatedMass: t('Massa calculada (g)'),
+  measuredMass: t('Massa pesada (g)'),
 };
 ---
 <section class="panel reagent-grid" aria-labelledby="reagent-grid-title" data-reagent-grid>
@@ -26,15 +23,51 @@ const headings = {
       <Icon name="plus" size={17}/>{t('Adicionar linha')}
     </button>
   </div>
+  <div class="recipe-scale panel-body">
+    <label for="scale-mode">{t('Modo de escala')}</label>
+    <select id="scale-mode" data-scale-mode>
+      <option value="percent">{t('Porcentagem')}</option>
+      <option value="ratio">{t('Razão')}</option>
+    </select>
+    <div class="scale-fields" data-scale-percent>
+      <label for="recipe-scale">{t('Escala do lote (%)')}</label>
+      <input id="recipe-scale" type="text" inputmode="decimal" value="100" data-recipe-scale aria-describedby="recipe-scale-help"/>
+    </div>
+    <div class="scale-fields" data-scale-ratio hidden>
+      <label for="scale-numerator">{t('Numerador')}</label>
+      <input id="scale-numerator" type="text" inputmode="decimal" value="1" data-scale-numerator/>
+      <label for="scale-denominator">{t('Denominador')}</label>
+      <input id="scale-denominator" type="text" inputmode="decimal" value="1" data-scale-denominator aria-describedby="scale-denominator-error"/>
+      <span id="scale-denominator-error" role="status" hidden>{t('Denominador deve ser maior que zero.')}</span>
+    </div>
+    <span id="recipe-scale-help" class="muted small">{t('Massa calculada = massa molar × razão estequiométrica × escala do lote ÷ pureza. O lote a 100% usa uma base de 1 mol.')}</span>
+  </div>
   <p class="grid-status muted small" role="status" data-grid-status>{t('Carregando grade…')}</p>
+  <datalist id="reagent-name-options">
+    {reagentOptions(locale).map(({ name, formula }) => <option value={name} label={formula}/>)}
+  </datalist>
   <div data-grid-table data-headings={JSON.stringify(headings)}
-    data-remove-label={t('Remover linha')}
+    data-pubchem-label={t('Pesquisar fórmula no PubChem')}
+    data-formula-error={t('Fórmula química inválida.')}
+    data-remove-label={t('Remover reagente')}
     data-empty-label={t('Adicione uma linha para começar.')}
     aria-label={t('Tabela de reagentes')}
     aria-describedby="reagent-grid-help"></div>
+  <aside class="hydrate-callout small" aria-labelledby="hydrate-callout-title">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+    <div>
+      <h3 id="hydrate-callout-title">{t('Separadores em fórmulas químicas')}</h3>
+      <p>{t('Para representar compostos hidratados, use o ponto médio (·) ou o asterisco (*). As duas formas são equivalentes:')}</p>
+      <ul>
+        <li><code>…·nH2O</code></li>
+        <li><code>…*nH2O</code></li>
+      </ul>
+      <p>{t('O número após o separador indica quantas moléculas de água estão associadas a cada unidade de fórmula do sal.')}</p>
+    </div>
+  </aside>
   <div id="reagent-grid-help" class="panel-body muted small">
     <p>{t('Edite as células e use Tab para avançar. As alterações duram até você sair da página.')}</p>
-    <p>{t('O cálculo de fórmulas e massas ainda está em desenvolvimento.')}</p>
+    <p>{t('A fórmula preenche a massa molar automaticamente. Edite a massa molar para sobrescrever; apague o valor para voltar ao cálculo pela fórmula.')}</p>
   </div>
 </section>
 
@@ -44,6 +77,8 @@ const headings = {
     ResizeTableModule, Tabulator, ValidateModule,
   } from 'tabulator-tables';
   import type { ColumnDefinition } from 'tabulator-tables';
+  import { findReagentFormula, findReagentName } from '../reagent-names.mjs';
+  import { calculateMolarMass } from '../chemical-formula.mjs';
 
   Tabulator.registerModule([
     EditModule, FormatModule, FrozenColumnsModule, KeybindingsModule, MutatorModule,
@@ -55,14 +90,44 @@ const headings = {
     const host = grid?.querySelector<HTMLElement>('[data-grid-table]');
     const addButton = grid?.querySelector<HTMLButtonElement>('[data-grid-add]');
     const status = grid?.querySelector<HTMLElement>('[data-grid-status]');
+    const recipeScaleInput = grid?.querySelector<HTMLInputElement>('[data-recipe-scale]');
 
-    if (host && addButton && status) {
+    const mode = grid?.querySelector<HTMLSelectElement>('[data-scale-mode]');
+    const percentFields = grid?.querySelector<HTMLElement>('[data-scale-percent]');
+    const ratioFields = grid?.querySelector<HTMLElement>('[data-scale-ratio]');
+    const numerator = grid?.querySelector<HTMLInputElement>('[data-scale-numerator]');
+    const denominator = grid?.querySelector<HTMLInputElement>('[data-scale-denominator]');
+    const denominatorError = grid?.querySelector<HTMLElement>('#scale-denominator-error');
+
+    if (host && addButton && status && recipeScaleInput && mode && percentFields && ratioFields && numerator && denominator && denominatorError) {
       const headings: Record<string, string> = JSON.parse(host.dataset.headings ?? '{}');
       const removeLabel = host.dataset.removeLabel ?? '';
       let nextRowId = 4;
 
       const textColumn = (field: string): ColumnDefinition => ({
         field, title: headings[field], editor: 'input',
+        ...(field === 'reagent' ? {
+          editorParams: { elementAttributes: { list: 'reagent-name-options' } },
+          formatter(cell) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'grid-reagent-cell';
+            const value = document.createElement('span');
+            value.className = 'grid-reagent-value';
+            value.textContent = String(cell.getValue() ?? '');
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'grid-remove-row';
+            remove.setAttribute('aria-label', `${removeLabel} ${cell.getRow().getIndex()}`);
+            remove.title = removeLabel;
+            remove.addEventListener('click', async event => {
+              event.stopPropagation();
+              await cell.getRow().delete();
+              addButton.focus();
+            });
+            wrapper.append(value, remove);
+            return wrapper;
+          },
+        } : {}),
       });
       const decimals = new Intl.NumberFormat(document.documentElement.lang, {
         useGrouping: false, maximumSignificantDigits: 16,
@@ -73,6 +138,32 @@ const headings = {
         if (!/^\+?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(raw)) return NaN;
         return Number(raw.replace(',', '.'));
       };
+      const getScaleFactor = () => {
+        if (mode.value === 'percent') {
+          const percent = parseDecimal(recipeScaleInput.value);
+          return percent === null ? null : percent / 100;
+        }
+        const top = parseDecimal(numerator.value);
+        const bottom = parseDecimal(denominator.value);
+        if (top === null || bottom === null || !Number.isFinite(bottom) || bottom <= 0) return null;
+        return top / bottom;
+      };
+      const calculateRecipeMass = (data: Record<string, unknown>) => {
+        const molarMass = typeof data.molarMass === 'number' ? data.molarMass : null;
+        const ratio = typeof data.stoichiometricRatio === 'number' ? data.stoichiometricRatio : null;
+        const purity = typeof data.purity === 'number' ? data.purity : null;
+        const scaleFactor = getScaleFactor();
+        if (molarMass === null || ratio === null || purity === null || scaleFactor === null) return null;
+        if (![molarMass, ratio, purity, scaleFactor].every(Number.isFinite)) return null;
+        if (molarMass <= 0 || ratio < 0 || purity <= 0 || scaleFactor < 0) return null;
+        const mass = molarMass * ratio * scaleFactor / (purity / 100);
+        return Number.isFinite(mass) ? Number(mass.toFixed(8)) : null;
+      };
+      const refreshCalculatedMass = async row => {
+        const value = calculateRecipeMass(row.getData());
+        await row.update({ calculatedMass: value });
+      };
+      const updateRecipeRows = () => table.getRows().forEach(row => { void refreshCalculatedMass(row); });
       const numberColumn = (field: string, max = Infinity): ColumnDefinition => ({
         field,
         title: headings[field],
@@ -99,52 +190,106 @@ const headings = {
         data: [{ id: 1 }, { id: 2 }, { id: 3 }],
         columnDefaults: { headerSort: false, minWidth: 98, resizable: false, headerWordWrap: true, formatter: 'plaintext' },
         columns: [
+          textColumn('reagent'),
           {
-            title: headings.id, field: 'id', width: 84, minWidth: 84, frozen: true,
+            ...textColumn('formula'),
             formatter(cell) {
-              const row = cell.getRow();
-              const index = document.createElement('span');
-              index.className = 'grid-row-index';
-              index.textContent = String(cell.getValue());
-
-              const remove = document.createElement('button');
-              remove.type = 'button';
-              remove.className = 'grid-remove-row';
-              remove.setAttribute('aria-label', `${removeLabel} ${cell.getValue()}`);
-              remove.title = removeLabel;
-              remove.textContent = '×';
-              remove.addEventListener('click', async () => {
-                await row.delete();
-                addButton.focus();
-              });
-
-              const controls = document.createElement('div');
-              controls.className = 'grid-row-controls';
-              controls.append(index, remove);
-              return controls;
+              const formula = String(cell.getValue() ?? '');
+              const invalid = formula.trim() !== '' && calculateMolarMass(formula) === null;
+              const element = cell.getElement();
+              if (invalid) element.setAttribute('aria-invalid', 'true');
+              else element.removeAttribute('aria-invalid');
+              const content = document.createElement('span');
+              content.textContent = invalid ? `${formula} — ${host.dataset.formulaError}` : formula.replaceAll('*', '·');
+              element.title = invalid ? content.textContent : '';
+              if (formula && !invalid && !findReagentName(formula, document.documentElement.lang)) {
+                const lookup = document.createElement('a');
+                lookup.href = 'https://pubchem.ncbi.nlm.nih.gov/#query=' + encodeURIComponent(formula.replaceAll('*', '·'));
+                lookup.target = '_blank';
+                lookup.rel = 'noopener noreferrer';
+                lookup.textContent = '↗';
+                lookup.className = 'grid-pubchem-link';
+                lookup.title = host.dataset.pubchemLabel ?? '';
+                lookup.setAttribute('aria-label', lookup.title);
+                lookup.addEventListener('click', event => event.stopPropagation());
+                const wrapper = document.createElement('div');
+                wrapper.className = 'grid-reagent-cell';
+                content.className = 'grid-reagent-value';
+                wrapper.append(content, lookup);
+                return wrapper;
+              }
+              return content;
             },
           },
-          textColumn('reagent'),
-          textColumn('formula'),
           numberColumn('molarMass'),
           numberColumn('stoichiometricRatio'),
-          textColumn('fractionalRatio'),
           numberColumn('purity', 100),
-          numberColumn('referenceAmount'),
           {
-            title: headings.calculatedMass, field: 'calculatedMass',
-            hozAlign: 'right', cssClass: 'grid-calculated-cell', formatter: () => '—',
+            title: headings.calculatedMass, field: 'calculatedMass', hozAlign: 'right', cssClass: 'grid-calculated-cell',
+            formatter: cell => {
+              const value = cell.getValue();
+              return typeof value === 'number' ? decimals.format(value) : '—';
+            },
           },
           numberColumn('measuredMass'),
-          textColumn('unit'),
         ],
       });
+
+      table.on('cellEdited', async cell => {
+        const row = cell.getRow();
+        const field = cell.getField();
+        if (field === 'formula') {
+          const formula = String(cell.getValue() ?? '');
+          const mass = calculateMolarMass(formula);
+          const data = row.getData();
+          const changes: Record<string, unknown> = {};
+          if (!data.molarMassOverride) changes.molarMass = mass;
+          if (!data.reagent || data.reagent === data.suggestedReagent) {
+            const suggestion = mass === null ? null : findReagentName(formula, document.documentElement.lang);
+            changes.reagent = suggestion ?? '';
+            changes.suggestedReagent = suggestion;
+          }
+          await row.update(changes);
+        }
+        if (field === 'reagent') {
+          const formula = findReagentFormula(String(cell.getValue() ?? ''), document.documentElement.lang);
+          const changes: Record<string, unknown> = { suggestedReagent: null };
+          if (formula) {
+            changes.formula = formula;
+            if (!row.getData().molarMassOverride) changes.molarMass = calculateMolarMass(formula);
+          }
+          await row.update(changes);
+        }
+        if (field === 'molarMass') {
+          if (cell.getValue() === null) {
+            await row.update({ molarMass: calculateMolarMass(String(row.getData().formula ?? '')), molarMassOverride: false });
+          } else {
+            await row.update({ molarMassOverride: true });
+          }
+        }
+        await refreshCalculatedMass(row);
+      });
+      const syncScale = () => {
+        const useRatio = mode.value === 'ratio';
+        percentFields.hidden = useRatio;
+        ratioFields.hidden = !useRatio;
+        const bottom = parseDecimal(denominator.value);
+        const invalid = useRatio && (bottom === null || !Number.isFinite(bottom) || bottom <= 0);
+        denominatorError.hidden = !invalid;
+        denominator.setAttribute('aria-invalid', String(invalid));
+        updateRecipeRows();
+      };
+      mode.addEventListener('change', syncScale);
+      for (const input of [recipeScaleInput, numerator, denominator]) {
+        input.addEventListener('input', syncScale);
+      }
 
       document.addEventListener('astro:before-swap', () => table.destroy(), { once: true });
       table.on('tableBuilt', () => {
         const holder = host.querySelector('.tabulator-tableholder');
         holder?.setAttribute('role', 'rowgroup');
         holder?.querySelector('.tabulator-table')?.setAttribute('role', 'presentation');
+        syncScale();
         status.hidden = true;
         addButton.disabled = false;
       });

@@ -1,5 +1,9 @@
 export type LabelLines = [string, string, string];
 
+export const LABEL_DPI = 300;
+export const LABEL_HEIGHT_MM = 12;
+export const LABEL_HEIGHT_DOTS = Math.round(LABEL_HEIGHT_MM * LABEL_DPI / 25.4);
+
 export interface LabelContent {
   lines: LabelLines;
   matrix: boolean[][];

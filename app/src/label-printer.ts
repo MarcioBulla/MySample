@@ -1,9 +1,10 @@
 import {
   CanvasImageSource, ImageEncoder, LabelType, NiimbotBluetoothClient, PageColorType, PrinterModel,
 } from '@mmote/niimbluelib';
+import { LABEL_DPI, LABEL_HEIGHT_DOTS } from './label-artwork';
 
 export function encodeD11HLabel(canvas: HTMLCanvasElement) {
-  if (canvas.height !== 142 || canvas.width === 0) throw new Error('Expected a 142-dot label at 300 DPI');
+  if (canvas.height !== LABEL_HEIGHT_DOTS || canvas.width === 0) throw new Error(`Expected a ${LABEL_HEIGHT_DOTS}-dot label at ${LABEL_DPI} DPI`);
   const source = CanvasImageSource.fromCanvas(canvas);
   // Threshold antialiased text while preserving complete white and the integer-sized code modules.
   return ImageEncoder.encode({

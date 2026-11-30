@@ -15,6 +15,9 @@
 .stock-options input:checked + span { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 .stock-options input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 3px; }
 .label-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .75rem; }
+.label-flat-panel .panel-header h2 { margin: 0; }
+.label-flat-panel .panel-header p { margin: .25rem 0 0; }
+.label-flat-preview { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #fff; image-rendering: pixelated; }
 .label-simulations { padding: .8rem; }
 .label-turn-controls { display: flex; align-items: center; justify-content: center; gap: .65rem; }
 .label-surface {

@@ -57,7 +57,8 @@ Los prototipos anteriores de integración y de edición quedaron **abandonados**
 
 ## Herramientas científicas y validación física
 
-- **Planificado** — Cálculos científicos, unidades y evaluación de fórmulas, planillas guardadas y vinculación con muestras.
+- **Implementado parcialmente** — La calculadora de reactivos analiza fórmulas químicas para obtener la masa molar. La modificación manual de la masa molar y el ajuste porcentual del lote calculan la masa del reactivo según la proporción estequiométrica y la pureza, sobre una base de 1 mol con pureza del 100 %. Los resultados no se guardan y no se pueden guardar planillas.
+- **Planificado** — Ampliar los cálculos con unidades científicas y una evaluación más general de fórmulas, reutilizar la planilla de la Calculadora en plantillas de fichas de muestra.
 - **Implementado, falta validar** — Validar la detección, el firmware, los errores de transporte, el ajuste y la alineación de impresión en una NIIMBOT D11-H física.
 - **Placeholder de interfaz** — Escanear abre el diálogo de cámara/archivo/UID. Los controles de cámara y archivo están desactivados y la consulta del UID no tiene backend.
 - **Placeholder de interfaz** — Pantallas de caracterización, genealogía, muestras derivadas y archivos científicos. La creación, la validación de relaciones y el acceso a archivos dependen de la persistencia científica.

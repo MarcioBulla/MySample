@@ -1,11 +1,14 @@
 ---
 import Status from './Status.astro';
-const { title, description, preview = false } = Astro.props;
+const { title, description, preview = false, helpHref, helpLabel } = Astro.props;
 ---
 <header class="page-title">
   <div>
     {preview && <Status/>}
-    <h1>{title}</h1>
+    <div class="page-heading">
+      <h1>{title}</h1>
+      {helpHref && helpLabel && <a class="page-help" href={helpHref} aria-label={helpLabel} title={helpLabel}>?</a>}
+    </div>
     {description && <p>{description}</p>}
   </div>
   <div class="actions"><slot/></div>

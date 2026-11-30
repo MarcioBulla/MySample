@@ -151,6 +151,10 @@ test('workspace, mobile header and catalog share the SVG logo and favicon', () =
 
 test('workspace navigation and demonstration group filters', () => usePage(async page => {
   await visit(page, '/');
+  const repositoryLink = page.getByRole('link', { name: 'Repositório do MySample no GitHub' });
+  assert.equal(await repositoryLink.getAttribute('href'), 'https://github.com/MarcioBulla/MySample');
+  assert.equal(await repositoryLink.getAttribute('target'), '_blank');
+  assert.ok(await repositoryLink.locator('svg').isVisible());
   await screenshot(page, 'overview-desktop');
   const sidebar = page.getByRole('navigation', { name: 'Navegação principal' });
   await sidebar.getByRole('link', { name: 'Grupos', exact: true }).click();
@@ -163,7 +167,7 @@ test('workspace navigation and demonstration group filters', () => usePage(async
   assert.equal(await page.getByRole('textbox', { name: 'Documento científico' }).inputValue(), '');
   assert.ok(await page.getByText('0123456789ABCDEF', { exact: true }).isVisible());
   await screenshot(page, 'sample-record');
-  await page.getByRole('link', { name: 'Cálculos', exact: true }).last().click();
+  await page.getByRole('link', { name: 'Calculadora', exact: true }).last().click();
   await page.getByText('Contexto da amostra de demonstração').waitFor();
   await screenshot(page, 'calculations');
 }));
@@ -267,8 +271,11 @@ test('update settings display the running commit and published version', () => u
   await page.locator('[data-installed-revision][title="' + commit + '"]').waitFor();
   await page.getByRole('button', { name: 'Buscar atualizações' }).click();
   await page.getByText('v1.0.1', { exact: true }).waitFor();
-  await page.getByRole('main').getByRole('link', { name: 'Ajuda', exact: true }).click();
-  await page.locator('[data-help-diagram] svg').waitFor();
+  await visit(page, '/guide');
+  const help = page.getByRole('navigation', { name: 'Tópicos da ajuda' });
+  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta', 'Impressão']);
+  await visit(page, '/guide/updates');
+  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta', 'Impressão']);
 }));
 
 test('printer settings retain label defaults and update the safety margin', () => usePage(async page => {
@@ -327,6 +334,7 @@ test('printer session and debug survive in-app navigation', () => usePage(async 
 test('Label gallery shows all tube sizes and rotates each preview independently', () => usePage(async page => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', { value: undefined }));
   await visit(page, '/labels?sample=sample01');
+  assert.equal(await page.locator('.label-workspace .page-title .badge.preview').count(), 0);
   const topbar = page.getByRole('banner');
   await topbar.getByRole('button', { name: 'Status da impressora' }).click();
   assert.ok(await topbar.getByRole('button', { name: 'Conectar Bluetooth' }).isDisabled());
@@ -408,16 +416,36 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   assert.doesNotMatch(await page.getByRole('main').innerText(), /Sample01|TEST-001|0123456789ABCDEF/);
 }));
 
-test('the reagent grid edits temporary inputs, manages rows and localizes the controls', () => usePage(async page => {
+test('the calculator derives molar mass, scales recipe mass and localizes the controls', () => usePage(async page => {
   const grid = page.locator('[data-reagent-grid]');
-  for (const [prefix, add, remove, reagent] of [
-    ['', 'Adicionar linha', 'Remover linha', 'Reagente'],
-    ['/en', 'Add row', 'Remove row', 'Reagent'],
-    ['/es', 'Agregar fila', 'Eliminar fila', 'Reactivo'],
+  const assertTextEventually = async (locator, expected) => {
+    await locator.evaluate(async (element, text) => {
+      for (let attempt = 0; attempt < 40 && element.textContent?.trim() !== text; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    }, expected);
+    assert.equal((await locator.textContent()).trim(), expected);
+  };
+  for (const [prefix, add, remove, reagent, molarMassHeading, recipeScaleHeading] of [
+    ['', 'Adicionar linha', 'Remover reagente', 'Reagente', 'Massa molar (g/mol)', 'Escala do lote (%)'],
+    ['/en', 'Add row', 'Remove reagent', 'Reagent', 'Molar mass (g/mol)', 'Batch scale (%)'],
+    ['/es', 'Agregar fila', 'Eliminar reactivo', 'Reactivo', 'Masa molar (g/mol)', 'Escala del lote (%)'],
   ]) {
     await visit(page, prefix + '/calculations');
+    const callout = grid.locator('[data-grid-table] + .hydrate-callout');
+    assert.deepEqual(await callout.locator('code').allTextContents(), ['…·nH2O', '…*nH2O']);
+    const readCallout = theme => callout.evaluate((element, theme) => {
+      document.documentElement.dataset.theme = theme;
+      const style = getComputedStyle(element);
+      return [style.backgroundColor, style.color];
+    }, theme);
+    assert.notDeepEqual(await readCallout('light'), await readCallout('dark'));
+    await page.evaluate(() => { delete document.documentElement.dataset.theme; });
     const addButton = grid.getByRole('button', { name: add, exact: true });
     assert.ok(await grid.getByRole('columnheader', { name: reagent, exact: true }).isVisible());
+    assert.ok(await grid.getByRole('columnheader', { name: molarMassHeading, exact: true }).isVisible());
+    assert.equal(await grid.getByRole('columnheader', { name: /linha|line|fila|razão fracionária|fractional ratio|proporción fraccionaria|unidade|unit|unidad|quantidade de referência|reference amount|cantidad de referencia/i }).count(), 0);
+    assert.ok(await grid.getByLabel(recipeScaleHeading).isVisible());
     assert.equal(await grid.locator('.tabulator-row').count(), 3);
     const first = grid.locator('.tabulator-row').first();
     const reagentCell = first.locator('[tabulator-field="reagent"]');
@@ -426,10 +454,77 @@ test('the reagent grid edits temporary inputs, manages rows and localizes the co
     await reagentCell.locator('input').press('Tab');
     assert.equal(await reagentCell.textContent(), 'CaCO3 <b>');
     assert.equal(await reagentCell.locator('b').count(), 0);
-    await grid.locator('.tabulator-row [tabulator-field="formula"] input').press('Escape');
-    assert.equal((await first.locator('[tabulator-field="calculatedMass"]').getAttribute('class')).includes('tabulator-editable'), false);
 
+    const formula = first.locator('[tabulator-field="formula"]');
+    await formula.click();
+    await formula.locator('input').fill('Ca(OH)2');
+    await formula.locator('input').press('Enter');
+    const molarMass = first.locator('[tabulator-field="molarMass"]');
+    await assertTextEventually(molarMass, prefix === '/en' ? '74.092' : '74,092');
+
+    await molarMass.click();
+    await molarMass.locator('input').fill('80');
+    await molarMass.locator('input').press('Enter');
+    await formula.click();
+    await formula.locator('input').fill('H2O');
+    await formula.locator('input').press('Enter');
+    await assertTextEventually(molarMass, '80');
+    await molarMass.click();
+    await molarMass.locator('input').fill('');
+    await molarMass.locator('input').press('Enter');
+    await assertTextEventually(molarMass, prefix === '/en' ? '18.015' : '18,015');
+
+    const ratio = first.locator('[tabulator-field="stoichiometricRatio"]');
+    await ratio.click();
+    await ratio.locator('input').fill('2');
+    await ratio.locator('input').press('Enter');
     const purity = first.locator('[tabulator-field="purity"]');
+    await purity.click();
+    await purity.locator('input').fill('100');
+    await purity.locator('input').press('Enter');
+    await grid.getByLabel(recipeScaleHeading).fill('50');
+    await assertTextEventually(first.locator('[tabulator-field="calculatedMass"]'), prefix === '/en' ? '18.015' : '18,015');
+
+    const calculatedMass = first.locator('[tabulator-field="calculatedMass"]');
+    await grid.locator('[data-scale-mode]').selectOption('ratio');
+    await grid.locator('[data-scale-denominator]').fill('2');
+    await formula.click();
+    await formula.locator('input').fill('Fe(NO3)3*9H2O');
+    await formula.locator('input').press('Enter');
+    await assertTextEventually(formula, 'Fe(NO3)3·9H2O');
+    await assertTextEventually(molarMass, prefix === '/en' ? '403.992' : '403,992');
+    await assertTextEventually(calculatedMass, prefix === '/en' ? '403.992' : '403,992');
+    assert.equal(await reagentCell.locator('.grid-reagent-value').textContent(), 'CaCO3 <b>');
+    const second = grid.locator('.tabulator-row').nth(1);
+    const secondFormula = second.locator('[tabulator-field="formula"]');
+    await secondFormula.click();
+    await secondFormula.locator('input').fill('CuSO4*5H2O');
+    await secondFormula.locator('input').press('Enter');
+    const expectedName = prefix === '/en' ? 'Copper(II) sulfate pentahydrate' : 'Sulfato de cobre(II) pentahidratado';
+    await assertTextEventually(second.locator('.grid-reagent-value').first(), expectedName);
+    const third = grid.locator('.tabulator-row').nth(2);
+    const thirdReagent = third.locator('[tabulator-field="reagent"]');
+    await thirdReagent.click();
+    const nameEditor = thirdReagent.locator('input');
+    assert.equal(await nameEditor.getAttribute('list'), 'reagent-name-options');
+    await nameEditor.fill(expectedName);
+    await nameEditor.press('Enter');
+    await assertTextEventually(third.locator('[tabulator-field="formula"]'), 'CuSO4·5H2O');
+    await assertTextEventually(third.locator('[tabulator-field="molarMass"]'), prefix === '/en' ? '249.677' : '249,677');
+    await secondFormula.click();
+    await secondFormula.locator('input').fill('C2H6O');
+    await secondFormula.locator('input').press('Enter');
+    assert.match(await secondFormula.locator('a').getAttribute('href'), /pubchem.*C2H6O/);
+
+
+    await formula.click();
+    assert.equal(await formula.locator('input').inputValue(), 'Fe(NO3)3*9H2O');
+    await formula.locator('input').fill('Fe(NO3)3·9Xx');
+    await formula.locator('input').press('Enter');
+    assert.equal(await formula.getAttribute('aria-invalid'), 'true');
+    await assertTextEventually(molarMass, '');
+    await assertTextEventually(calculatedMass, '—');
+
     await purity.click();
     await purity.locator('input').fill('125');
     await purity.locator('input').press('Enter');
@@ -448,7 +543,7 @@ test('the reagent grid edits temporary inputs, manages rows and localizes the co
     await grid.getByRole('button', { name: remove + ' 4', exact: true }).click();
     assert.equal(await grid.locator('.tabulator-row').count(), 3);
     await page.reload();
-    assert.equal((await grid.locator('.tabulator-row').first().locator('[tabulator-field="reagent"]').textContent()).trim(), '');
+    assert.equal((await grid.locator('.tabulator-row').first().locator('[tabulator-field="reagent"] .grid-reagent-value').textContent()).trim(), '');
   }
   await page.setViewportSize({ width: 320, height: 840 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

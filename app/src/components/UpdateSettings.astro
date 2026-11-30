@@ -1,7 +1,7 @@
 ---
 import { getI18n } from '../i18n';
 import app from '../../package.json';
-const { t, href } = getI18n(Astro.url.pathname);
+const { t } = getI18n(Astro.url.pathname);
 ---
 <section class="panel" aria-labelledby="update-settings-title">
   <header class="panel-header"><h2 id="update-settings-title">{t('Atualizações do sistema')}</h2></header>
@@ -13,7 +13,6 @@ const { t, href } = getI18n(Astro.url.pathname);
     </dl>
     <div class="actions">
       <button class="button" type="button" data-check-release>{t('Buscar atualizações')}</button>
-      <a class="button" href={href('/guide/updates')}>{t('Ajuda')}</a>
       <a class="button" href="https://github.com/MarcioBulla/MySample/releases">{t('Ver versões no GitHub')}</a>
     </div>
     <p role="status" data-update-status

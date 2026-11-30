@@ -1,65 +1,150 @@
 ---
 import { getI18n } from '../i18n';
-import { guide } from '../routes';
 import PageTitle from './PageTitle.astro';
 import Action from './Action.astro';
-import HelpDiagram from './HelpDiagram.astro';
-const { topic = 'introduction' } = Astro.props;
-const current = guide.find(([slug]) => slug === topic)?.[1] ?? 'Introdução';
-const contents: Record<string, [string, string, string]> = {
-  'getting-started': ['Percorra o protótipo', 'Abra o grupo fictício Test, consulte Sample01 e use os botões da barra superior para explorar os formulários. Os dados digitados são temporários.', '/groups/test'],
-  'groups-samples': ['Organização do acervo', 'Uma ficha pertence a um grupo. Modelos oferecem pontos de partida opcionais e grupos podem ter uma hierarquia própria.', '/groups'],
-  'editor': ['Documento e revisões', 'A ficha começa vazia. O editor futuro reunirá texto, tabelas, figuras, equações, anexos e histórico de revisões.', '/samples/sample01'],
-  'templates': ['Biblioteca', 'Comece com a ficha genérica e selecione seções adicionais apenas quando a pesquisa pedir. A página de modelos apresenta as categorias previstas.', '/templates'],
-  'calculations': ['Planilhas científicas', 'A prévia da planilha apresenta os campos de reagentes, proporções, pureza e massas. O mecanismo de fórmulas pertence a uma fase posterior.', '/calculations'],
-  'characterizations': ['Registros sob demanda', 'Abra a ficha e explore o formulário de caracterização. Uma caracterização descreve uma amostra existente.', '/samples/sample01/characterizations'],
-  'genealogy': ['Porções físicas', 'A genealogia representará origem e derivados. Uma porção retida separadamente receberá identidade própria.', '/genealogy'],
-  'label-studio': ['Layout da etiqueta', 'A interface simula tamanhos, orientação e aplicação no tubo. O Data Matrix da prévia contém apenas o UID da amostra fictícia.', '/labels'],
-  'printing': ['Conferência', 'Na Simulação de Etiqueta, confira o tamanho e baixe o PDF. A opção Bluetooth envia a etiqueta para a NIIMBOT D11-H. A validação na impressora física está pendente.', '/labels'],
-  'updates': ['Instalar uma versão', 'Consulte a versão publicada em Configurações e execute a atualização na conta rootless do host. O atualizador verifica a assinatura e restaura a imagem anterior se a nova revisão falhar na verificação de saúde.', '/settings/updates'],
-  'scanner': ['Leitura e consulta', 'O botão Escanear abre a interface com espaços reservados para câmera, arquivo e consulta por UID.', '/'],
-  'privacy': ['Acesso e publicação', 'O servidor exige uma sessão nas páginas privadas. No primeiro acesso, crie a conta de administrador com o token gerado no host. A publicação de registros científicos ainda não está disponível.', '/settings/account'],
-  'files': ['Arquivos científicos', 'Os arquivos terão armazenamento persistente, integridade SHA-256 e autorização por registro. A ficha mostra onde anexos ficarão.', '/samples/sample01/files'],
-  'troubleshooting': ['Comportamento da prévia', 'Se a D11-H não conectar, confira o Bluetooth, o navegador e a conexão HTTPS ou local. Se a impressão for bloqueada, verifique a tampa e o rolo no painel da impressora.', '/settings'],
-};
-const detail = contents[topic];
+
+const { topic } = Astro.props;
 const { t, href } = getI18n(Astro.url.pathname);
+const topics = [
+  ['calculations', 'Calculadora'],
+  ['label-studio', 'Etiqueta'],
+] as const;
+
+const contents: Record<string, {
+  subtitle: string;
+  path: string;
+  sections: Array<{
+    title: string;
+    paragraphs: string[];
+    callout?: { title: string; text: string; examples?: string[] };
+  }>;
+}> = {
+  calculations: {
+    subtitle: 'Planilhas científicas',
+    path: '/calculations',
+    sections: [
+      {
+        title: 'Fórmulas químicas',
+        paragraphs: [
+          'Digite uma fórmula válida para calcular a massa molar. A calculadora reconhece os elementos suportados, índices, grupos entre parênteses ou colchetes e fórmulas hidratadas. Fórmulas inválidas exibem um erro e não geram uma massa molar.',
+        ],
+        callout: {
+          title: 'Separadores para hidratos',
+          text: 'Use o ponto médio (·) ou o asterisco (*) entre componentes. São formas equivalentes; o coeficiente após o separador multiplica somente o componente seguinte. O ponto ASCII (.) não é aceito para evitar ambiguidade com números decimais.',
+          examples: ['CuSO4·5H2O', 'CuSO4*5H2O'],
+        },
+      },
+      {
+        title: 'Buscar um reagente',
+        paragraphs: [
+          'No campo Reagente, comece a digitar para ver sugestões do catálogo local. Ao escolher uma correspondência única, a calculadora preenche a fórmula; você também pode usar ou editar um nome livre.',
+        ],
+        callout: {
+          title: 'Pesquisa no PubChem',
+          text: 'Quando uma fórmula válida não estiver no catálogo local, aparece um link opcional de pesquisa. Confira os resultados e escolha o composto correto no PubChem; o MySample não importa o nome automaticamente.',
+        },
+      },
+      {
+        title: 'Massa molar e escala',
+        paragraphs: [
+          'Edite Massa molar para substituir o valor automático. Apague a sobrescrita para voltar ao cálculo pela fórmula.',
+          'A massa prevista considera a massa molar, a razão estequiométrica, a escala do lote e a pureza: massa = massa molar × razão × fator de escala ÷ (pureza (%) / 100).',
+          'Informe a escala do lote como porcentagem ou como numerador/denominador. Por exemplo, 1/2 equivale a 50%. Com a escala em 100% ou 1/1, a base é 1 mol.',
+        ],
+      },
+    ],
+  },
+  'label-studio': {
+    subtitle: 'Layout da etiqueta',
+    path: '/labels',
+    sections: [
+      {
+        title: 'Prévia da etiqueta',
+        paragraphs: [
+          'A interface simula as dimensões, a orientação e a aplicação da etiqueta no tubo. Ajuste o layout e confira a prévia antes de imprimir.',
+          'Abaixo das simulações dos tubos Eppendorf, a visão plana mostra a etiqueta completa, sem curvatura ou sobreposição no tubo. Ela acompanha a etiqueta exibida para impressão em 300 dpi, a resolução da impressora NIIMBOT D11-H.',
+        ],
+        callout: {
+          title: 'Código da amostra de demonstração',
+          text: 'O Data Matrix exibido na prévia contém somente o UID de uma amostra fictícia.',
+        },
+      },
+      {
+        title: 'Conferir e imprimir',
+        paragraphs: [
+          'Na Simulação de Etiqueta, confira as dimensões e baixe o PDF para impressão.',
+          'A opção Bluetooth envia a etiqueta para a impressora NIIMBOT D11-H.',
+        ],
+        callout: {
+          title: 'Validação da impressora',
+          text: 'A impressão ainda precisa ser validada na impressora física NIIMBOT D11-H.',
+        },
+      },
+    ],
+  },
+};
+
+const current = topics.find(([slug]) => slug === topic);
+const visibleTopics = current ? [current] : topics;
 ---
-<PageTitle title={t('Ajuda')} description={t('Documentação de uso e arquitetura do espaço científico.')}/>
+
+<PageTitle title={t('Ajuda')}/>
 <div class="guide-layout">
   <nav class="panel link-list-wrap" aria-label={t('Tópicos da ajuda')}>
-    <div class="panel-header"><h2>{t('Índice')}</h2></div><div class="panel-body"><ul class="link-list">{guide.map(([slug, label]) => <li><a href={href(slug === 'introduction' ? '/guide' : `/guide/${slug}`)} aria-current={slug === topic ? 'page' : undefined}>{t(label)}</a></li>)}</ul></div>
+    <div class="panel-header"><h2>{t('Índice')}</h2></div>
+    <div class="panel-body">
+      <ul class="link-list">
+        {topics.map(([slug, label]) => <li><a href={href(`/guide/${slug}`)} aria-current={slug === topic ? 'page' : undefined}>{t(label)}</a></li>)}
+      </ul>
+    </div>
   </nav>
+
   <article class="panel doc-content">
-    <h2>{t(current)}</h2>
-    {topic === 'introduction' && <>
-      <p>{t('O MySample organiza a documentação de laboratório em grupos e fichas científicas. A interface local mostra como navegar, registrar dados e consultar relações quando os módulos forem integrados.')}</p>
-      <nav aria-label={t('Nesta página')}><ul><li><a href="#workflow">{t('Fluxo científico')}</a></li><li><a href="#concepts">{t('Conceitos do acervo')}</a></li></ul></nav>
-      <h2 id="workflow">{t('Fluxo científico')}</h2>
-      <svg class="doc-flow" viewBox="0 0 680 104" role="img" aria-labelledby="guide-flow-title">
-        <title id="guide-flow-title">{t('Do grupo à ficha de amostra, ao desenho de etiqueta e à impressão')}</title>
-        <g fill="var(--accent-soft)" stroke="currentColor"><rect x="12" y="26" width="137" height="50" rx="8"/><rect x="181" y="26" width="137" height="50" rx="8"/><rect x="350" y="26" width="137" height="50" rx="8"/><rect x="519" y="26" width="149" height="50" rx="8"/></g>
-        <g fill="none" stroke="currentColor" stroke-width="2"><path d="M149 51h31m-8-5 8 5-8 5M318 51h31m-8-5 8 5-8 5M487 51h31m-8-5 8 5-8 5"/></g>
-        <g fill="currentColor" text-anchor="middle" font-size="17"><text x="80" y="57">Group</text><text x="249" y="57">Sample record</text><text x="419" y="57">Label</text><text x="592" y="57">Print Label</text></g>
-      </svg>
-      <h2 id="concepts">{t('Conceitos do acervo')}</h2>
-      <div class="table-scroll"><table><thead><tr><th scope="col">{t('Elemento')}</th><th scope="col">{t('Responsabilidade')}</th></tr></thead><tbody><tr><th scope="row">{t('Grupo')}</th><td>{t('Organização de amostras.')}</td></tr><tr><th scope="row">{t('Ficha científica')}</th><td>{t('Documentação, metadados e vínculos de uma amostra.')}</td></tr><tr><th scope="row">{t('Caracterização')}</th><td>{t('Registro de uma análise realizada sobre uma amostra.')}</td></tr></tbody></table></div>
-      <Action href={href('/guide/getting-started')} primary>{t('Primeiros passos')}</Action>
-    </>}
-    {topic === 'architecture' && <>
-      <p>{t('Uma única aplicação Astro reúne a área de trabalho autenticada e a prévia do catálogo. O servidor guarda a conta de administrador e as sessões em SQLite. As fichas científicas são demonstrações, sem persistência nem publicação.')}</p>
-      <HelpDiagram source={'flowchart LR\n  Browser --> Node[Node HTTP server]\n  Astro[Astro static build] --> Node\n  Node --> Input[Input workspace]\n  Node --> Output[Output catalog preview]\n  Node --> Auth[Authentication]\n  Auth --> SQLite'}/>
-      <h3>{t('Primeiro acesso e sessão')}</h3>
-      <p>{t('No primeiro acesso, crie a conta de administrador com o token gerado no host e, depois, entre com usuário e senha. As páginas privadas redirecionam para a entrada quando não há sessão. Use Sair no menu da conta para encerrar a sessão neste navegador.')}</p>
-      <p>{t('A conta de usuário comum e as permissões por perfil serão implementadas depois. Os formulários científicos são demonstrações: alterações não são salvas e registros não podem ser publicados.')}</p>
-      <h3>{t('Exemplo de notação científica')}</h3><p><math aria-label={t('Massa igual à quantidade de matéria vezes a massa molar')}><mi>m</mi><mo>=</mo><mi>n</mi><mo>⋅</mo><mi>M</mi></math></p>
-    </>}
-    {topic === 'troubleshooting' && <section class="state-examples" aria-labelledby="state-examples-title">
-      <h3 id="state-examples-title">{t('Exemplos de estados da interface')}</h3>
-      <div class="note"><span class="loading-indicator" aria-hidden="true"></span><strong>{t('Carregando registros')}</strong><p>{t('Durante uma consulta, o conteúdo indicará que os dados estão a caminho.')}</p></div>
-      <div class="note error-note"><strong>{t('Falha na consulta')}</strong><p>{t('Em caso de falha, a interface indicará a ação afetada e o caminho para tentar novamente.')}</p></div>
-    </section>}
-    {topic === 'updates' && <HelpDiagram source={'flowchart TD\n  Release[GitHub release] --> Verify[Verify signature and image digest]\n  Verify --> Activate[Start candidate image]\n  Activate --> Check{Health check}\n  Check -->|Pass| Ready[Keep new image]\n  Check -->|Fail| Restore[Restore previous image]'}/>}
-    {detail && <><h3>{t(detail[0])}</h3><p>{t(detail[1])}</p><Action href={href(detail[2])}>{t('Ver interface')}</Action><p><a href={href('/guide')}>{t('Voltar ao índice')}</a></p></>}
+    {visibleTopics.map(([slug, label]) => {
+      const content = contents[slug];
+      return <section class="guide-topic" aria-labelledby={`help-${slug}`}>
+        <h2 id={`help-${slug}`}>{t(label)}</h2>
+        <p class="muted guide-subtitle">{t(content.subtitle)}</p>
+        <h3>{t('Como funciona')}</h3>
+        <div class="guide-sections">
+          {content.sections.map(section => <section class="guide-section">
+            <h4>{t(section.title)}</h4>
+            {section.paragraphs.map(paragraph => <p>{t(paragraph)}</p>)}
+            {section.callout && <aside class="guide-callout" aria-label={t(section.callout.title)}>
+              <span class="guide-callout-icon" aria-hidden="true">i</span>
+              <div>
+                <h5>{t(section.callout.title)}</h5>
+                <p>{t(section.callout.text)}</p>
+                {section.callout.examples && <ul class="guide-examples">
+                  {section.callout.examples.map(example => <li><code>{example}</code></li>)}
+                </ul>}
+              </div>
+            </aside>}
+          </section>)}
+        </div>
+        <Action href={href(content.path)}>{t('Ver interface')} · {t(label)}</Action>
+      </section>;
+    })}
+    {current && <p><a href={href('/guide')}>{t('Voltar ao índice')}</a></p>}
   </article>
 </div>
+
+<style>
+  .guide-topic + .guide-topic { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .guide-topic > h2 { margin-bottom: .2rem; }
+  .guide-subtitle { margin-top: 0; }
+  .guide-topic > h3 { margin-top: 1.4rem; }
+  .guide-sections { display: grid; gap: 1.15rem; margin-block: .9rem 1.25rem; }
+  .guide-section h4 { margin: 0 0 .4rem; font-size: 1rem; }
+  .guide-section > p { margin: .35rem 0; max-width: 78ch; }
+  .guide-callout { display: flex; gap: .7rem; align-items: flex-start; margin-top: .75rem; padding: .8rem 1rem; border: 1px solid var(--line); border-left: .22rem solid var(--accent); border-radius: .55rem; background: var(--subtle); }
+  .guide-callout-icon { display: inline-grid; place-items: center; flex: none; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font-size: .82rem; }
+  .guide-callout h5 { margin: 0; font-size: .92rem; }
+  .guide-callout p { margin: .2rem 0 0; max-width: 78ch; }
+  .guide-examples { display: flex; flex-wrap: wrap; gap: .45rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+  .guide-examples code { display: inline-block; padding: .15rem .4rem; border: 1px solid var(--line); border-radius: .3rem; background: var(--surface); font-size: .88em; }
+  @media (max-width: 520px) {
+    .guide-callout { padding: .7rem; }
+    .guide-sections { gap: 1rem; }
+  }
+</style>

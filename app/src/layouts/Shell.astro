@@ -27,7 +27,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
       try {
         const theme = localStorage.getItem('mysample-theme');
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-        if (localStorage.getItem('mysample-sidebar') === 'compact') document.documentElement.dataset.sidebar = 'compact';
+        if (matchMedia('(max-width: 1100px)').matches || localStorage.getItem('mysample-sidebar') === 'compact') document.documentElement.dataset.sidebar = 'compact';
       } catch {}
     </script>
   </head>
@@ -45,7 +45,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
           })}
         </div>)}
       </nav>
-      <div class="sidebar-footer"><span class="prototype-dot"></span><span>{t('Protótipo local')}</span><button type="button" class="icon-button" id="compact-sidebar" data-label-expanded={t('Recolher barra lateral')} data-label-collapsed={t('Expandir barra lateral')} aria-label={t('Recolher barra lateral')} aria-pressed="false" title={t('Recolher barra lateral')}><Icon name="panel" size={18}/></button></div>
+      <div class="sidebar-footer"><a class="repository-link" href="https://github.com/MarcioBulla/MySample" target="_blank" rel="noopener noreferrer" aria-label={t('Repositório do MySample no GitHub')} title={t('Repositório do MySample no GitHub')}><Icon name="github" size={17}/><span>{t('Repositório no GitHub')}</span></a><button type="button" class="icon-button" id="compact-sidebar" data-label-expanded={t('Recolher barra lateral')} data-label-collapsed={t('Expandir barra lateral')} aria-label={t('Recolher barra lateral')} aria-pressed="false" title={t('Recolher barra lateral')}><Icon name="panel" size={18}/></button></div>
     </aside>}
     {(!publicView && !standalone) && <button class="drawer-scrim" id="drawer-scrim" aria-label={t('Fechar navegação')} tabindex="-1" hidden></button>}
     <div class="app-frame">
@@ -148,6 +148,13 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
           compact?.setAttribute('aria-label', collapsed ? compact.dataset.labelCollapsed ?? '' : compact.dataset.labelExpanded ?? '');
           if (compact) compact.title = compact.getAttribute('aria-label') ?? '';
         };
+        const narrowDesktop = matchMedia('(max-width: 1100px)');
+        narrowDesktop.addEventListener('change', ({ matches }) => {
+          let preference = 'expanded';
+          try { preference = localStorage.getItem('mysample-sidebar') ?? preference; } catch {}
+          root.dataset.sidebar = matches ? 'compact' : preference;
+          syncSidebar();
+        }, { signal });
         syncSidebar();
         compact?.addEventListener('click', () => {
           root.dataset.sidebar = root.dataset.sidebar === 'compact' ? 'expanded' : 'compact';

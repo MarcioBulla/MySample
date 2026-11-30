@@ -6,7 +6,7 @@ import LabelArtwork from './LabelArtwork.astro';
 import '../styles/label-workspace.css';
 import { defaultLabelPreferences, stockLengths } from '../label-preferences';
 
-const { t } = getI18n(Astro.url.pathname);
+const { t, href } = getI18n(Astro.url.pathname);
 // Nominal dimensions in millimetres from Label.zip. The gallery accepts additional container profiles.
 const containers = [
   { name: 'Eppendorf', capacity: '0,5 mL', diameter: 7.8, height: 30, bodyHeight: 16.5 },
@@ -18,7 +18,7 @@ const date = 'DD-MM-YY';
 const author = 'M. Bulla';
 ---
 <div class="label-workspace stack" data-label-workspace data-label-uid={fixture.uid} data-label-date={date} data-label-author={author}>
-  <PageTitle title={t('Simulação de Etiqueta')} preview/>
+  <PageTitle title={t('Simulação de Etiqueta')} helpHref={href('/guide/label-studio')} helpLabel={t('Ajuda da Simulação de Etiqueta')}/>
   <section class="panel" aria-label={t('Tamanho da etiqueta')}>
     <div class="label-control-row panel-body">
       <fieldset class="stock-picker">
@@ -101,6 +101,16 @@ const author = 'M. Bulla';
       </article>)}
     </div>
   </section>
+
+  <section class="panel label-flat-panel" aria-labelledby="label-flat-title">
+    <div class="panel-header"><div>
+      <h2 id="label-flat-title">{t('Visão plana completa')}</h2>
+      <p class="muted small">{t('Etiqueta aberta em uma vista plana, sem curvatura ou sobreposição no tubo. O raster usa 300 dpi, a resolução da impressora NIIMBOT D11-H.')}</p>
+    </div></div>
+    <div class="panel-body">
+      <canvas class="label-flat-preview" data-flat-label-preview role="img" aria-label={t('Visão plana completa da etiqueta')}></canvas>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -139,6 +149,7 @@ const author = 'M. Bulla';
       previews[0].artwork.dataset.printArtwork = 'small';
       previews[1].artwork.dataset.printArtwork = 'large';
       const fullArtwork = workspace.querySelector<HTMLCanvasElement>('[data-print-artwork="full"]');
+      const flatPreview = workspace.querySelector<HTMLCanvasElement>('[data-flat-label-preview]');
 
 
       const render = (preview: typeof previews[number]) => {
@@ -147,6 +158,11 @@ const author = 'M. Bulla';
           fullArtwork.width = preview.artwork.width;
           fullArtwork.height = preview.artwork.height;
           drawLabelArtwork(fullArtwork, 0, content);
+          if (flatPreview) {
+            flatPreview.width = fullArtwork.width;
+            flatPreview.height = fullArtwork.height;
+            flatPreview.getContext('2d')?.drawImage(fullArtwork, 0, 0);
+          }
         }
         preview.element.style.setProperty('--stock-text-end', `${textEnd}%`);
         const outputs = {

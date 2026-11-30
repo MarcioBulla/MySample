@@ -17,9 +17,6 @@ const { t, href } = getI18n(Astro.url.pathname);
   {route === 'templates' && <Dialog id="template-editor" title={t('Configurar modelo')}>
     <div class="fields"><label>{t('Nome')}<input placeholder={t('Nome do modelo')}/></label><label>{t('Categoria')}<select>{templates.map(name => <option>{t(name)}</option>)}</select></label><label>{t('Montagem de seções')}<textarea placeholder={t('Adicione seções conforme o uso científico')} rows="3"></textarea></label><Visibility/></div><div class="dialog-footer"><Action disabled>{t('Duplicar modelo')}</Action><Action disabled primary>{t('Salvar modelo')}</Action></div>
   </Dialog>}
-  {route === 'calculations' && <Dialog id="calculation-editor" title={t('Novo cálculo')}>
-    <div class="fields"><label>{t('Nome')}<input/></label><label>{t('Modelo')}<select><option>{t('Planilha vazia')}</option><option>{t('Tabela de reagentes')}</option></select></label><label>{t('Amostra vinculada')}<select><option>{t('Nenhuma')}</option><option>{t('Sample01 (demonstração)')}</option></select></label><Visibility/></div><div class="dialog-footer"><Action disabled primary>{t('Criar cálculo')}</Action></div>
-  </Dialog>}
 
 </> : <>
   {benchRoutes.includes(route) && <div class="breadcrumbs" data-sample-context hidden><a href={href(fixture.sampleUrl)}>{fixture.name}</a><span>/</span><span>{t('Contexto da amostra de demonstração')}</span></div>}
@@ -30,7 +27,7 @@ const { t, href } = getI18n(Astro.url.pathname);
     </tbody></table></div></section>
   </>}
   {route === 'calculations' && <>
-    <PageTitle title={t('Cálculos')} description={t('Planilhas reutilizáveis e configuração de reagentes.')} preview><Action dialog="calculation-editor" icon="plus" primary>{t('Novo cálculo')}</Action></PageTitle>
+    <PageTitle title={t('Calculadora')} description={t('Planilha para cálculos ocasionais.')} helpHref={href('/guide/calculations')} helpLabel={t('Ajuda da Calculadora')}/>
     <ReagentGrid/>
   </>}
   {(route === 'labels' || route === 'print') && <LabelWorkspace/>}
