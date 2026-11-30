@@ -81,6 +81,5 @@
 .label-safety-swatch { background: #e1f2ff; border-color: #7aa9c7; }
 .label-visible-swatch { background: #fff; }
 
-[data-bluetooth-feedback]:empty { display: none; }
 
 [data-bluetooth-print][data-needs-bluetooth]:enabled { opacity: .68; }

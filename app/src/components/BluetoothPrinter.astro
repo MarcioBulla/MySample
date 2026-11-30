@@ -73,11 +73,9 @@ const copy = {
     const stockOptions = confirmation?.querySelectorAll<HTMLInputElement>('[name="print-stock-length"]');
     const printPreview = confirmation?.querySelector<HTMLImageElement>('[data-print-preview]');
     const topbarStock = document.querySelector<HTMLElement>('[data-bluetooth-stock]');
-    const feedback = document.querySelector('[data-bluetooth-feedback]');
     const announcement = document.querySelector('[data-bluetooth-announcement]');
     const copy: Record<string, string> = JSON.parse(connect.dataset.bluetoothCopy ?? '{}');
     const report = (key: string) => {
-      if (feedback) feedback.textContent = key === 'connected' || key === 'connecting' ? '' : copy[key];
       if (announcement) announcement.textContent = copy[key];
       connect.title = [connect.getAttribute('aria-label'), copy[key]].filter(Boolean).join(' · ');
     };
@@ -329,7 +327,7 @@ const copy = {
             return;
           }
           if (heartbeat.lidClosed === false || heartbeat.paperInserted === false) {
-            if (feedback) feedback.textContent = heartbeat.lidClosed === false ? copy.lidOpen : copy.noPaper;
+            report(heartbeat.lidClosed === false ? "lidOpen" : "noPaper");
             return;
           }
           const stock = selectedStock();
