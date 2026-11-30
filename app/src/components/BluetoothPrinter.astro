@@ -1,0 +1,401 @@
+---
+import Icon from './Icon.astro';
+import { getI18n } from '../i18n';
+
+const { t } = getI18n(Astro.url.pathname);
+const copy = {
+  connect: t('Conectar Bluetooth'),
+  disconnect: t('Desconectar D11-H'),
+  unavailable: t('Bluetooth indisponível neste navegador.'),
+  connectedShort: t('Conectada'),
+  disconnectedShort: t('Desconectada'),
+  present: t('Presente'),
+  absent: t('Ausente'),
+  open: t('Aberta'),
+  closed: t('Fechada'),
+  lowBattery: t('Bateria baixa'),
+  lidOpen: t('Tampa aberta'),
+  noPaper: t('Sem etiquetas'),
+  connectBeforePrint: t('Conecte a impressora por Bluetooth antes de imprimir.'),
+  connecting: t('Conectando à impressora…'),
+  connected: t('D11-H conectada.'),
+  disconnected: t('Impressora desconectada.'),
+  incompatible: t('Selecione uma NIIMBOT D11-H.'),
+  connectError: t('Não foi possível conectar à D11-H.'),
+  stockReading: t('Consultando o rolo…'),
+  catalogStock: t('Tamanho pelo catálogo RFID'),
+  stockDetected: t('Tamanho detectado no rolo'),
+  stockMismatch: t('Selecione o tamanho do rolo para imprimir.'),
+  printing: t('Imprimindo uma etiqueta…'),
+  printed: t('A D11-H confirmou a impressão.'),
+  printError: t('Não foi possível concluir a impressão.'),
+};
+---
+<div class="bluetooth-control">
+  <button type="button" class="icon-button bluetooth-trigger" popovertarget="printer-status" aria-label={t('Status da impressora')}>
+    <Icon name="printer" size={18}/><span>D11-H</span>
+    <span class="printer-connection" data-printer-connection title={copy.disconnectedShort}></span>
+    <span class="printer-battery" data-printer-battery hidden><meter min="0" max="100" low="20" optimum="100" aria-label={t('Bateria')}></meter><span></span></span>
+    <span class="bluetooth-stock small" data-bluetooth-stock hidden></span>
+    <span data-printer-alert aria-live="polite" hidden></span>
+  </button>
+  <section class="printer-popover panel-body stack" id="printer-status" popover aria-label={t('Status da impressora')}>
+    <h2>NIIMBOT D11-H</h2>
+    <dl class="printer-detail">
+      <dt>Bluetooth</dt><dd data-printer-detail="connection">{copy.disconnectedShort}</dd>
+      <dt>{t('Bateria')}</dt><dd data-printer-detail="battery">—</dd>
+      <dt>{t('Tampa')}</dt><dd data-printer-detail="lid">—</dd>
+      <dt>{t('Rolo')}</dt><dd data-printer-detail="paper">—</dd>
+      <dt>RFID</dt><dd data-printer-detail="rfid">—</dd>
+      <dt>{t('Tamanho da etiqueta')}</dt><dd data-printer-detail="size">—</dd>
+      <dt>{t('Intervalo entre etiquetas')}</dt><dd data-printer-detail="gap">—</dd>
+      <dt>{t('Resolução')}</dt><dd data-printer-detail="resolution">—</dd>
+      <dt>{t('Densidade de impressão')}</dt><dd data-printer-detail="density">—</dd>
+      <dt>{t('Desligamento automático (código)')}</dt><dd data-printer-detail="shutdown">—</dd>
+      <dt>{t('Última comunicação')}</dt><dd data-printer-detail="last">—</dd>
+    </dl>
+    <button type="button" class="button" data-bluetooth-connect data-bluetooth-copy={JSON.stringify(copy)} disabled>{copy.connect}</button>
+    <span role="status" data-bluetooth-announcement></span>
+    <details><summary>{t('Debug Bluetooth')}</summary><pre class="printer-debug" data-printer-debug></pre></details>
+  </section>
+</div>
+
+<script>
+  import { downloadTestLabelPdf } from '../label-artwork';
+  const connect = document.querySelector<HTMLButtonElement>('[data-bluetooth-connect]');
+  if (connect) {
+    const print = document.querySelector<HTMLButtonElement>('[data-bluetooth-print]');
+    const confirmation = document.querySelector<HTMLDialogElement>('[data-bluetooth-confirmation]');
+    const confirmPrint = confirmation?.querySelector<HTMLButtonElement>('[data-confirm-print]');
+    const stockStatus = confirmation?.querySelector<HTMLElement>('[data-print-stock]');
+    const densityControl = confirmation?.querySelector<HTMLElement>('[data-print-density]');
+    const densityInput = densityControl?.querySelector<HTMLInputElement>('[data-density-value]');
+    const stockOptions = confirmation?.querySelectorAll<HTMLInputElement>('[name="print-stock-length"]');
+    const printPreview = confirmation?.querySelector<HTMLImageElement>('[data-print-preview]');
+    const topbarStock = document.querySelector<HTMLElement>('[data-bluetooth-stock]');
+    const feedback = document.querySelector('[data-bluetooth-feedback]');
+    const announcement = document.querySelector('[data-bluetooth-announcement]');
+    const copy: Record<string, string> = JSON.parse(connect.dataset.bluetoothCopy ?? '{}');
+    const report = (key: string) => {
+      if (feedback) feedback.textContent = key === 'connected' ? '' : copy[key];
+      if (announcement) announcement.textContent = copy[key];
+      connect.title = [connect.getAttribute('aria-label'), copy[key]].filter(Boolean).join(' · ');
+    };
+
+    const browserPrint = document.querySelector<HTMLButtonElement>('[data-browser-print]');
+    const confirmBrowserPrint = confirmation?.querySelector<HTMLButtonElement>('[data-confirm-browser-print]');
+    const device = confirmation?.querySelector<HTMLElement>('[data-print-device]');
+    const getArtwork = () => {
+      const profile = confirmation?.querySelector<HTMLInputElement>('[name="print-profile"]:checked');
+      return document.querySelector<HTMLCanvasElement>(`canvas[data-print-artwork="${profile?.value}"]`);
+    };
+    confirmation?.querySelectorAll('[name="print-profile"]').forEach(option => {
+      option.addEventListener('change', () => {
+        const artwork = getArtwork();
+        if (artwork && printPreview) printPreview.src = artwork.toDataURL();
+      });
+    });
+    const selectedStock = () => document.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
+    stockOptions?.forEach(option => {
+      option.addEventListener('change', () => {
+        const stock = document.querySelector<HTMLInputElement>(`[name="stock-length"][value="${option.value}"]`);
+        if (!stock) return;
+        stock.checked = true;
+        stock.dispatchEvent(new Event('change', { bubbles: true }));
+        const artwork = getArtwork();
+        if (artwork && printPreview) printPreview.src = artwork.toDataURL();
+      });
+    });
+    const openConfirmation = (mode: 'browser' | 'bluetooth') => {
+      const artwork = getArtwork();
+      const stock = selectedStock();
+      if (!artwork || !stock || !confirmation || !printPreview || !device || !confirmPrint || !confirmBrowserPrint) return;
+      device.textContent = device.dataset[mode] ?? '';
+      stockOptions?.forEach(option => { option.checked = option.value === stock.value; });
+      printPreview.src = artwork.toDataURL();
+      confirmPrint.hidden = mode !== 'bluetooth';
+      confirmBrowserPrint.hidden = mode !== 'browser';
+      if (densityControl) densityControl.hidden = mode !== 'bluetooth';
+      if (stockStatus) stockStatus.hidden = mode === 'browser';
+      confirmation.showModal();
+    };
+    browserPrint?.addEventListener('click', () => openConfirmation('browser'));
+    confirmBrowserPrint?.addEventListener('click', () => {
+      const artwork = getArtwork();
+      const stock = selectedStock();
+      if (!artwork || !stock) return;
+      confirmation?.close();
+      downloadTestLabelPdf(artwork, Number(stock.value));
+    });
+
+    const bluetooth = (navigator as Navigator & { bluetooth?: { requestDevice?: unknown } }).bluetooth;
+    if (!window.isSecureContext || typeof bluetooth?.requestDevice !== 'function') {
+      report('unavailable');
+    } else {
+      void import('../label-printer').then(({ createLabelPrinter }) => {
+        const printer = createLabelPrinter();
+        let connected = false;
+        let busy = false;
+        let stockMismatch = false;
+        let manualSizeSelected = false;
+        let detectedSize: Awaited<ReturnType<typeof printer.readStockSize>>;
+        const format = new Intl.NumberFormat(document.documentElement.lang);
+        const formatSize = ({ width, length }: { width: number; length: number }) =>
+          `${format.format(width)} × ${format.format(length)} mm`;
+        let heartbeat: Parameters<Parameters<typeof printer.onHeartbeat>[0]>[0] = {};
+        let lastCommunication: Date | undefined;
+        let rollKey: string | undefined;
+        const trigger = document.querySelector<HTMLButtonElement>('.bluetooth-trigger');
+        const connection = trigger?.querySelector<HTMLElement>('[data-printer-connection]');
+        const battery = trigger?.querySelector<HTMLElement>('[data-printer-battery]');
+        const alert = trigger?.querySelector<HTMLElement>('[data-printer-alert]');
+        const debug = document.querySelector('[data-printer-debug]');
+        const rawResponses: string[] = [];
+        const setDetail = (key: string, value?: string | number) => {
+          const field = document.querySelector(`[data-printer-detail="${key}"]`);
+          if (field) field.textContent = value === undefined ? '—' : String(value);
+        };
+        const showStatus = () => {
+          const details = connected ? printer.details() : undefined;
+          const percent = heartbeat.batteryPercents ?? details?.battery;
+          const hasPercent = connected && percent !== undefined && percent >= 0 && percent <= 100;
+          if (battery) {
+            battery.hidden = !hasPercent;
+            const meter = battery.querySelector('meter');
+            const value = battery.querySelector('span');
+            if (meter && hasPercent) meter.value = percent;
+            if (value) value.textContent = hasPercent ? `${percent}%` : '';
+          }
+          const state = connected ? copy.connectedShort : copy.disconnectedShort;
+          if (connection) {
+            connection.title = `Bluetooth · ${state}`;
+            connection.toggleAttribute('data-connected', connected);
+          }
+          const warnings = connected ? [
+            hasPercent && percent <= 20 ? copy.lowBattery : '',
+            heartbeat.lidClosed === false ? copy.lidOpen : '',
+            heartbeat.paperInserted === false ? copy.noPaper : '',
+          ].filter(Boolean) : [];
+          if (alert) {
+            alert.hidden = warnings.length === 0;
+            alert.textContent = warnings.length ? '⚠' : '';
+            alert.title = warnings.join(' · ');
+            alert.setAttribute('aria-label', alert.title);
+          }
+          trigger?.setAttribute('aria-description', [`Bluetooth · ${state}`, hasPercent ? `${percent}%` : '', connected && detectedSize ? formatSize(detectedSize) : '', ...warnings].filter(Boolean).join(' · '));
+          setDetail('connection', state);
+          setDetail('battery', hasPercent ? `${percent}%` : undefined);
+          setDetail('lid', !connected || heartbeat.lidClosed === undefined ? undefined : heartbeat.lidClosed ? copy.closed : copy.open);
+          setDetail('paper', !connected || heartbeat.paperInserted === undefined ? undefined : heartbeat.paperInserted ? copy.present : copy.absent);
+          setDetail('rfid', !connected || heartbeat.paperRfidSuccess === undefined ? undefined : heartbeat.paperRfidSuccess ? copy.present : copy.absent);
+          setDetail('size', connected && detectedSize ? `${formatSize(detectedSize)}${detectedSize.source === 'rfid' ? ' · RFID' : ''}` : undefined);
+          setDetail('gap', connected && detectedSize?.gap !== undefined ? `${format.format(detectedSize.gap)} mm` : undefined);
+          setDetail('resolution', connected ? '300 dpi' : undefined);
+          setDetail('density', connected && densityInput?.value ? densityInput.value : details?.density);
+          setDetail('shutdown', details?.shutdown);
+          setDetail('last', connected ? lastCommunication?.toLocaleTimeString(document.documentElement.lang) : undefined);
+        };
+        printer.onRawResponse(data => {
+          lastCommunication = new Date();
+          if (connected) setDetail('last', lastCommunication.toLocaleTimeString(document.documentElement.lang));
+          if (!debug) return;
+          rawResponses.push(`${lastCommunication.toISOString()}  ${Array.from(data, byte => byte.toString(16).padStart(2, '0')).join(' ')}`);
+          if (rawResponses.length > 40) rawResponses.shift();
+          debug.textContent = rawResponses.join('\n');
+        });
+        const readStock = async () => {
+          const size = heartbeat.paperInserted === false ? undefined : await printer.readStockSize().catch(() => undefined);
+          if (!connected) return;
+          detectedSize = heartbeat.paperInserted === false || heartbeat.lidClosed === false ? undefined : size;
+          if (topbarStock) topbarStock.textContent = detectedSize ? formatSize(detectedSize) : '';
+          if (detectedSize?.width === 12 && selectedStock()?.value !== String(detectedSize.length)) {
+            const length = String(detectedSize.length);
+            const option = Array.from(stockOptions ?? []).find(option => option.value === length);
+            if (option) {
+              option.checked = true;
+              option.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          }
+          showStatus();
+          return detectedSize;
+        };
+        const sync = () => {
+          if (topbarStock) topbarStock.hidden = !connected || !topbarStock.textContent;
+          showStatus();
+          connect.disabled = busy;
+          connect.textContent = connected ? copy.disconnect : copy.connect;
+          connect.setAttribute('aria-label', connected ? copy.disconnect : copy.connect);
+          connect.toggleAttribute('data-connected', connected);
+          if (print) {
+            print.disabled = busy;
+            print.toggleAttribute('data-needs-bluetooth', !connected);
+            if (connected) {
+              print.removeAttribute('title');
+              print.removeAttribute('aria-description');
+            } else {
+              print.title = copy.connectBeforePrint;
+              print.setAttribute('aria-description', copy.connectBeforePrint);
+            }
+          }
+          if (confirmPrint) confirmPrint.disabled = busy || !connected || heartbeat.lidClosed === false || heartbeat.paperInserted === false || stockMismatch;
+        };
+        const compareStock = () => {
+          if (!detectedSize || !stockStatus) return;
+          stockMismatch = detectedSize.width !== 12 || detectedSize.length !== Number(selectedStock()?.value);
+          const source = detectedSize.source === 'rfid' ? copy.catalogStock : copy.stockDetected;
+          stockStatus.textContent = `${source} · ${formatSize(detectedSize)}`;
+          if (stockMismatch) stockStatus.textContent += ` · ${copy.stockMismatch}`;
+        };
+        stockOptions?.forEach(option => option.addEventListener('change', () => {
+          manualSizeSelected = true;
+          compareStock();
+          sync();
+        }));
+        densityInput?.addEventListener('input', sync);
+        printer.onHeartbeat(data => {
+          heartbeat = data;
+          sync();
+          const key = JSON.stringify([data.paperInserted, data.paperRfidSuccess, data.lidClosed]);
+          if (!connected || busy || key === rollKey) return;
+          rollKey = key;
+          if (data.lidClosed === false || data.paperInserted === false) {
+            detectedSize = undefined;
+            if (topbarStock) topbarStock.textContent = '';
+            sync();
+            return;
+          }
+          busy = true;
+          sync();
+          void readStock().finally(() => {
+            if (confirmation?.open && !confirmPrint?.hidden) {
+              stockMismatch = false;
+              if (stockStatus && !detectedSize) stockStatus.textContent = '';
+              compareStock();
+            }
+            busy = false;
+            sync();
+          });
+        });
+        printer.onDisconnect(() => {
+          connected = false;
+          heartbeat = {};
+          detectedSize = undefined;
+          rollKey = undefined;
+          lastCommunication = undefined;
+          if (topbarStock) topbarStock.textContent = '';
+          sync();
+          if (!busy) report('disconnected');
+        });
+        sync();
+
+        connect.addEventListener('click', async () => {
+          busy = true;
+          sync();
+          let status = 'disconnected';
+          try {
+            if (connected) {
+              await printer.disconnect();
+              connected = false;
+            } else {
+              report('connecting');
+              connected = await printer.connect();
+              status = connected ? 'connected' : 'incompatible';
+              if (connected) {
+                const { density, densityMin, densityMax } = printer.details();
+                if (densityInput && density !== undefined && densityMin !== undefined && densityMax !== undefined) {
+                  densityInput.min = String(densityMin);
+                  densityInput.max = String(densityMax);
+                  densityInput.value = String(density);
+                }
+                if (topbarStock) topbarStock.textContent = copy.stockReading;
+                sync();
+                await readStock();
+                if (!connected) status = 'disconnected';
+              }
+            }
+          } catch (error) {
+            status = error instanceof DOMException && error.name === 'NotFoundError' ? 'disconnected' : 'connectError';
+          } finally {
+            busy = false;
+            sync();
+            report(status);
+          }
+        });
+
+        print?.addEventListener('click', async () => {
+          if (busy) return;
+          if (!connected) {
+            connect.click();
+            return;
+          }
+          if (heartbeat.lidClosed === false || heartbeat.paperInserted === false) {
+            if (feedback) feedback.textContent = heartbeat.lidClosed === false ? copy.lidOpen : copy.noPaper;
+            return;
+          }
+          const stock = selectedStock();
+          if (!stock || !stockStatus) return;
+          busy = true;
+          stockMismatch = false;
+          detectedSize = undefined;
+          manualSizeSelected = false;
+          sync();
+          stockStatus.textContent = copy.stockReading;
+          openConfirmation('bluetooth');
+          manualSizeSelected = false;
+          try {
+            const size = await readStock();
+            detectedSize = size;
+            if (!size) {
+              stockStatus.textContent = '';
+              return;
+            }
+            compareStock();
+          } finally {
+            busy = false;
+            sync();
+          }
+        });
+
+        confirmPrint?.addEventListener('click', async () => {
+          const artwork = getArtwork();
+          if (!artwork || !connected || busy || heartbeat.lidClosed === false || heartbeat.paperInserted === false || stockMismatch) return;
+          const stock = selectedStock();
+          if (!densityInput?.reportValidity()) return;
+          if (!detectedSize && manualSizeSelected && stock) printer.rememberStock(Number(stock.value));
+          const density = densityInput.valueAsNumber;
+          confirmation?.close();
+          busy = true;
+          sync();
+          report('printing');
+          try {
+            await printer.print(artwork, density);
+            report('printed');
+          } catch {
+            report('printError');
+          } finally {
+            busy = false;
+            sync();
+          }
+        });
+      }).catch(() => report('unavailable'));
+    }
+  }
+</script>
+
+<style>
+  .bluetooth-control { flex: none; }
+  .bluetooth-trigger { display: inline-flex; gap: .3rem; width: auto; font-size: .73rem; }
+  .printer-connection { width: .42rem; height: .42rem; border-radius: 50%; background: var(--muted); }
+  .printer-connection[data-connected] { background: var(--accent); }
+  .printer-battery:not([hidden]) { display: inline-flex; align-items: center; gap: .15rem; }
+  .printer-battery meter { width: 1.25rem; }
+  .printer-popover:not(:popover-open) { display: none; }
+  .printer-popover { position: fixed; inset: var(--top) 1rem auto auto; margin: 0; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100dvh - var(--top) - 1rem); overflow: auto; border: 1px solid var(--line); border-radius: .8rem; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
+  .printer-detail { display: grid; grid-template-columns: 1fr auto; gap: .35rem .75rem; }
+  .printer-detail dd { margin: 0; text-align: right; }
+  .printer-debug { max-height: 10rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 625px) {
+    .bluetooth-trigger > span:not(.printer-connection):not([data-printer-alert]) { display: none; }
+    .bluetooth-trigger { min-width: 2rem; padding-inline: .25rem; }
+  }
+</style>

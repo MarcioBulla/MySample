@@ -27,7 +27,7 @@
   background: var(--subtle);
   border-radius: .45rem;
 }
-.label-tube-preview { display: block; width: 100%; height: clamp(14rem, 24vw, 18rem); object-fit: contain; }
+.label-tube-preview { display: block; width: 100%; height: calc(clamp(14rem, 24vw, 18rem) * 355 / 455); object-fit: contain; }
 .label-rotation { gap: .3rem; flex: 1 1 12rem; max-width: 24rem; }
 .label-rotation span { display: flex; justify-content: space-between; gap: .5rem; }
 .label-rotation input { min-height: 1.75rem; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
@@ -80,3 +80,7 @@
 .label-overlap-legend .label-overlap-zone { border-color: #a76624; }
 .label-safety-swatch { background: #e1f2ff; border-color: #7aa9c7; }
 .label-visible-swatch { background: #fff; }
+
+[data-bluetooth-feedback]:empty { display: none; }
+
+[data-bluetooth-print][data-needs-bluetooth]:enabled { opacity: .68; }

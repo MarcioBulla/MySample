@@ -1,5 +1,6 @@
 ---
 import Icon from '../components/Icon.astro';
+import BluetoothPrinter from '../components/BluetoothPrinter.astro';
 import WorkspaceDialogs from '../components/WorkspaceDialogs.astro';
 import { sections } from '../routes';
 import { getI18n } from '../i18n';
@@ -56,6 +57,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
             <button class="button top-action" type="button" data-dialog="new-group" aria-label={t('Novo grupo')} title={t('Novo grupo')}><Icon name="folder-plus" size={18}/><span>{t('Novo grupo')}</span></button>
             <button class="button top-action primary" type="button" data-dialog="new-sample" aria-label={t('Nova amostra')} title={t('Nova amostra')}><Icon name="plus" size={18}/><span>{t('Nova amostra')}</span></button>
           </div>
+          <BluetoothPrinter/>
         </> : <>
           <a class="brand public-brand" href={href(publicView ? '/catalog' : '/')}><img class="brand-mark" src="/mysample-mark.svg" width="40" height="40" alt=""/><strong>MySample</strong></a>
           <nav class="public-nav" aria-label={t('Navegação externa')}><a href={href(publicView ? '/login' : '/catalog')}>{publicView ? t('Entrar') : t('Catálogo público')}</a><a href={href('/')}>{t('Área de trabalho')}</a></nav>

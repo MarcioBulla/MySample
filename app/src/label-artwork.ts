@@ -59,37 +59,51 @@ export function drawLabelArtwork(canvas: HTMLCanvasElement, blankDots: number, c
 
   return (rightX - padding / 2) / width * 100;
 }
-
-export function printLabelArtwork(canvas: HTMLCanvasElement, length: number) {
-  document.querySelector('[data-label-print-frame]')?.remove();
-  const frame = document.createElement('iframe');
-  frame.dataset.labelPrintFrame = '';
-  frame.title = 'Label';
-  frame.setAttribute('aria-hidden', 'true');
-  Object.assign(frame.style, { position: 'fixed', left: '-10000px', width: '1px', height: '1px', border: '0' });
-  document.body.append(frame);
-
-  const printWindow = frame.contentWindow;
-  const printDocument = frame.contentDocument;
-  if (!printWindow || !printDocument) {
-    frame.remove();
-    return;
-  }
-
-  const style = printDocument.createElement('style');
-  style.textContent = `@page { size: ${length}mm 12mm; margin: 0; }
-    html, body { margin: 0; padding: 0; }
-    img { display: block; width: ${length}mm; height: 12mm; image-rendering: pixelated; }`;
-  printDocument.head.append(style);
-
-  const image = printDocument.createElement('img');
-  image.alt = '';
-  image.addEventListener('load', () => {
-    printWindow.addEventListener('afterprint', () => frame.remove(), { once: true });
-    printWindow.focus();
-    printWindow.print();
-  }, { once: true });
-  image.addEventListener('error', () => frame.remove(), { once: true });
-  image.src = canvas.toDataURL('image/png');
-  printDocument.body.append(image);
+export function downloadTestLabelPdf(canvas: HTMLCanvasElement, length: number) {
+  const { width, height } = canvas;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const shades = Array.from({ length: 256 }, (_, value) => value.toString(16).padStart(2, '0'));
+  const image = Array.from({ length: width * height }, (_, index) => shades[pixels[index * 4]]).join('') + '>';
+  const pageWidth = (length * 72 / 25.4).toFixed(4);
+  const pageHeight = (12 * 72 / 25.4).toFixed(4);
+  const contents = `q ${pageWidth} 0 0 ${pageHeight} 0 0 cm /Label Do Q
+`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Label 5 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Length ${contents.length} >>
+stream
+${contents}endstream`,
+    `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${image.length} >>
+stream
+${image}
+endstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((object, index) => {
+    const offset = pdf.length;
+    pdf += `${index + 1} 0 obj
+${object}
+endobj
+`;
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += `xref
+0 6
+0000000000 65535 f \n${offsets.map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+${xref}
+%%EOF
+`;
+  const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'mysample-test-label.pdf';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -32,9 +32,46 @@ const author = 'M. Bulla';
         <span>{t('Rotação')} <output data-master-angle>0°</output></span>
         <input type="range" min="0" max="360" step="5" value="0" data-master-rotation/>
       </label>
-      <button class="button" type="button" data-label-print>{t('Imprimir test')}</button>
+      <button class="button" type="button" data-browser-print>{t('Baixar PDF')}</button>
+      <button class="button" type="button" data-bluetooth-print data-needs-bluetooth title={t('Conecte a impressora por Bluetooth antes de imprimir.')} disabled>{t('Imprimir')}</button>
     </div>
+    <p class="panel-body muted small" data-bluetooth-feedback></p>
   </section>
+
+  <dialog aria-labelledby="label-print-title" data-bluetooth-confirmation>
+    <form method="dialog" class="panel-body stack">
+      <h2 id="label-print-title">{t('Confirmar impressão')}</h2>
+      <dl class="label-measurements">
+        <div><dt>{t('Impressora')}</dt><dd data-print-device data-browser="PDF" data-bluetooth="NIIMBOT D11-H · 300 dpi"></dd></div>
+        <div><dt>{t('Cópias')}</dt><dd>1</dd></div>
+      </dl>
+      <fieldset class="stock-picker">
+        <legend>{t('Tamanho da etiqueta')}</legend>
+        <div class="stock-options">
+          {stockLengths.map(length => <label><input type="radio" name="print-stock-length" value={length}/><span>12 × {length} mm</span></label>)}
+        </div>
+      </fieldset>
+      <p class="muted small" data-print-stock role="status" hidden></p>
+      <fieldset class="stock-picker">
+        <legend>{t('Formato de impressão')}</legend>
+        <div class="stock-options">
+          <label><input type="radio" name="print-profile" value="small" checked/><span>{t('0,5 mL')}</span></label>
+          <label><input type="radio" name="print-profile" value="large"/><span>{t('1,5 mL')} / {t('2,0 mL')}</span></label>
+          <label><input type="radio" name="print-profile" value="full"/><span>{t('Etiqueta inteira')}</span></label>
+        </div>
+      </fieldset>
+      <div data-print-density hidden>
+        <label>{t('Densidade de impressão')} <input type="number" step="1" required data-density-value/></label>
+      </div>
+      <canvas data-print-artwork="full" hidden></canvas>
+      <img data-print-preview alt={t('Prévia para impressão')} style="max-width: 100%; height: auto; justify-self: start"/>
+      <div class="dialog-footer">
+        <button class="button" value="cancel" formnovalidate autofocus>{t('Cancelar')}</button>
+        <button class="button primary" type="button" data-confirm-browser-print hidden>{t('Baixar PDF')}</button>
+        <button class="button primary" type="button" data-confirm-print>{t('Imprimir')}</button>
+      </div>
+    </form>
+  </dialog>
 
   <section id="simulations" class="stack" aria-labelledby="label-simulation-title">
     <div>
@@ -52,7 +89,7 @@ const author = 'M. Bulla';
         <div class="label-simulations">
           <div class="label-surface">
             <LabelArtwork lines={lines} uid={fixture.uid} date={date} author={author}/>
-            <canvas class="label-tube-preview" width="300" height="455" aria-hidden="true"></canvas>
+            <canvas class="label-tube-preview" width="300" height="355" aria-hidden="true"></canvas>
             <div class="label-turn-controls">
               <button class="button" type="button" data-rotate>{t('Girar 90°')}</button>
               <output class="small muted" data-angle aria-live="polite">0°</output>
@@ -71,8 +108,7 @@ const author = 'M. Bulla';
 <script>
   import { drawTubePreview } from '../label-preview';
   import type { TubeProfile } from '../label-preview';
-  import { printLabelArtwork } from '../label-artwork';
-  import type { LabelLines } from '../label-artwork';
+  import { drawLabelArtwork, type LabelLines } from '../label-artwork';
   import { encodeLabelUid } from '../label-data-matrix';
 
   const workspace = document.querySelector<HTMLElement>('[data-label-workspace]');
@@ -95,14 +131,18 @@ const author = 'M. Bulla';
     };
     const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
     let length = Number(stock?.value);
-    const printPreview = previews.reduce((smallest, preview) =>
-      preview.profile.diameter < smallest.profile.diameter ? preview : smallest);
-    workspace.querySelector('[data-label-print]')?.addEventListener('click', () => {
-      printLabelArtwork(printPreview.artwork, length);
-    });
+    previews[0].artwork.dataset.printArtwork = 'small';
+    previews[1].artwork.dataset.printArtwork = 'large';
+    const fullArtwork = workspace.querySelector<HTMLCanvasElement>('[data-print-artwork="full"]');
+
 
     const render = (preview: typeof previews[number]) => {
       const { overlap, whiteBand, textEnd } = drawTubePreview(preview.canvas, preview.profile, length, preview.angle, preview.artwork, content);
+      if (fullArtwork && preview === previews[0]) {
+        fullArtwork.width = preview.artwork.width;
+        fullArtwork.height = preview.artwork.height;
+        drawLabelArtwork(fullArtwork, 0, content);
+      }
       preview.element.style.setProperty('--stock-text-end', `${textEnd}%`);
       const outputs = {
         '[data-overlap]': format.format(overlap),

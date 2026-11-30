@@ -217,6 +217,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .mobile-toggle, .mobile-brand { display: inline-flex; align-items: center; }
   .global-search { flex: 1; width: auto; justify-content: flex-start; padding: 0 .5rem; max-width: 14rem; }
   .global-search span { display: inline; }
+  .top-action { min-width: 2.35rem; padding-inline: .35rem; }
+  .top-action span { display: none; }
 }
 @media (max-width: 625px) {
   .overview-grid, .split, .guide-layout { grid-template-columns: 1fr; }
@@ -232,8 +234,14 @@ body:has(dialog[open]) { overflow: hidden; }
   .public-brand .brand-mark { width: 1.9rem; height: 1.9rem; }
   .public-brand { gap: .25rem; font-size: .94rem; }
 }
+@media (max-width: 425px) {
+  body:not(.public-view):not(.standalone) .topbar { gap: .1rem; padding-inline: .25rem; }
+  .top-actions { gap: .08rem; }
+  .language-trigger { padding-inline: .25rem; }
+  .user-trigger { padding-inline: .15rem; }
+  .topbar :is(.button,.icon-button,.user-trigger,.global-search) { min-width: 2.05rem; }
+}
 @media (max-width: 350px) {
   .mobile-brand { display: none; }
   .fields.two { grid-template-columns: 1fr; }
-  .topbar :is(.button,.icon-button,.user-trigger,.global-search) { min-width: 2.05rem; }
 }

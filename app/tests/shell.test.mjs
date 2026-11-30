@@ -186,7 +186,13 @@ test('mobile and tablet layouts keep actions available without horizontal overfl
 }));
 
 test('Label gallery shows all tube sizes and rotates each preview independently', () => usePage(async page => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', { value: undefined }));
   await visit(page, '/labels?sample=sample01');
+  const topbar = page.getByRole('banner');
+  await topbar.getByRole('button', { name: 'Status da impressora' }).click();
+  assert.ok(await topbar.getByRole('button', { name: 'Conectar Bluetooth' }).isDisabled());
+  await page.keyboard.press('Escape');
+  assert.ok(await page.getByRole('button', { name: 'Imprimir' }).isDisabled());
   assert.ok(await page.getByText('Contexto da amostra de demonstração').isVisible());
   const gallery = page.locator('#simulations');
   const previews = gallery.locator('[data-label-simulation]');
@@ -198,7 +204,7 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   ]);
   assert.deepEqual(await previews.getByRole('heading').allTextContents(), ['Eppendorf · 0,5 mL', 'Eppendorf · 1,5 mL', 'Eppendorf · 2,0 mL']);
   for (const length of [22, 30, 40]) {
-    await page.locator('.stock-options').getByText(`12 × ${length} mm`, { exact: true }).click();
+    await page.locator('.label-control-row .stock-options').getByText(`12 × ${length} mm`, { exact: true }).click();
     assert.ok(await page.locator(`[name="stock-length"][value="${length}"]`).isChecked());
     const ratios = await previews.locator('.label-artwork').evaluateAll(labels => labels.map(label => {
       const { width, height } = label.getBoundingClientRect();
@@ -225,30 +231,28 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
     const pixels = canvas.getContext('2d').getImageData(0, 0, width, canvas.height).data;
     return pixels.every(value => value === 255);
   }));
-  await page.evaluate(() => {
-    const append = document.body.append.bind(document.body);
-    document.body.append = (...nodes) => {
-      append(...nodes);
-      const frame = nodes.find(node => node instanceof HTMLIFrameElement && node.hasAttribute('data-label-print-frame'));
-      if (frame?.contentWindow) frame.contentWindow.print = () => { frame.dataset.testPrinted = 'true'; };
-    };
-  });
-  await page.getByRole('button', { name: 'Imprimir test' }).click();
-  const printFrame = page.locator('iframe[data-test-printed="true"]');
-  await printFrame.waitFor({ state: 'attached' });
-  const printed = await printFrame.evaluate(frame => ({
-    style: frame.contentDocument.querySelector('style').textContent,
-    src: frame.contentDocument.querySelector('img').src,
-  }));
-  assert.match(printed.style, /size: 40mm 12mm/);
-  assert.equal(printed.src, initialArtwork);
-  await printFrame.evaluate(frame => frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('afterprint')));
-  assert.equal(await page.locator('[data-label-print-frame]').count(), 0);
+  await page.getByRole('button', { name: 'Baixar PDF' }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Confirmar impressão' });
+  assert.ok(await confirmation.getByRole('radio', { name: '12 × 40 mm' }).isChecked());
+  assert.equal(await confirmation.locator('[data-print-preview]').getAttribute('src'), initialArtwork);
+  await confirmation.getByRole('button', { name: 'Cancelar' }).click();
+  assert.equal(await confirmation.isVisible(), false);
+  await page.getByRole('button', { name: 'Baixar PDF' }).click();
+  await confirmation.getByText('12 × 30 mm', { exact: true }).click();
+  assert.ok(await confirmation.getByRole('radio', { name: '12 × 30 mm' }).isChecked());
+  assert.notEqual(await confirmation.locator('[data-print-preview]').getAttribute('src'), initialArtwork);
+  const downloadEvent = page.waitForEvent('download');
+  await confirmation.getByRole('button', { name: 'Baixar PDF' }).click();
+  assert.equal((await downloadEvent).suggestedFilename(), 'mysample-test-label.pdf');
   const firstTube = previews.first().locator('.label-tube-preview');
-  const initial = await firstTube.evaluate(canvas => canvas.toDataURL());
+  const initial = await firstTube.evaluate(canvas => {
+    const bottom = canvas.getContext('2d').getImageData(0, 340, canvas.width, canvas.height - 340).data;
+    return { artwork: canvas.toDataURL(), blankBottom: bottom.every(value => value === 0) };
+  });
+  assert.ok(initial.blankBottom);
   await previews.first().getByRole('button', { name: 'Girar 90°' }).click();
   assert.deepEqual(await previews.locator('[data-angle]').allTextContents(), ['90°', '0°', '0°']);
-  assert.ok(await firstTube.evaluate((canvas, original) => canvas.toDataURL() !== original, initial));
+  assert.ok(await firstTube.evaluate((canvas, original) => canvas.toDataURL() !== original, initial.artwork));
   await page.locator('.label-control-row').getByRole('slider').fill('180');
   assert.equal(await page.locator('[data-master-angle]').textContent(), '180°');
   assert.deepEqual(await previews.locator('[data-angle]').allTextContents(), ['180°', '180°', '180°']);

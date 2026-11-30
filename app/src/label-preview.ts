@@ -10,7 +10,6 @@ export interface TubeProfile {
 const pixelsPerMillimetre = 300 / 25.4;
 const labelHeight = 12;
 const safetyMargin = 1;
-const fullTurn = 2 * Math.PI;
 
 // Geometry and cylinder projection adapted from the standalone Label.zip preview.
 export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent) {
@@ -81,33 +80,6 @@ export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, le
     context.fillStyle = `rgba(0,0,0,${.2 * Math.abs(position) ** 3})`;
     context.fillRect(left + column, labelTop, 1.1, labelPixels);
   }
-
-  const ringRadius = Math.min(43, diameter * 3.6);
-  const ringY = 392;
-  const start = -Math.PI / 2 - midpoint / (diameter / 2) + rotation;
-  const drawArc = (radius: number, fraction: number, color: string, width: number) => {
-    if (!fraction) return;
-    context.beginPath();
-    context.arc(center, ringY, radius, start, start + fullTurn * Math.min(1, fraction));
-    context.strokeStyle = color;
-    context.lineWidth = width;
-    context.stroke();
-  };
-  context.beginPath();
-  context.arc(center, ringY, ringRadius, 0, fullTurn);
-  context.fillStyle = '#dbe7ed';
-  context.fill();
-  context.strokeStyle = '#91a7b4';
-  context.lineWidth = 1;
-  context.stroke();
-  drawArc(ringRadius + 5, length / circumference, '#16808a', 8);
-  drawArc(ringRadius + 5, whiteBand / circumference, '#80b9f1', 8);
-  drawArc(ringRadius + 15, overlap / circumference, '#d68b32', 6);
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.font = '700 18px system-ui';
-  context.fillStyle = '#263c49';
-  context.fillText(`${Math.round(length / circumference * 100)}%`, center, ringY);
 
   return { overlap, whiteBand, textEnd };
 }
