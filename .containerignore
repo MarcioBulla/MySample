@@ -1,0 +1,12 @@
+**
+!Containerfile
+!site.config.json
+!app/
+!app/**
+app/node_modules
+app/.astro
+app/dist
+app/test-results
+app/.env*
+!quadlet/
+!quadlet/nginx.conf

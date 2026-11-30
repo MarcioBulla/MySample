@@ -8,7 +8,7 @@ MySample reúne documentação científica e fichas de amostras em uma interface
 
 No ambiente local, o português usa `/`, o inglês usa `/en/` e o espanhol da Argentina usa `/es/`. O seletor no cabeçalho mantém a página atual ao trocar de idioma.
 
-[Arquitetura](docs/pt-BR/ARCHITECTURE.md) · [Validação e capturas](docs/pt-BR/TESTING.md)
+[Arquitetura](docs/pt-BR/ARCHITECTURE.md) · [Validação e capturas](docs/pt-BR/TESTING.md) · [Quadlet](docs/pt-BR/QUADLET.md)
 
 ## English
 
@@ -16,7 +16,7 @@ MySample brings scientific documentation and sample records together in an Astro
 
 Locally, Brazilian Portuguese uses `/`, English uses `/en/` and Argentine Spanish uses `/es/`. The header language selector keeps you on the current page.
 
-[Architecture](docs/ARCHITECTURE.md) · [Validation and screenshots](docs/TESTING.md)
+[Architecture](docs/ARCHITECTURE.md) · [Validation and screenshots](docs/TESTING.md) · [Quadlet](docs/QUADLET.md)
 
 ## Español (Argentina)
 
@@ -24,7 +24,7 @@ MySample reúne documentación científica y fichas de muestras en una interfaz 
 
 En el entorno local, el portugués de Brasil usa `/`, el inglés usa `/en/` y el español de Argentina usa `/es/`. El selector del encabezado conserva la página actual al cambiar de idioma.
 
-[Arquitectura](docs/es/ARCHITECTURE.md) · [Validación y capturas](docs/es/TESTING.md)
+[Arquitectura](docs/es/ARCHITECTURE.md) · [Validación y capturas](docs/es/TESTING.md) · [Quadlet](docs/es/QUADLET.md)
 
 [Protótipo publicado · Hosted prototype · Prototipo publicado](https://mysample.marciobulla.com/)
 

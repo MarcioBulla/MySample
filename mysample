@@ -1,0 +1,67 @@
+#!/bin/sh
+set -eu
+
+project_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+quadlet_dir="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"
+image=localhost/mysample-web:current
+previous=localhost/mysample-web:previous
+
+case "${1:-}" in
+  install)
+    if [ "$(id -u)" -eq 0 ]; then
+      printf '%s\n' 'Run the installer as the rootless service account.' >&2
+      exit 1
+    fi
+    command -v curl >/dev/null
+    command -v ss >/dev/null
+    systemctl --user show-environment >/dev/null
+    if [ -n "$(git -C "$project_dir" status --porcelain --untracked-files=no)" ]; then
+      printf '%s\n' 'Commit tracked changes before installing a release.' >&2
+      exit 1
+    fi
+    if ! systemctl --user is-active --quiet mysample-pod.service &&
+      [ -n "$(ss -H -ltn 'sport = :18084')" ]; then
+      printf '%s\n' 'Port 18084 is already in use.' >&2
+      exit 1
+    fi
+    revision=$(git -C "$project_dir" rev-parse HEAD)
+    candidate="localhost/mysample-web:$revision"
+    git -C "$project_dir" archive "$revision" -- .containerignore Containerfile site.config.json quadlet/nginx.conf app |
+      podman build --build-arg "REVISION=$revision" --tag "$candidate" -
+    if podman image exists "$image"; then
+      podman tag "$image" "$previous"
+    fi
+    podman tag "$candidate" "$image"
+    install -d "$quadlet_dir"
+    install -m 0644 "$project_dir/quadlet/mysample.pod" "$project_dir/quadlet/mysample-web.container" "$quadlet_dir/"
+    systemctl --user daemon-reload
+    systemctl --user restart mysample-web.service
+    attempts=0
+    until curl -fsS --max-time 2 http://127.0.0.1:18084/release.json 2>/dev/null |
+      grep -Fq "\"commit\":\"$revision\""; do
+      attempts=$((attempts + 1))
+      if [ "$attempts" -ge 15 ]; then
+        printf '%s\n' 'The installed revision did not answer on port 18084. Check ./mysample logs; use ./mysample rollback if a previous image exists.' >&2
+        exit 1
+      fi
+      sleep 1
+    done
+    ;;
+  rollback)
+    podman tag "$previous" "$image"
+    systemctl --user restart mysample-web.service
+    ;;
+  status)
+    systemctl --user status mysample-pod.service mysample-web.service
+    ;;
+  logs)
+    journalctl --user -u mysample-web.service -n 100 --no-pager
+    ;;
+  stop)
+    systemctl --user stop mysample-web.service mysample-pod.service
+    ;;
+  *)
+    printf '%s\n' 'Usage: ./mysample {install|rollback|status|logs|stop}' >&2
+    exit 2
+    ;;
+esac

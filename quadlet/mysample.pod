@@ -1,0 +1,6 @@
+[Unit]
+Description=MySample application pod
+
+[Pod]
+PodName=mysample
+PublishPort=127.0.0.1:18084:8080
