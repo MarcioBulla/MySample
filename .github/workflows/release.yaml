@@ -48,6 +48,7 @@ jobs:
           if [ "$PUBLISH" = true ]; then
             test "$GITHUB_REF" = refs/heads/main
             test "$GITHUB_REPOSITORY" = MarcioBulla/MySample
+            test -f "docs/releases/$VERSION.md"
             if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
               echo "Release tag already exists: v$VERSION" >&2
               exit 1
@@ -126,8 +127,18 @@ jobs:
           podman push --digestfile "$RUNNER_TEMP/mysample.digest" localhost/mysample-web:release "$image:$VERSION"
           reference="$image@$(cat "$RUNNER_TEMP/mysample.digest")"
           printf '{"auths":{}}\n' > "$RUNNER_TEMP/mysample-anonymous.json"
-          podman pull --authfile "$RUNNER_TEMP/mysample-anonymous.json" --policy=always "$reference"
+          for attempt in $(seq 1 36); do
+            if podman pull --authfile "$RUNNER_TEMP/mysample-anonymous.json" --policy=always "$reference"; then
+              break
+            fi
+            if [ "$attempt" -eq 36 ]; then
+              echo 'Make the GHCR package public before publishing the signed release.' >&2
+              exit 1
+            fi
+            sleep 10
+          done
           test "$(podman image inspect "$reference" --format '{{.Id}}')" = "$(podman image inspect localhost/mysample-web:release --format '{{.Id}}')"
           python3 scripts/release_update.py sign --version "$VERSION" --commit "$GITHUB_SHA" --image "$reference" --key "$private_key" --output release-artifacts
           openssl pkeyutl -verify -rawin -pubin -inkey "$public_key" -in release-artifacts/update-manifest.json -sigfile release-artifacts/update-manifest.sig
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "MySample $VERSION" --generate-notes release-artifacts/update-manifest.json release-artifacts/update-manifest.sig
+          cmp "$public_key" docs/release-signing-public-key.pem
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "MySample $VERSION" --notes-file "docs/releases/$VERSION.md"             release-artifacts/update-manifest.json release-artifacts/update-manifest.sig docs/release-signing-public-key.pem

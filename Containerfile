@@ -10,6 +10,7 @@ ARG REVISION=local
 RUN bun run build && node -e 'process.stdout.write(JSON.stringify({commit: process.argv[1]}) + "\n")' "$REVISION" > dist/release.json
 
 FROM docker.io/library/node:24-bookworm-slim
+LABEL org.opencontainers.image.source="https://github.com/MarcioBulla/MySample"
 WORKDIR /app
 COPY app/server ./server
 COPY --from=build /src/app/dist/ ./dist/
