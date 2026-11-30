@@ -28,44 +28,46 @@ const { t, href } = getI18n(Astro.url.pathname);
   </div>
 </section>
 <script>
-  const revision = document.querySelector('[data-installed-revision]');
-  const published = document.querySelector('[data-published-version]');
-  const check = document.querySelector<HTMLButtonElement>('[data-check-release]');
-  const status = document.querySelector<HTMLElement>('[data-update-status]');
-  if (revision) {
-    void fetch('/release.json', { cache: 'no-store' }).then(async response => {
-      if (!response.ok) return;
-      const release = await response.json();
-      if (typeof release.commit === 'string' && /^[a-f0-9]{40}$/.test(release.commit)) {
-        revision.textContent = release.commit.slice(0, 12);
-        revision.setAttribute('title', release.commit);
-      }
-    }).catch(() => {});
-  }
-  check?.addEventListener('click', async () => {
-    if (!status || !published) return;
-    check.disabled = true;
-    status.hidden = true;
-    published.textContent = '—';
-    try {
-      const response = await fetch('https://api.github.com/repos/MarcioBulla/MySample/releases/latest', {
-        signal: AbortSignal.timeout(8000),
-      });
-      if (response.status === 404) {
-        status.textContent = status.dataset.empty ?? '';
-        status.hidden = false;
-        return;
-      }
-      if (!response.ok) throw new Error('Release lookup failed');
-      const release = await response.json();
-      if (typeof release.tag_name !== 'string') throw new Error('Invalid release response');
-      published.textContent = release.tag_name;
-    } catch {
-      status.textContent = status.dataset.error ?? '';
-      status.hidden = false;
-    } finally {
-      check.disabled = false;
+  document.addEventListener('astro:page-load', () => {
+    const revision = document.querySelector('[data-installed-revision]');
+    const published = document.querySelector('[data-published-version]');
+    const check = document.querySelector<HTMLButtonElement>('[data-check-release]');
+    const status = document.querySelector<HTMLElement>('[data-update-status]');
+    if (revision) {
+      void fetch('/release.json', { cache: 'no-store' }).then(async response => {
+        if (!response.ok) return;
+        const release = await response.json();
+        if (typeof release.commit === 'string' && /^[a-f0-9]{40}$/.test(release.commit)) {
+          revision.textContent = release.commit.slice(0, 12);
+          revision.setAttribute('title', release.commit);
+        }
+      }).catch(() => {});
     }
+    check?.addEventListener('click', async () => {
+      if (!status || !published) return;
+      check.disabled = true;
+      status.hidden = true;
+      published.textContent = '—';
+      try {
+        const response = await fetch('https://api.github.com/repos/MarcioBulla/MySample/releases/latest', {
+          signal: AbortSignal.timeout(8000),
+        });
+        if (response.status === 404) {
+          status.textContent = status.dataset.empty ?? '';
+          status.hidden = false;
+          return;
+        }
+        if (!response.ok) throw new Error('Release lookup failed');
+        const release = await response.json();
+        if (typeof release.tag_name !== 'string') throw new Error('Invalid release response');
+        published.textContent = release.tag_name;
+      } catch {
+        status.textContent = status.dataset.error ?? '';
+        status.hidden = false;
+      } finally {
+        check.disabled = false;
+      }
+    });
   });
 </script>
 <style>

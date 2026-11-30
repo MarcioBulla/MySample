@@ -95,8 +95,10 @@ const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
   </Fragment>
 </Shell>
 <script>
-  const contextual = new URLSearchParams(location.search).get('sample') === 'sample01';
-  if (contextual) {
-    document.querySelector('[data-sample-context]')?.removeAttribute('hidden');
-  }
+  document.addEventListener('astro:page-load', () => {
+    const contextual = new URLSearchParams(location.search).get('sample') === 'sample01';
+    if (contextual) {
+      document.querySelector('[data-sample-context]')?.removeAttribute('hidden');
+    }
+  });
 </script>

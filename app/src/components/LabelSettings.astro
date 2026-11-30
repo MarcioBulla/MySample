@@ -39,47 +39,54 @@ const { t } = getI18n(Astro.url.pathname);
     <p role="status" data-label-settings-status data-saved={t('Preferências salvas.')} data-error={t('Não foi possível salvar as preferências neste navegador.')} hidden></p>
   </form>
 </section>
+<section class="panel" aria-labelledby="bluetooth-debug-title">
+  <header class="panel-header"><h2 id="bluetooth-debug-title">{t('Debug Bluetooth')}</h2></header>
+  <div class="panel-body"><pre class="printer-debug" data-printer-debug tabindex="0"></pre></div>
+</section>
 <script>
   import { readLabelPreferences, saveLabelPreferences, printProfiles } from '../label-preferences';
 
-  const form = document.querySelector<HTMLFormElement>('[data-label-settings]');
-  if (form) {
-    const length = form.elements.namedItem('length') as RadioNodeList;
-    const safetyMargin = form.elements.namedItem('safetyMargin') as HTMLInputElement;
-    const density = form.elements.namedItem('density') as HTMLInputElement;
-    const profile = form.elements.namedItem('profile') as RadioNodeList;
-    const applyDetectedSize = form.elements.namedItem('applyDetectedSize') as HTMLInputElement;
-    const densityOutput = form.querySelector<HTMLOutputElement>('[data-density-output]');
-    const status = form.querySelector<HTMLElement>('[data-label-settings-status]');
-    const current = readLabelPreferences();
-    length.value = String(current.length);
-    safetyMargin.value = String(current.safetyMargin);
-    density.value = String(current.density);
-    if (densityOutput) densityOutput.value = density.value;
-    density.addEventListener('input', () => { if (densityOutput) densityOutput.value = density.value; });
-    profile.value = current.profile;
-    applyDetectedSize.checked = current.applyDetectedSize;
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      if (!status) return;
-      try {
-        saveLabelPreferences({
-          length: Number(length.value),
-          safetyMargin: safetyMargin.valueAsNumber,
-          density: density.valueAsNumber,
-          profile: profile.value as typeof printProfiles[number],
-          applyDetectedSize: applyDetectedSize.checked,
-        });
-        status.textContent = status.dataset.saved ?? '';
-      } catch {
-        status.textContent = status.dataset.error ?? '';
-      }
-      status.hidden = false;
-    });
-  }
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-label-settings]');
+    if (form) {
+      const length = form.elements.namedItem('length') as RadioNodeList;
+      const safetyMargin = form.elements.namedItem('safetyMargin') as HTMLInputElement;
+      const density = form.elements.namedItem('density') as HTMLInputElement;
+      const profile = form.elements.namedItem('profile') as RadioNodeList;
+      const applyDetectedSize = form.elements.namedItem('applyDetectedSize') as HTMLInputElement;
+      const densityOutput = form.querySelector<HTMLOutputElement>('[data-density-output]');
+      const status = form.querySelector<HTMLElement>('[data-label-settings-status]');
+      const current = readLabelPreferences();
+      length.value = String(current.length);
+      safetyMargin.value = String(current.safetyMargin);
+      density.value = String(current.density);
+      if (densityOutput) densityOutput.value = density.value;
+      density.addEventListener('input', () => { if (densityOutput) densityOutput.value = density.value; });
+      profile.value = current.profile;
+      applyDetectedSize.checked = current.applyDetectedSize;
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!status) return;
+        try {
+          saveLabelPreferences({
+            length: Number(length.value),
+            safetyMargin: safetyMargin.valueAsNumber,
+            density: density.valueAsNumber,
+            profile: profile.value as typeof printProfiles[number],
+            applyDetectedSize: applyDetectedSize.checked,
+          });
+          status.textContent = status.dataset.saved ?? '';
+        } catch {
+          status.textContent = status.dataset.error ?? '';
+        }
+        status.hidden = false;
+      });
+    }
+  });
 </script>
 
 <style>
+  .printer-debug { max-height: 12rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   .label-settings-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

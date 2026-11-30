@@ -82,7 +82,7 @@ test('workspace navigation and demonstration group filters', () => usePage(async
   await screenshot(page, 'overview-desktop');
   const sidebar = page.getByRole('navigation', { name: 'Navegação principal' });
   await sidebar.getByRole('link', { name: 'Grupos', exact: true }).click();
-  assert.equal(await sidebar.getByRole('link', { name: 'Grupos', exact: true }).getAttribute('aria-current'), 'page');
+  await sidebar.locator('a[href="/groups"][aria-current="page"]').waitFor();
   await page.getByRole('main').getByLabel('Visibilidade').selectOption('public');
   assert.ok(await page.getByText('Nenhum registro corresponde aos filtros.').isVisible());
   await page.getByRole('main').getByLabel('Visibilidade').selectOption('private');
@@ -92,7 +92,7 @@ test('workspace navigation and demonstration group filters', () => usePage(async
   assert.ok(await page.getByText('0123456789ABCDEF', { exact: true }).isVisible());
   await screenshot(page, 'sample-record');
   await page.getByRole('link', { name: 'Cálculos', exact: true }).last().click();
-  assert.ok(await page.getByText('Contexto da amostra de demonstração').isVisible());
+  await page.getByText('Contexto da amostra de demonstração').waitFor();
   await screenshot(page, 'calculations');
 }));
 
@@ -136,10 +136,11 @@ test('global search, account menu and access state pages', () => usePage(async p
   assert.ok(await search.getByText('Nenhum resultado.').isVisible());
   await search.getByRole('searchbox').fill('sample01');
   await search.getByRole('link', { name: /Sample01/ }).click();
-  assert.ok(page.url().endsWith('/samples/sample01'));
+  await page.waitForURL('**/samples/sample01');
+  await page.getByRole('textbox', { name: 'Documento científico' }).waitFor();
   await page.getByLabel('Menu da conta').click();
   await page.getByRole('link', { name: 'Sessão necessária' }).click();
-  assert.ok(await page.getByRole('heading', { name: 'Sessão necessária' }).isVisible());
+  await page.getByRole('heading', { name: 'Sessão necessária' }).waitFor();
   await page.getByRole('link', { name: 'Ver página de entrada' }).click();
   assert.ok(await page.getByRole('button', { name: 'Entrar', exact: true }).isDisabled());
   await visit(page, '/access-denied');
@@ -218,6 +219,39 @@ test('printer settings retain label defaults and update the safety margin', () =
   assert.ok(await page.locator('[name="print-profile"][value="large"]').isChecked());
 }));
 
+test('printer session and debug survive in-app navigation', () => usePage(async page => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice() {} } }));
+  await page.route(/\/label-printer\.[^/]+\.js$/, route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `
+      export function createLabelPrinter() {
+        let response;
+        return {
+          onRawResponse(callback) { response = callback; },
+          onHeartbeat() {},
+          onDisconnect() {},
+          async connect() { response(new Uint8Array([0x55, 0xaa])); return true; },
+          async readStockSize() { return { width: 12, length: 30, source: 'paper' }; },
+          details() { return { battery: 72, density: 3, densityMin: 1, densityMax: 5 }; },
+        };
+      }
+    `,
+  }));
+  await visit(page, '/labels');
+  const topbar = page.getByRole('banner');
+  await topbar.getByRole('button', { name: 'Status da impressora' }).click();
+  await topbar.getByRole('button', { name: 'Conectar Bluetooth' }).click();
+  await topbar.getByRole('button', { name: 'Desconectar D11-H' }).waitFor();
+  assert.equal(await topbar.getByText('Debug Bluetooth').count(), 0);
+  await topbar.getByRole('link', { name: 'Configurações de etiquetas' }).click();
+  const debug = page.locator('[data-printer-debug]');
+  await debug.getByText(/55 aa/).waitFor();
+  assert.ok(await topbar.locator('[data-printer-battery]').filter({ hasText: '72%' }).isVisible());
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Etiqueta', exact: true }).click();
+  await page.locator('[data-bluetooth-print]:not([data-needs-bluetooth]):enabled').waitFor();
+  assert.ok(await page.locator('[name="stock-length"][value="30"]').isChecked());
+}));
+
 test('Label gallery shows all tube sizes and rotates each preview independently', () => usePage(async page => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', { value: undefined }));
   await visit(page, '/labels?sample=sample01');
@@ -226,7 +260,7 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   assert.ok(await topbar.getByRole('button', { name: 'Conectar Bluetooth' }).isDisabled());
   await page.keyboard.press('Escape');
   assert.ok(await page.getByRole('button', { name: 'Imprimir' }).isDisabled());
-  assert.ok(await page.getByText('Contexto da amostra de demonstração').isVisible());
+  await page.getByText('Contexto da amostra de demonstração').waitFor();
   const gallery = page.locator('#simulations');
   const previews = gallery.locator('[data-label-simulation]');
   assert.equal(await previews.count(), 3);
@@ -301,8 +335,8 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   assert.ok(await page.getByText('Nenhuma ficha publicada').isVisible());
   await screenshot(page, 'catalog');
   await page.getByRole('link', { name: 'Ver layout de ficha pública' }).click();
+  await page.getByText('Público', { exact: true }).waitFor();
   assert.doesNotMatch(await page.getByRole('main').innerText(), /Sample01|TEST-001|0123456789ABCDEF/);
-  assert.ok(await page.getByText('Público', { exact: true }).isVisible());
 }));
 
 test('the reagent grid edits temporary inputs, manages rows and localizes the controls', () => usePage(async page => {
@@ -443,7 +477,7 @@ test('localized static routes set the document language and preserve the current
     }
     await page.locator('.user-menu summary').click();
     await page.locator('.user-menu').getByRole('link', { name: settings, exact: true }).click();
-    assert.equal(new URL(page.url()).pathname.replace(/\/$/, ''), prefix + '/settings');
-    assert.ok(await page.getByRole('heading', { level: 1, name: settings, exact: true }).isVisible());
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === prefix + '/settings');
+    await page.getByRole('heading', { level: 1, name: settings, exact: true }).waitFor();
   }
 }));

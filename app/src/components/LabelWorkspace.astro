@@ -110,91 +110,93 @@ const author = 'M. Bulla';
   import { drawLabelArtwork, type LabelLines } from '../label-artwork';
   import { encodeLabelUid } from '../label-data-matrix';
 
-  const workspace = document.querySelector<HTMLElement>('[data-label-workspace]');
-  if (workspace) {
-    const previews = [...workspace.querySelectorAll<HTMLElement>('[data-label-simulation]')].flatMap(element => {
-      const canvas = element.querySelector<HTMLCanvasElement>('.label-tube-preview');
-      const artwork = element.querySelector<HTMLCanvasElement>('[data-label-artwork]');
-      return canvas && artwork ? [{ element, canvas, artwork, profile: JSON.parse(element.dataset.profile ?? '{}') as TubeProfile, angle: 0 }] : [];
-    });
-    const format = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 });
-    const slider = workspace.querySelector<HTMLInputElement>('[data-master-rotation]');
-    const masterAngle = workspace.querySelector('[data-master-angle]');
-    const editors = [...workspace.querySelectorAll<HTMLInputElement>('[data-label-line]')];
-    const lines: LabelLines = [editors[0].value, editors[1].value, editors[2].value];
-    const content = {
-      lines,
-      matrix: encodeLabelUid(workspace.dataset.labelUid ?? ''),
-      date: workspace.dataset.labelDate ?? '',
-      author: workspace.dataset.labelAuthor ?? '',
-    };
-    const preferences = readLabelPreferences();
-    const preferredSize = workspace.querySelector<HTMLInputElement>(`[name="stock-length"][value="${preferences.length}"]`);
-    const preferredProfile = workspace.querySelector<HTMLInputElement>(`[name="print-profile"][value="${preferences.profile}"]`);
-    if (preferredSize) preferredSize.checked = true;
-    if (preferredProfile) preferredProfile.checked = true;
-    const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
-    let length = Number(stock?.value);
-    previews[0].artwork.dataset.printArtwork = 'small';
-    previews[1].artwork.dataset.printArtwork = 'large';
-    const fullArtwork = workspace.querySelector<HTMLCanvasElement>('[data-print-artwork="full"]');
-
-
-    const render = (preview: typeof previews[number]) => {
-      const { overlap, whiteBand, textEnd } = drawTubePreview(preview.canvas, preview.profile, length, preview.angle, preview.artwork, content, preferences.safetyMargin);
-      if (fullArtwork && preview === previews[0]) {
-        fullArtwork.width = preview.artwork.width;
-        fullArtwork.height = preview.artwork.height;
-        drawLabelArtwork(fullArtwork, 0, content);
-      }
-      preview.element.style.setProperty('--stock-text-end', `${textEnd}%`);
-      const outputs = {
-        '[data-overlap]': format.format(overlap),
-        '[data-overlap-area]': format.format(overlap * 12),
-        '[data-white-band]': format.format(whiteBand),
-        '[data-angle]': `${preview.angle}°`,
+  document.addEventListener('astro:page-load', () => {
+    const workspace = document.querySelector<HTMLElement>('[data-label-workspace]');
+    if (workspace) {
+      const previews = [...workspace.querySelectorAll<HTMLElement>('[data-label-simulation]')].flatMap(element => {
+        const canvas = element.querySelector<HTMLCanvasElement>('.label-tube-preview');
+        const artwork = element.querySelector<HTMLCanvasElement>('[data-label-artwork]');
+        return canvas && artwork ? [{ element, canvas, artwork, profile: JSON.parse(element.dataset.profile ?? '{}') as TubeProfile, angle: 0 }] : [];
+      });
+      const format = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 2 });
+      const slider = workspace.querySelector<HTMLInputElement>('[data-master-rotation]');
+      const masterAngle = workspace.querySelector('[data-master-angle]');
+      const editors = [...workspace.querySelectorAll<HTMLInputElement>('[data-label-line]')];
+      const lines: LabelLines = [editors[0].value, editors[1].value, editors[2].value];
+      const content = {
+        lines,
+        matrix: encodeLabelUid(workspace.dataset.labelUid ?? ''),
+        date: workspace.dataset.labelDate ?? '',
+        author: workspace.dataset.labelAuthor ?? '',
       };
-      preview.element.style.setProperty('--stock-overlap', `${overlap / length * 100}%`);
-      preview.element.style.setProperty('--stock-white-band', `${whiteBand / length * 100}%`);
-      preview.element.toggleAttribute('data-has-overlap', overlap > 0);
-      for (const [selector, value] of Object.entries(outputs)) {
-        const output = preview.element.querySelector(selector);
-        if (output) output.textContent = value;
-      }
-    };
-
-    editors.forEach(editor => {
-      editor.addEventListener('input', () => {
-        const index = Number(editor.dataset.labelLine);
-        lines[index] = editor.value;
-        editors.forEach(other => {
-          if (other !== editor && other.dataset.labelLine === editor.dataset.labelLine) other.value = editor.value;
-        });
-        previews.forEach(render);
-      });
-    });
-
-    previews.forEach(preview => {
-      preview.element.querySelector('[data-rotate]')?.addEventListener('click', () => {
-        preview.angle = (preview.angle + 90) % 360;
-        render(preview);
-      });
-    });
-    slider?.addEventListener('input', () => {
-      const angle = slider.valueAsNumber;
-      if (masterAngle) masterAngle.textContent = `${angle}°`;
-      previews.forEach(preview => {
-        preview.angle = angle;
-        render(preview);
-      });
-    });
-    const updateStock = () => {
+      const preferences = readLabelPreferences();
+      const preferredSize = workspace.querySelector<HTMLInputElement>(`[name="stock-length"][value="${preferences.length}"]`);
+      const preferredProfile = workspace.querySelector<HTMLInputElement>(`[name="print-profile"][value="${preferences.profile}"]`);
+      if (preferredSize) preferredSize.checked = true;
+      if (preferredProfile) preferredProfile.checked = true;
       const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
-      length = Number(stock?.value ?? length);
-      workspace.style.setProperty('--stock-length', String(length));
-      previews.forEach(render);
-    };
-    workspace.querySelector('.stock-picker')?.addEventListener('change', updateStock);
-    updateStock();
-  }
+      let length = Number(stock?.value);
+      previews[0].artwork.dataset.printArtwork = 'small';
+      previews[1].artwork.dataset.printArtwork = 'large';
+      const fullArtwork = workspace.querySelector<HTMLCanvasElement>('[data-print-artwork="full"]');
+
+
+      const render = (preview: typeof previews[number]) => {
+        const { overlap, whiteBand, textEnd } = drawTubePreview(preview.canvas, preview.profile, length, preview.angle, preview.artwork, content, preferences.safetyMargin);
+        if (fullArtwork && preview === previews[0]) {
+          fullArtwork.width = preview.artwork.width;
+          fullArtwork.height = preview.artwork.height;
+          drawLabelArtwork(fullArtwork, 0, content);
+        }
+        preview.element.style.setProperty('--stock-text-end', `${textEnd}%`);
+        const outputs = {
+          '[data-overlap]': format.format(overlap),
+          '[data-overlap-area]': format.format(overlap * 12),
+          '[data-white-band]': format.format(whiteBand),
+          '[data-angle]': `${preview.angle}°`,
+        };
+        preview.element.style.setProperty('--stock-overlap', `${overlap / length * 100}%`);
+        preview.element.style.setProperty('--stock-white-band', `${whiteBand / length * 100}%`);
+        preview.element.toggleAttribute('data-has-overlap', overlap > 0);
+        for (const [selector, value] of Object.entries(outputs)) {
+          const output = preview.element.querySelector(selector);
+          if (output) output.textContent = value;
+        }
+      };
+
+      editors.forEach(editor => {
+        editor.addEventListener('input', () => {
+          const index = Number(editor.dataset.labelLine);
+          lines[index] = editor.value;
+          editors.forEach(other => {
+            if (other !== editor && other.dataset.labelLine === editor.dataset.labelLine) other.value = editor.value;
+          });
+          previews.forEach(render);
+        });
+      });
+
+      previews.forEach(preview => {
+        preview.element.querySelector('[data-rotate]')?.addEventListener('click', () => {
+          preview.angle = (preview.angle + 90) % 360;
+          render(preview);
+        });
+      });
+      slider?.addEventListener('input', () => {
+        const angle = slider.valueAsNumber;
+        if (masterAngle) masterAngle.textContent = `${angle}°`;
+        previews.forEach(preview => {
+          preview.angle = angle;
+          render(preview);
+        });
+      });
+      const updateStock = () => {
+        const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
+        length = Number(stock?.value ?? length);
+        workspace.style.setProperty('--stock-length', String(length));
+        previews.forEach(render);
+      };
+      workspace.querySelector('.stock-picker')?.addEventListener('change', updateStock);
+      updateStock();
+    }
+  });
 </script>

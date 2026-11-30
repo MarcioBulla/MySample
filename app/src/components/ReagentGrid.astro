@@ -50,106 +50,109 @@ const headings = {
     ResizeTableModule, ValidateModule,
   ]);
 
-  const grid = document.querySelector<HTMLElement>('[data-reagent-grid]');
-  const host = grid?.querySelector<HTMLElement>('[data-grid-table]');
-  const addButton = grid?.querySelector<HTMLButtonElement>('[data-grid-add]');
-  const status = grid?.querySelector<HTMLElement>('[data-grid-status]');
+  document.addEventListener('astro:page-load', () => {
+    const grid = document.querySelector<HTMLElement>('[data-reagent-grid]');
+    const host = grid?.querySelector<HTMLElement>('[data-grid-table]');
+    const addButton = grid?.querySelector<HTMLButtonElement>('[data-grid-add]');
+    const status = grid?.querySelector<HTMLElement>('[data-grid-status]');
 
-  if (host && addButton && status) {
-    const headings: Record<string, string> = JSON.parse(host.dataset.headings ?? '{}');
-    const removeLabel = host.dataset.removeLabel ?? '';
-    let nextRowId = 4;
+    if (host && addButton && status) {
+      const headings: Record<string, string> = JSON.parse(host.dataset.headings ?? '{}');
+      const removeLabel = host.dataset.removeLabel ?? '';
+      let nextRowId = 4;
 
-    const textColumn = (field: string): ColumnDefinition => ({
-      field, title: headings[field], editor: 'input',
-    });
-    const decimals = new Intl.NumberFormat(document.documentElement.lang, {
-      useGrouping: false, maximumSignificantDigits: 16,
-    });
-    const parseDecimal = (value: unknown) => {
-      const raw = String(value ?? '').trim();
-      if (!raw) return null;
-      if (!/^\+?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(raw)) return NaN;
-      return Number(raw.replace(',', '.'));
-    };
-    const numberColumn = (field: string, max = Infinity): ColumnDefinition => ({
-      field,
-      title: headings[field],
-      editor: 'input',
-      editorParams: { elementAttributes: { inputmode: 'decimal' } },
-      validator: (_cell, input) => {
-        const value = parseDecimal(input);
-        return value === null || (Number.isFinite(value) && value >= 0 && value <= max);
-      },
-      mutatorEdit: parseDecimal,
-      formatter: cell => {
-        const value = cell.getValue();
-        return typeof value === 'number' ? decimals.format(value) : '';
-      },
-      hozAlign: 'right',
-    });
+      const textColumn = (field: string): ColumnDefinition => ({
+        field, title: headings[field], editor: 'input',
+      });
+      const decimals = new Intl.NumberFormat(document.documentElement.lang, {
+        useGrouping: false, maximumSignificantDigits: 16,
+      });
+      const parseDecimal = (value: unknown) => {
+        const raw = String(value ?? '').trim();
+        if (!raw) return null;
+        if (!/^\+?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(raw)) return NaN;
+        return Number(raw.replace(',', '.'));
+      };
+      const numberColumn = (field: string, max = Infinity): ColumnDefinition => ({
+        field,
+        title: headings[field],
+        editor: 'input',
+        editorParams: { elementAttributes: { inputmode: 'decimal' } },
+        validator: (_cell, input) => {
+          const value = parseDecimal(input);
+          return value === null || (Number.isFinite(value) && value >= 0 && value <= max);
+        },
+        mutatorEdit: parseDecimal,
+        formatter: cell => {
+          const value = cell.getValue();
+          return typeof value === 'number' ? decimals.format(value) : '';
+        },
+        hozAlign: 'right',
+      });
 
-    const table = new Tabulator(host, {
-      index: 'id',
-      layout: 'fitColumns',
-      maxHeight: '23rem',
-      rowHeight: 42,
-      placeholder: host.dataset.emptyLabel,
-      data: [{ id: 1 }, { id: 2 }, { id: 3 }],
-      columnDefaults: { headerSort: false, minWidth: 98, resizable: false, headerWordWrap: true, formatter: 'plaintext' },
-      columns: [
-        {
-          title: headings.id, field: 'id', width: 84, minWidth: 84, frozen: true,
-          formatter(cell) {
-            const row = cell.getRow();
-            const index = document.createElement('span');
-            index.className = 'grid-row-index';
-            index.textContent = String(cell.getValue());
+      const table = new Tabulator(host, {
+        index: 'id',
+        layout: 'fitColumns',
+        maxHeight: '23rem',
+        rowHeight: 42,
+        placeholder: host.dataset.emptyLabel,
+        data: [{ id: 1 }, { id: 2 }, { id: 3 }],
+        columnDefaults: { headerSort: false, minWidth: 98, resizable: false, headerWordWrap: true, formatter: 'plaintext' },
+        columns: [
+          {
+            title: headings.id, field: 'id', width: 84, minWidth: 84, frozen: true,
+            formatter(cell) {
+              const row = cell.getRow();
+              const index = document.createElement('span');
+              index.className = 'grid-row-index';
+              index.textContent = String(cell.getValue());
 
-            const remove = document.createElement('button');
-            remove.type = 'button';
-            remove.className = 'grid-remove-row';
-            remove.setAttribute('aria-label', `${removeLabel} ${cell.getValue()}`);
-            remove.title = removeLabel;
-            remove.textContent = '×';
-            remove.addEventListener('click', async () => {
-              await row.delete();
-              addButton.focus();
-            });
+              const remove = document.createElement('button');
+              remove.type = 'button';
+              remove.className = 'grid-remove-row';
+              remove.setAttribute('aria-label', `${removeLabel} ${cell.getValue()}`);
+              remove.title = removeLabel;
+              remove.textContent = '×';
+              remove.addEventListener('click', async () => {
+                await row.delete();
+                addButton.focus();
+              });
 
-            const controls = document.createElement('div');
-            controls.className = 'grid-row-controls';
-            controls.append(index, remove);
-            return controls;
+              const controls = document.createElement('div');
+              controls.className = 'grid-row-controls';
+              controls.append(index, remove);
+              return controls;
+            },
           },
-        },
-        textColumn('reagent'),
-        textColumn('formula'),
-        numberColumn('molarMass'),
-        numberColumn('stoichiometricRatio'),
-        textColumn('fractionalRatio'),
-        numberColumn('purity', 100),
-        numberColumn('referenceAmount'),
-        {
-          title: headings.calculatedMass, field: 'calculatedMass',
-          hozAlign: 'right', cssClass: 'grid-calculated-cell', formatter: () => '—',
-        },
-        numberColumn('measuredMass'),
-        textColumn('unit'),
-      ],
-    });
+          textColumn('reagent'),
+          textColumn('formula'),
+          numberColumn('molarMass'),
+          numberColumn('stoichiometricRatio'),
+          textColumn('fractionalRatio'),
+          numberColumn('purity', 100),
+          numberColumn('referenceAmount'),
+          {
+            title: headings.calculatedMass, field: 'calculatedMass',
+            hozAlign: 'right', cssClass: 'grid-calculated-cell', formatter: () => '—',
+          },
+          numberColumn('measuredMass'),
+          textColumn('unit'),
+        ],
+      });
 
-    table.on('tableBuilt', () => {
-      const holder = host.querySelector('.tabulator-tableholder');
-      holder?.setAttribute('role', 'rowgroup');
-      holder?.querySelector('.tabulator-table')?.setAttribute('role', 'presentation');
-      status.hidden = true;
-      addButton.disabled = false;
-    });
-    addButton.addEventListener('click', async () => {
-      const row = await table.addRow({ id: nextRowId++ });
-      await row.scrollTo();
-      row.getCell('reagent').edit();
-    });
-  }
+      document.addEventListener('astro:before-swap', () => table.destroy(), { once: true });
+      table.on('tableBuilt', () => {
+        const holder = host.querySelector('.tabulator-tableholder');
+        holder?.setAttribute('role', 'rowgroup');
+        holder?.querySelector('.tabulator-table')?.setAttribute('role', 'presentation');
+        status.hidden = true;
+        addButton.disabled = false;
+      });
+      addButton.addEventListener('click', async () => {
+        const row = await table.addRow({ id: nextRowId++ });
+        await row.scrollTo();
+        row.getCell('reagent').edit();
+      });
+    }
+  });
 </script>

@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import Icon from '../components/Icon.astro';
 import BluetoothPrinter from '../components/BluetoothPrinter.astro';
 import WorkspaceDialogs from '../components/WorkspaceDialogs.astro';
@@ -16,12 +17,13 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
 <!doctype html>
 <html lang={locale === 'es' ? 'es-AR' : locale}>
   <head>
+    <ClientRouter/>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <meta name="color-scheme" content="light dark"/>
     <link rel="icon" type="image/svg+xml" href="/mysample-mark.svg"/>
     <title>{t(title)} · MySample</title>
-    <script is:inline>
+    <script is:inline data-astro-rerun>
       try {
         const theme = localStorage.getItem('mysample-theme');
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
@@ -89,140 +91,146 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
     <slot name="dialogs"/>
     {(!publicView && !standalone) && <WorkspaceDialogs locale={locale}/>}
     <script>
-      const root = document.documentElement;
-      const store = (key: string, value: string) => {
-        try { localStorage.setItem(key, value); } catch {}
-      };
-      document.querySelectorAll<HTMLAnchorElement>('.language-menu a').forEach(link => {
-        link.addEventListener('click', () => {
-          const destination = new URL(link.href);
-          destination.search = location.search;
-          destination.hash = location.hash;
-          link.href = destination.href;
-        });
-      });
-      const syncTheme = () => {
-        const theme = root.dataset.theme ?? 'system';
-        document.querySelectorAll<HTMLButtonElement>('[data-theme-value]').forEach(button => {
-          button.setAttribute('aria-pressed', String(button.dataset.themeValue === theme));
-        });
-      };
-      syncTheme();
-      const compact = document.querySelector<HTMLButtonElement>('#compact-sidebar');
-      const syncSidebar = () => {
-        const collapsed = root.dataset.sidebar === 'compact';
-        compact?.setAttribute('aria-pressed', String(collapsed));
-        compact?.setAttribute('aria-label', collapsed ? compact.dataset.labelCollapsed ?? '' : compact.dataset.labelExpanded ?? '');
-        if (compact) compact.title = compact.getAttribute('aria-label') ?? '';
-      };
-      syncSidebar();
-      compact?.addEventListener('click', () => {
-        root.dataset.sidebar = root.dataset.sidebar === 'compact' ? 'expanded' : 'compact';
-        store('mysample-sidebar', root.dataset.sidebar);
-        syncSidebar();
-      });
-      const navigation = document.querySelector<HTMLButtonElement>('#open-navigation');
-      const scrim = document.querySelector<HTMLButtonElement>('#drawer-scrim');
-      const sidebar = document.querySelector<HTMLElement>('#workspace-sidebar');
-      const mobile = matchMedia('(max-width: 800px)');
-      const setDrawer = (open: boolean, restore = false) => {
-        document.body.classList.toggle('drawer-open', open);
-        navigation?.setAttribute('aria-expanded', String(open));
-        if (scrim) scrim.hidden = !open;
-        if (sidebar) sidebar.inert = mobile.matches && !open;
-        const main = document.querySelector<HTMLElement>('#main');
-        if (main) main.inert = open;
-        if (open) sidebar?.querySelector<HTMLElement>('a')?.focus();
-        if (restore) navigation?.focus();
-      };
-      setDrawer(false);
-      mobile.addEventListener('change', () => setDrawer(false));
-      navigation?.addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open'), document.body.classList.contains('drawer-open')));
-      scrim?.addEventListener('click', () => setDrawer(false, true));
-      let returnFocus: HTMLElement | null = null;
-      function openDialog(key: string, trigger: HTMLElement | null) {
-        const dialog = document.getElementById(key);
-        if (!(dialog instanceof HTMLDialogElement)) return;
-        const active = document.querySelector<HTMLDialogElement>('dialog[open]');
-        if (active === dialog) return;
-        if (active) active.close('switch');
-        else returnFocus = trigger;
-        dialog.returnValue = '';
-        dialog.showModal();
-      }
-      document.querySelectorAll('dialog').forEach(dialog => {
-        dialog.addEventListener('close', () => {
-          if (dialog.returnValue !== 'switch') {
-            returnFocus?.focus();
-            returnFocus = null;
-          }
-        });
-        dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-      });
-      document.addEventListener('click', event => {
-        if (!(event.target instanceof Element)) return;
-        const trigger = event.target.closest<HTMLElement>('[data-dialog]');
-        document.querySelectorAll('details.popover[open]').forEach(menu => {
-          if (!menu.contains(event.target as Node) || trigger) menu.removeAttribute('open');
-        });
-        if (trigger?.dataset.dialog) {
-          if (document.body.classList.contains('drawer-open')) setDrawer(false);
-          openDialog(trigger.dataset.dialog, trigger.closest('details')?.querySelector('summary') ?? trigger);
-        }
-        const closer = event.target.closest('[data-close]');
-        closer?.closest('dialog')?.close();
-        const themeChoice = event.target.closest<HTMLButtonElement>('[data-theme-value]');
-        if (themeChoice?.dataset.themeValue) {
-          const theme = themeChoice.dataset.themeValue;
-          if (theme === 'system') delete root.dataset.theme;
-          else root.dataset.theme = theme;
-          store('mysample-theme', theme);
-          syncTheme();
-          const menu = themeChoice.closest('details');
-          menu?.removeAttribute('open');
-          menu?.querySelector('summary')?.focus();
-        }
-      });
-      document.addEventListener('keydown', event => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && document.getElementById('search') && !document.querySelector('dialog[open]')) {
-          event.preventDefault();
-          openDialog('search', document.activeElement as HTMLElement);
-        }
-        if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
-          if (document.body.classList.contains('drawer-open')) setDrawer(false, true);
-          document.querySelectorAll('details.popover[open]').forEach(menu => {
-            menu.removeAttribute('open');
-            menu.querySelector('summary')?.focus();
+      let shellBindings = new AbortController();
+      document.addEventListener('astro:before-swap', () => shellBindings.abort());
+      document.addEventListener('astro:page-load', () => {
+        shellBindings = new AbortController();
+        const { signal } = shellBindings;
+        const root = document.documentElement;
+        const store = (key: string, value: string) => {
+          try { localStorage.setItem(key, value); } catch {}
+        };
+        document.querySelectorAll<HTMLAnchorElement>('.language-menu a').forEach(link => {
+          link.addEventListener('click', () => {
+            const destination = new URL(link.href);
+            destination.search = location.search;
+            destination.hash = location.hash;
+            link.href = destination.href;
           });
-        }
-      });
-      const group = document.querySelector<HTMLSelectElement>('#sample-group');
-      const fields = document.querySelector<HTMLFieldSetElement>('#sample-fields');
-      if (group && fields) {
-        const updateGroupSelection = () => { fields.disabled = group.value !== 'test'; };
-        group.addEventListener('change', updateGroupSelection);
-        updateGroupSelection();
-      }
-      const search = document.querySelector<HTMLInputElement>('#global-search');
-      const searchItems = Array.from(document.querySelectorAll<HTMLElement>('[data-search-item]'));
-      search?.addEventListener('input', () => {
-        const query = search.value.trim().toLocaleLowerCase(root.lang);
-        searchItems.forEach(item => { item.hidden = !item.textContent?.toLocaleLowerCase(root.lang).includes(query); });
-        document.getElementById('search-empty')?.toggleAttribute('hidden', searchItems.some(item => !item.hidden));
-      });
-      const filter = document.querySelector<HTMLInputElement>('[data-filter]');
-      const visibility = document.querySelector<HTMLSelectElement>('[data-visibility-filter]');
-      const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-row]'));
-      const updateFilter = () => {
-        const query = filter?.value.trim().toLocaleLowerCase(root.lang) ?? '';
-        rows.forEach(row => {
-          row.hidden = !row.textContent?.toLocaleLowerCase(root.lang).includes(query)
-            || Boolean(visibility?.value && visibility.value !== row.dataset.visibility);
         });
-        document.querySelector('[data-filter-empty]')?.toggleAttribute('hidden', rows.some(row => !row.hidden));
-      };
-      filter?.addEventListener('input', updateFilter);
-      visibility?.addEventListener('change', updateFilter);
+        const syncTheme = () => {
+          const theme = root.dataset.theme ?? 'system';
+          document.querySelectorAll<HTMLButtonElement>('[data-theme-value]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.themeValue === theme));
+          });
+        };
+        syncTheme();
+        const compact = document.querySelector<HTMLButtonElement>('#compact-sidebar');
+        const syncSidebar = () => {
+          const collapsed = root.dataset.sidebar === 'compact';
+          compact?.setAttribute('aria-pressed', String(collapsed));
+          compact?.setAttribute('aria-label', collapsed ? compact.dataset.labelCollapsed ?? '' : compact.dataset.labelExpanded ?? '');
+          if (compact) compact.title = compact.getAttribute('aria-label') ?? '';
+        };
+        syncSidebar();
+        compact?.addEventListener('click', () => {
+          root.dataset.sidebar = root.dataset.sidebar === 'compact' ? 'expanded' : 'compact';
+          store('mysample-sidebar', root.dataset.sidebar);
+          syncSidebar();
+        });
+        const navigation = document.querySelector<HTMLButtonElement>('#open-navigation');
+        const scrim = document.querySelector<HTMLButtonElement>('#drawer-scrim');
+        const sidebar = document.querySelector<HTMLElement>('#workspace-sidebar');
+        const mobile = matchMedia('(max-width: 800px)');
+        const setDrawer = (open: boolean, restore = false) => {
+          document.body.classList.toggle('drawer-open', open);
+          navigation?.setAttribute('aria-expanded', String(open));
+          if (scrim) scrim.hidden = !open;
+          if (sidebar) sidebar.inert = mobile.matches && !open;
+          const main = document.querySelector<HTMLElement>('#main');
+          if (main) main.inert = open;
+          if (open) sidebar?.querySelector<HTMLElement>('a')?.focus();
+          if (restore) navigation?.focus();
+        };
+        setDrawer(false);
+        mobile.addEventListener('change', () => setDrawer(false), { signal });
+        navigation?.addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open'), document.body.classList.contains('drawer-open')));
+        scrim?.addEventListener('click', () => setDrawer(false, true));
+        let returnFocus: HTMLElement | null = null;
+        function openDialog(key: string, trigger: HTMLElement | null) {
+          const dialog = document.getElementById(key);
+          if (!(dialog instanceof HTMLDialogElement)) return;
+          const active = document.querySelector<HTMLDialogElement>('dialog[open]');
+          if (active === dialog) return;
+          if (active) active.close('switch');
+          else returnFocus = trigger;
+          dialog.returnValue = '';
+          dialog.showModal();
+        }
+        document.querySelectorAll('dialog').forEach(dialog => {
+          dialog.addEventListener('close', () => {
+            if (dialog.returnValue !== 'switch') {
+              returnFocus?.focus();
+              returnFocus = null;
+            }
+          });
+          dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+        });
+        document.addEventListener('click', event => {
+          if (!(event.target instanceof Element)) return;
+          const trigger = event.target.closest<HTMLElement>('[data-dialog]');
+          document.querySelectorAll('details.popover[open]').forEach(menu => {
+            if (!menu.contains(event.target as Node) || trigger) menu.removeAttribute('open');
+          });
+          if (trigger?.dataset.dialog) {
+            if (document.body.classList.contains('drawer-open')) setDrawer(false);
+            openDialog(trigger.dataset.dialog, trigger.closest('details')?.querySelector('summary') ?? trigger);
+          }
+          const closer = event.target.closest('[data-close]');
+          closer?.closest('dialog')?.close();
+          const themeChoice = event.target.closest<HTMLButtonElement>('[data-theme-value]');
+          if (themeChoice?.dataset.themeValue) {
+            const theme = themeChoice.dataset.themeValue;
+            if (theme === 'system') delete root.dataset.theme;
+            else root.dataset.theme = theme;
+            store('mysample-theme', theme);
+            syncTheme();
+            const menu = themeChoice.closest('details');
+            menu?.removeAttribute('open');
+            menu?.querySelector('summary')?.focus();
+          }
+        }, { signal });
+        document.addEventListener('keydown', event => {
+          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && document.getElementById('search') && !document.querySelector('dialog[open]')) {
+            event.preventDefault();
+            openDialog('search', document.activeElement as HTMLElement);
+          }
+          if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
+            if (document.body.classList.contains('drawer-open')) setDrawer(false, true);
+            document.querySelectorAll('details.popover[open]').forEach(menu => {
+              menu.removeAttribute('open');
+              menu.querySelector('summary')?.focus();
+            });
+          }
+        }, { signal });
+        const group = document.querySelector<HTMLSelectElement>('#sample-group');
+        const fields = document.querySelector<HTMLFieldSetElement>('#sample-fields');
+        if (group && fields) {
+          const updateGroupSelection = () => { fields.disabled = group.value !== 'test'; };
+          group.addEventListener('change', updateGroupSelection);
+          updateGroupSelection();
+        }
+        const search = document.querySelector<HTMLInputElement>('#global-search');
+        const searchItems = Array.from(document.querySelectorAll<HTMLElement>('[data-search-item]'));
+        search?.addEventListener('input', () => {
+          const query = search.value.trim().toLocaleLowerCase(root.lang);
+          searchItems.forEach(item => { item.hidden = !item.textContent?.toLocaleLowerCase(root.lang).includes(query); });
+          document.getElementById('search-empty')?.toggleAttribute('hidden', searchItems.some(item => !item.hidden));
+        });
+        const filter = document.querySelector<HTMLInputElement>('[data-filter]');
+        const visibility = document.querySelector<HTMLSelectElement>('[data-visibility-filter]');
+        const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-row]'));
+        const updateFilter = () => {
+          const query = filter?.value.trim().toLocaleLowerCase(root.lang) ?? '';
+          rows.forEach(row => {
+            row.hidden = !row.textContent?.toLocaleLowerCase(root.lang).includes(query)
+              || Boolean(visibility?.value && visibility.value !== row.dataset.visibility);
+          });
+          document.querySelector('[data-filter-empty]')?.toggleAttribute('hidden', rows.some(row => !row.hidden));
+        };
+        filter?.addEventListener('input', updateFilter);
+        visibility?.addEventListener('change', updateFilter);
+      });
     </script>
   </body>
 </html>
