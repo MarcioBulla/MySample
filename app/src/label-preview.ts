@@ -9,7 +9,7 @@ export interface TubeProfile {
 
 const pixelsPerMillimetre = 300 / 25.4;
 const labelHeight = 12;
-const safetyMargin = 1;
+const safetyMargin = 1.5;
 
 // Geometry and cylinder projection adapted from the standalone Label.zip preview.
 export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent) {
