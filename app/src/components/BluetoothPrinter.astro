@@ -77,7 +77,7 @@ const copy = {
     const announcement = document.querySelector('[data-bluetooth-announcement]');
     const copy: Record<string, string> = JSON.parse(connect.dataset.bluetoothCopy ?? '{}');
     const report = (key: string) => {
-      if (feedback) feedback.textContent = key === 'connected' ? '' : copy[key];
+      if (feedback) feedback.textContent = key === 'connected' || key === 'connecting' ? '' : copy[key];
       if (announcement) announcement.textContent = copy[key];
       connect.title = [connect.getAttribute('aria-label'), copy[key]].filter(Boolean).join(' · ');
     };
