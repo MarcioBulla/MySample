@@ -88,6 +88,22 @@ jobs:
           for route in /login /en/login /es/login /catalog; do
             curl --fail --silent --show-error "http://127.0.0.1:18084$route" >/dev/null
           done
+      - name: Export the validated image
+        if: ${{ !inputs.publish }}
+        run: |
+          cd "$RUNNER_TEMP"
+          archive="mysample-web-$VERSION.oci.tar"
+          podman save --format oci-archive --output "$archive" localhost/mysample-web:release
+          sha256sum "$archive" > "$archive.sha256"
+      - name: Upload validated OCI archive
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mysample-web-${{ inputs.version }}-oci
+          path: |
+            ${{ runner.temp }}/mysample-web-${{ inputs.version }}.oci.tar
+            ${{ runner.temp }}/mysample-web-${{ inputs.version }}.oci.tar.sha256
+          if-no-files-found: error
       - name: Publish tested image and signed release
         if: inputs.publish
         env:
