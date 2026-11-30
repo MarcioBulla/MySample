@@ -16,7 +16,7 @@ See [Features](docs/FEATURES.md) for the full inventory and [Work in progress](d
 
 1. 🔐 Add account management and backend-enforced roles: administrators can add sample records, while regular users can only view records they are authorized to access.
 2. 💾 Persist groups, samples, scientific documents, files, templates and revisions.
-3. 🔎 Implement scientific calculations, scanner lookup, catalog publication, search and authorized downloads.
+3. 🔎 Implement scanner lookup, catalog publication, scientific search and authorized downloads.
 4. 🖨️ Validate discovery, transport, fit and print alignment on a physical NIIMBOT D11-H.
 5. 🚀 Verify update, backup and recovery on the intended host, then complete the ColdLab deployment and HTTPS routing after approval.
 
