@@ -56,7 +56,7 @@ async function screenshot(page, name, fullPage = true) {
 }
 
 test('Astro startup and every built route', () => usePage(async page => {
-  assert.equal(routes.length, 117);
+  assert.equal(routes.length, 114);
   for (const route of routes) {
     await visit(page, route);
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);
@@ -273,9 +273,9 @@ test('update settings display the running commit and published version', () => u
   await page.getByText('v1.0.1', { exact: true }).waitFor();
   await visit(page, '/guide');
   const help = page.getByRole('navigation', { name: 'Tópicos da ajuda' });
-  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta', 'Impressão']);
+  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta']);
   await visit(page, '/guide/updates');
-  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta', 'Impressão']);
+  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta']);
 }));
 
 test('printer settings retain label defaults and update the safety margin', () => usePage(async page => {
@@ -343,6 +343,8 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   await page.getByText('Contexto da amostra de demonstração').waitFor();
   const gallery = page.locator('#simulations');
   const previews = gallery.locator('[data-label-simulation]');
+  const flatPreview = page.locator('[data-flat-label-preview]');
+  const fullPrintArtwork = page.locator('canvas[data-print-artwork="full"]');
   assert.equal(await previews.count(), 3);
   assert.equal(await page.locator('.label-artwork').count(), 3);
   assert.ok(await page.locator('[name="stock-length"][value="40"]').isChecked());
@@ -353,6 +355,10 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   for (const length of [22, 30, 40]) {
     await page.locator('.label-control-row .stock-options').getByText(`12 × ${length} mm`, { exact: true }).click();
     assert.ok(await page.locator(`[name="stock-length"][value="${length}"]`).isChecked());
+    assert.deepEqual(await flatPreview.evaluate(canvas => ({ width: canvas.width, height: canvas.height })), {
+      width: Math.round(length * 300 / 25.4), height: 142,
+    });
+    assert.equal(await flatPreview.evaluate(canvas => canvas.toDataURL()), await fullPrintArtwork.evaluate(canvas => canvas.toDataURL()));
     const ratios = await previews.locator('.label-artwork').evaluateAll(labels => labels.map(label => {
       const { width, height } = label.getBoundingClientRect();
       return width / height;

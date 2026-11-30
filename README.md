@@ -112,7 +112,7 @@ cd ..
 python3 -B -m unittest discover -s scripts
 ```
 
-The latest local validation passed the Astro build, 16 browser tests and 3 updater tests, and generated 117 pages. The Quadlet definitions passed a generator dry run. The previously installed Quadlet returned HTTP 200 for the sign-in page, and the v0.1.0 manifest signature verified against the tracked public key. These checks did not validate a new container image build or a ColdLab deployment. Physical printer output and live update rollback recovery remain untested. See [Testing](docs/TESTING.md) for details.
+The latest local validation passed the Astro build, all 22 browser tests and 3 updater tests, and generated 114 pages. The Quadlet definitions passed a generator dry run. The local Podman service returns HTTP 200 for sign-in; the v0.1.0 manifest signature verified against the tracked public key. Physical printer output, live update rollback recovery and ColdLab deployment remain untested. See [Testing](docs/TESTING.md) for details.
 
 ## 🏷️ Release
 
