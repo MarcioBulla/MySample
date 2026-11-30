@@ -39,8 +39,8 @@ The public GitHub repository is currently empty and is only an optional code ori
 The host keeps its own trusted public key file. Pin and review that PEM key independently before using a release; do not fetch trust material from the same release being verified. From the MySample checkout, check a tag and then explicitly apply it:
 
 ```sh
-./mysample check-update v1.0.0 --public-key /abs/file.pem
-./mysample update v1.0.0 --public-key /abs/file.pem
+./mysample check-update v0.1.0 --public-key /abs/file.pem
+./mysample update v0.1.0 --public-key /abs/file.pem
 ```
 
 `check-update` verifies the release signature and image digest without applying the update. `update` verifies both again, saves the current image for rollback, installs the tagged image and restarts the service, then checks service health. If health validation fails, it restores the saved image and recovers the prior service. Review the tag and key before running either command. These commands do not deploy to ColdLab automatically and there is no automatic update process.

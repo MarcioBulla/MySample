@@ -39,8 +39,8 @@ O repositório público do GitHub está vazio no momento e é apenas uma origem 
 O host mantém seu próprio arquivo de chave pública confiável. Fixe e revise essa chave PEM de forma independente antes de usar um release; não busque o material de confiança no mesmo release que será verificado. No checkout do MySample, confira uma tag e depois aplique-a explicitamente:
 
 ```sh
-./mysample check-update v1.0.0 --public-key /abs/file.pem
-./mysample update v1.0.0 --public-key /abs/file.pem
+./mysample check-update v0.1.0 --public-key /abs/file.pem
+./mysample update v0.1.0 --public-key /abs/file.pem
 ```
 
 `check-update` verifica a assinatura do release e o digest da imagem sem aplicar a atualização. `update` verifica ambos novamente, salva a imagem atual para rollback, instala a imagem da tag e reinicia o serviço; em seguida, verifica a saúde do serviço. Se a validação de saúde falhar, restaura a imagem salva e recupera o serviço anterior. Revise a tag e a chave antes de executar qualquer comando. Esses comandos não fazem deploy automático no ColdLab e não há processo de atualização automática.

@@ -39,8 +39,8 @@ El repositorio público de GitHub está vacío por ahora y solo es un origen opc
 El host conserva su propio archivo de clave pública de confianza. Fijá y revisá esa clave PEM de forma independiente antes de usar un release; no obtengas el material de confianza del mismo release que vas a verificar. Desde el checkout de MySample, comprobá una etiqueta y después aplicala explícitamente:
 
 ```sh
-./mysample check-update v1.0.0 --public-key /abs/file.pem
-./mysample update v1.0.0 --public-key /abs/file.pem
+./mysample check-update v0.1.0 --public-key /abs/file.pem
+./mysample update v0.1.0 --public-key /abs/file.pem
 ```
 
 `check-update` verifica la firma del release y el digest de la imagen sin aplicar la actualización. `update` vuelve a verificar ambos, guarda la imagen actual para poder volver atrás, instala la imagen de la etiqueta y reinicia el servicio; después comprueba su estado. Si falla la validación de salud, restaura la imagen guardada y recupera el servicio anterior. Revisá la etiqueta y la clave antes de ejecutar cualquiera de los comandos. Estos comandos no hacen un deploy automático en ColdLab y no hay un proceso de actualización automática.
