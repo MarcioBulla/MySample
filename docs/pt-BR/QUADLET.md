@@ -52,7 +52,7 @@ O token é removido após o uso. As senhas do administrador são armazenadas com
 
 ## Releases assinados
 
-O repositório público do GitHub hospeda o código do MySample. Ainda não há release assinada publicada. O workflow manual em `.github/workflows/release.yaml` só publica um release quando a entrada `publish` é explicitamente ativada; o padrão é `false`. A publicação usa o ambiente `mysample-releases`: a chave privada PEM Ed25519 fica no secret `MYSAMPLE_RELEASE_PRIVATE_KEY`, e a chave pública PEM correspondente fica na variável `MYSAMPLE_RELEASE_PUBLIC_KEY`. As imagens no GHCR são públicas.
+O repositório público do GitHub hospeda o código do MySample. A release assinada [v0.1.0](https://github.com/MarcioBulla/MySample/releases/tag/v0.1.0) foi publicada em 30/11/2026 para o commit `ef864b9`. Os arquivos anexos incluem a chave pública Ed25519, o manifesto de atualização assinado e sua assinatura destacada. O workflow manual em `.github/workflows/release.yaml` só publica quando a entrada `publish` é explicitamente ativada; o padrão é `false`. O workflow usa o ambiente `mysample-releases`, com a chave privada de assinatura em `MYSAMPLE_RELEASE_PRIVATE_KEY` e a chave pública correspondente em `MYSAMPLE_RELEASE_PUBLIC_KEY`. A imagem v0.1.0 no GHCR foi verificada como publicamente acessível antes da publicação.
 
 O host mantém seu próprio arquivo de chave pública confiável. Fixe e revise essa chave PEM de forma independente antes de usar um release; não busque o material de confiança no mesmo release que será verificado. No checkout do MySample, confira uma tag e depois aplique-a explicitamente:
 
@@ -65,6 +65,6 @@ O host mantém seu próprio arquivo de chave pública confiável. Fixe e revise 
 
 ## Revisão antes da instalação
 
-Revise o diff do Git antes da instalação. Forgejo é uma origem de código opcional; a instalação Quadlet local e a entrega estática atual via Forgejo são caminhos independentes. Preserve o histórico Git independente do MySample.
+Revise o diff do Git antes da instalação. O GitHub é o repositório de origem do projeto. A instalação local do Quadlet e a implantação no ColdLab são etapas distintas. Preserve o histórico Git independente do MySample.
 
 A migração para o ColdLab é uma etapa separada e pendente. Antes de um cutover autorizado, confirme a disponibilidade de `127.0.0.1:18085` e valide o caminho pelo proxy HTTPS. Para reverter a imagem, execute `./mysample rollback`. Se o cutover já tiver sido autorizado e for necessário reverter a rota pública, direcione a rota existente de volta ao serviço Sites em `127.0.0.1:18082`. Não altere nenhuma das rotas antes dessa revisão e aprovação.

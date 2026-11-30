@@ -22,7 +22,7 @@ export function getStaticPaths() {
     'samples/sample01': 'Sample01', 'samples/sample01/characterizations': 'Caracterizações',
     'samples/sample01/files': 'Arquivos científicos', templates: 'Biblioteca de modelos',
     calculations: 'Cálculos', labels: 'Simulação de Etiqueta', print: 'Simulação de Etiqueta',
-    genealogy: 'Genealogia', hermes: 'Hermes', catalog: 'Catálogo público',
+    genealogy: 'Genealogia', catalog: 'Catálogo público',
     'catalog/sample-preview': 'Prévia de ficha pública', guide: 'Ajuda', settings: 'Configurações',
     login: 'Entrar', 'auth-required': 'Sessão necessária', 'access-denied': 'Acesso negado',
   };
@@ -43,7 +43,7 @@ const listing = ['groups', 'samples', 'groups/test'].includes(route);
 const record = route === 'samples/sample01';
 const files = route === 'samples/sample01/files';
 const related = files || route === 'samples/sample01/characterizations';
-const bench = ['templates', 'calculations', 'labels', 'print', 'genealogy', 'hermes'].includes(route);
+const bench = ['templates', 'calculations', 'labels', 'print', 'genealogy'].includes(route);
 const documentation = route === 'guide' || route.startsWith('guide/');
 const preferences = route === 'settings' || route.startsWith('settings/');
 const publicView = route === 'catalog' || route.startsWith('catalog/');

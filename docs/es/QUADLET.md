@@ -52,7 +52,7 @@ El token se elimina después de usarlo. Las contraseñas de las cuentas se guard
 
 ## Releases firmados
 
-El repositorio público de GitHub aloja el código de MySample. Todavía no se publicó una versión firmada. El workflow manual en `.github/workflows/release.yaml` publica un release únicamente cuando se activa explícitamente la entrada `publish`; el valor predeterminado es `false`. La publicación usa el entorno `mysample-releases`: la clave privada PEM Ed25519 se guarda en el secret `MYSAMPLE_RELEASE_PRIVATE_KEY`, y la clave pública PEM correspondiente, en la variable `MYSAMPLE_RELEASE_PUBLIC_KEY`. Las imágenes de GHCR son públicas.
+El repositorio público de GitHub aloja el código de MySample. El release firmado [v0.1.0](https://github.com/MarcioBulla/MySample/releases/tag/v0.1.0) se publicó el 30/11/2026 para el commit `ef864b9`. Sus recursos incluyen la clave pública Ed25519, el manifiesto de actualización firmado y su firma separada. El workflow manual en `.github/workflows/release.yaml` publica únicamente cuando se activa explícitamente la entrada `publish`; el valor predeterminado es `false`. El workflow usa el entorno `mysample-releases`, con la clave privada de firma en `MYSAMPLE_RELEASE_PRIVATE_KEY` y la clave pública correspondiente en `MYSAMPLE_RELEASE_PUBLIC_KEY`. Se verificó que la imagen v0.1.0 de GHCR se pudiera descargar públicamente antes de publicar el release.
 
 El host conserva su propio archivo de clave pública de confianza. Fijá y revisá esa clave PEM de forma independiente antes de usar un release; no obtengas el material de confianza del mismo release que vas a verificar. Desde el checkout de MySample, comprobá una etiqueta y después aplicala explícitamente:
 
@@ -65,6 +65,6 @@ El host conserva su propio archivo de clave pública de confianza. Fijá y revis
 
 ## Revisión antes de instalar
 
-Revisá el diff de Git antes de instalar. Forgejo es un origen de código opcional; la instalación local con Quadlet y la entrega estática existente mediante Forgejo son caminos independientes. Conservá el historial Git propio de MySample.
+Revisá el diff de Git antes de instalar. GitHub es el repositorio de origen del proyecto. La instalación local con Quadlet y el despliegue en ColdLab son pasos independientes. Conservá el historial Git propio de MySample.
 
 La migración a ColdLab es una etapa separada y pendiente. Antes de un cambio de ruta autorizado, confirmá que `127.0.0.1:18085` esté disponible y validá el recorrido por el proxy HTTPS. Para volver a la imagen anterior, ejecutá `./mysample rollback`. Si el cambio de ruta ya fue autorizado y hace falta revertirlo, apuntá la ruta existente de nuevo al servicio Sites en `127.0.0.1:18082`. No cambies ninguna ruta antes de esa revisión y aprobación.

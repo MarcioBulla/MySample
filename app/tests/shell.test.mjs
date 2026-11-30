@@ -56,7 +56,7 @@ async function screenshot(page, name, fullPage = true) {
 }
 
 test('Astro startup and every built route', () => usePage(async page => {
-  assert.equal(routes.length, 123);
+  assert.equal(routes.length, 117);
   for (const route of routes) {
     await visit(page, route);
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);
@@ -400,9 +400,6 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   await screenshot(page, 'label');
   await visit(page, '/print');
   assert.ok(await page.getByRole('heading', { level: 1, name: 'Simulação de Etiqueta' }).isVisible());
-  await visit(page, '/settings/integrations');
-  await page.getByRole('row', { name: /MCP/ }).getByRole('button', { name: 'Abrir' }).click();
-  assert.ok(await page.getByRole('dialog', { name: 'MCP' }).isVisible());
   await visit(page, '/catalog');
   assert.ok(await page.getByText('Nenhuma ficha publicada').isVisible());
   await screenshot(page, 'catalog');
@@ -494,7 +491,7 @@ test('axe checks representative pages and an open dialog', () => usePage(async p
 
     assert.deepEqual(violations, [], name);
   }
-  for (const path of ['/', '/samples/sample01', '/guide', '/catalog', '/settings/integrations', '/calculations', '/labels']) {
+  for (const path of ['/', '/samples/sample01', '/guide', '/catalog', '/settings/account', '/calculations', '/labels']) {
     await visit(page, path);
     await audit(path);
   }
@@ -544,7 +541,7 @@ test('localized static routes set the document language and preserve the current
     const sidebar = page.locator('.sidebar nav');
     assert.deepEqual(await sidebar.locator('.nav-section > p').allTextContents(), [workspace, tools]);
     assert.ok(await sidebar.locator('.nav-section').first().getByRole('link', { name: guide, exact: true }).isVisible());
-    for (const path of ['/hermes', '/catalog', '/settings']) {
+    for (const path of ['/catalog', '/settings']) {
       assert.equal(await sidebar.locator(`a[href="${prefix}${path}"]`).count(), 0);
     }
     await page.locator('.user-menu summary').click();

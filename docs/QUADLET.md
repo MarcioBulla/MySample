@@ -52,7 +52,7 @@ The token is removed after it is used. Account passwords are stored as scrypt ha
 
 ## Signed releases
 
-The public GitHub repository hosts the MySample source. No signed release has been published yet. The manual workflow at `.github/workflows/release.yaml` publishes a release only when its `publish` input is explicitly enabled; the default is `false`. Publishing uses the `mysample-releases` environment, with the Ed25519 PEM private key stored in the `MYSAMPLE_RELEASE_PRIVATE_KEY` secret and the matching PEM public key in the `MYSAMPLE_RELEASE_PUBLIC_KEY` variable. GHCR images are public.
+The public GitHub repository hosts the MySample source. Signed release [v0.1.0](https://github.com/MarcioBulla/MySample/releases/tag/v0.1.0) was published on 2026-11-30 for commit `ef864b9`. Its assets include the Ed25519 public key, signed update manifest and detached signature. The manual workflow at `.github/workflows/release.yaml` publishes only when its `publish` input is explicitly enabled; the default is `false`. The workflow uses the `mysample-releases` environment, with the private signing key stored as `MYSAMPLE_RELEASE_PRIVATE_KEY` and the matching public key in `MYSAMPLE_RELEASE_PUBLIC_KEY`. The v0.1.0 GHCR image was verified as publicly pullable before publication.
 
 The host keeps its own trusted public key file. Pin and review that PEM key independently before using a release; do not fetch trust material from the same release being verified. From the MySample checkout, check a tag and then explicitly apply it:
 
@@ -65,6 +65,6 @@ The host keeps its own trusted public key file. Pin and review that PEM key inde
 
 ## Review before installation
 
-Review the Git diff before installation. Forgejo is an optional code origin; the local Quadlet install and the existing static Forgejo delivery are separate paths. Preserve MySample's independent Git history.
+Review the Git diff before installation. GitHub is the project's source repository. The local Quadlet install and ColdLab deployment are separate paths. Preserve MySample's independent Git history.
 
 The ColdLab migration is a separate pending step. Before an authorized cutover, confirm `127.0.0.1:18085` is available and validate the HTTPS proxy path. If the image needs to be reverted, run `./mysample rollback`. If a cutover has already been authorized and the public route needs to be reverted, point the existing route back to the Sites service at `127.0.0.1:18082`. Do not change either route before that review and approval.

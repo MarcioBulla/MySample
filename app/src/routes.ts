@@ -11,7 +11,6 @@ export const sections = [
 ] as const;
 
 export const secondarySearchItems = [
-  ['/hermes', 'Hermes', 'spark'],
   ['/catalog', 'Catálogo público', 'globe'],
   ['/settings', 'Configurações', 'settings'],
 ] as const;
@@ -31,7 +30,6 @@ export const settings = [
   ['laboratory', 'Laboratório', ['Identificação de amostras', 'Scanner']],
   ['labels', 'Etiquetas', []],
   ['updates', 'Atualizações', []],
-  ['integrations', 'Integrações', ['Hermes', 'MCP', 'Forgejo']],
   ['data', 'Dados', ['Armazenamento', 'Backup', 'Exportação', 'Recuperação']],
 ] as const;
 

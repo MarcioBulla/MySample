@@ -5,13 +5,12 @@ import Dialog from './Dialog.astro';
 import Action from './Action.astro';
 import Empty from './Empty.astro';
 import Status from './Status.astro';
-import Icon from './Icon.astro';
 import Visibility from './Visibility.astro';
 import ReagentGrid from './ReagentGrid.astro';
 import LabelWorkspace from './LabelWorkspace.astro';
 import { fixture, templates } from '../routes';
 const { route, renderDialogs = false } = Astro.props;
-const benchRoutes = ['calculations', 'labels', 'print', 'genealogy', 'hermes'];
+const benchRoutes = ['calculations', 'labels', 'print', 'genealogy'];
 const { t, href } = getI18n(Astro.url.pathname);
 ---
 {renderDialogs ? <>
@@ -39,12 +38,5 @@ const { t, href } = getI18n(Astro.url.pathname);
     <PageTitle title={t('Genealogia')} description={t('Rastreabilidade entre porções físicas e suas origens.')} preview><Action href={href(fixture.sampleUrl)} icon="flask">{t('Abrir amostra de demonstração')}</Action></PageTitle>
     <section class="panel"><div class="panel-header"><h2>{t('Diagrama de relações')}</h2></div><Empty icon="tree" title={t('Nenhuma relação cadastrada')} description={t('Área reservada ao diagrama Mermaid ou a uma visualização interativa.')}/></section>
     <div class="fields two" style="margin-top:1rem"><section class="panel"><div class="panel-header"><h2>{t('Amostras pais')}</h2></div><Empty title={t('Sem amostras pais')}/></section><section class="panel"><div class="panel-header"><h2>{t('Amostras derivadas')}</h2></div><Empty title={t('Sem amostras derivadas')}/></section></div>
-  </>}
-  {route === 'hermes' && <>
-    <PageTitle title="Hermes" description={t('Fluxo de apoio editorial com aprovação do pesquisador.')} preview/>
-    <div class="split">
-      <section class="panel"><div class="panel-header"><h2>{t('Solicitação editorial')}</h2><Icon name="spark"/></div><div class="panel-body fields"><label>{t('Tipo de revisão')}<select><option>{t('Revisão de texto científico')}</option><option>{t('Assistência editorial')}</option><option>{t('Tradução')}</option></select></label><label>{t('Trecho para análise')}<textarea rows="7"></textarea></label><Action disabled primary>{t('Solicitar sugestão')}</Action></div></section>
-      <section class="panel"><div class="panel-header"><h2>{t('Aprovação manual')}</h2></div><Empty icon="spark" title={t('Sem sugestões')} description={t('As alterações sugeridas terão controles de revisão e aprovação.')}/><div class="panel-body actions"><Action disabled>{t('Aprovar')}</Action><Action disabled>{t('Descartar')}</Action></div></section>
-    </div>
   </>}
 </>}
