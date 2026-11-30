@@ -7,28 +7,34 @@ const { t } = getI18n(Astro.url.pathname);
   <header class="panel-header"><h2 id="label-settings-title">NIIMBOT D11-H</h2></header>
   <form class="panel-body stack" data-label-settings>
     <p class="muted">{t('As preferências são salvas neste navegador e aplicadas aos próximos trabalhos de impressão.')}</p>
-    <div class="fields two">
-      <fieldset class="label-choice-group">
-        <legend>{t('Tamanho padrão da etiqueta')}</legend>
-        {stockLengths.map(length => <label class="label-bullet-option"><input type="radio" name="length" value={length} checked={length === defaultLabelPreferences.length}/> 12 × {length} mm</label>)}
-      </fieldset>
-      <label>{t('Margem de segurança')} (mm)
-        <input type="number" name="safetyMargin" min="0" step="any" value={defaultLabelPreferences.safetyMargin} required/>
-      </label>
-      <label>{t('Densidade de impressão')}
-        <span class="density-slider">
-          <input type="range" name="density" min="1" max="5" step="1" value={defaultLabelPreferences.density} aria-label={t('Densidade de impressão')}/>
-          <output data-density-output>{defaultLabelPreferences.density}</output>
-        </span>
-      </label>
-      <fieldset class="label-choice-group">
-        <legend>{t('Formato de impressão')}</legend>
-        <label class="label-bullet-option"><input type="radio" name="profile" value="small" checked/> {t('0,5 mL')}</label>
-        <label class="label-bullet-option"><input type="radio" name="profile" value="large"/> {t('1,5 mL')} / {t('2,0 mL')}</label>
-        <label class="label-bullet-option"><input type="radio" name="profile" value="full"/> {t('Etiqueta inteira')}</label>
-      </fieldset>
+    <div class="label-settings-grid">
+      <div class="label-settings-group">
+        <h3>{t('Rolo')}</h3>
+        <fieldset class="label-choice-group">
+          <legend>{t('Tamanho padrão da etiqueta')}</legend>
+          {stockLengths.map(length => <label class="label-bullet-option"><input type="radio" name="length" value={length} checked={length === defaultLabelPreferences.length}/> 12 × {length} mm</label>)}
+        </fieldset>
+        <label class="label-setting-field">{t('Margem de segurança')} (mm)
+          <input type="number" name="safetyMargin" min="0" step="any" value={defaultLabelPreferences.safetyMargin} required/>
+        </label>
+        <label class="label-bullet-option"><input type="checkbox" name="applyDetectedSize" checked/> {t('Usar automaticamente o tamanho detectado do rolo')}</label>
+      </div>
+      <div class="label-settings-group">
+        <h3>{t('Impressão')}</h3>
+        <fieldset class="label-choice-group">
+          <legend>{t('Formato de impressão')}</legend>
+          <label class="label-bullet-option"><input type="radio" name="profile" value="small" checked/> {t('0,5 mL')}</label>
+          <label class="label-bullet-option"><input type="radio" name="profile" value="large"/> {t('1,5 mL')} / {t('2,0 mL')}</label>
+          <label class="label-bullet-option"><input type="radio" name="profile" value="full"/> {t('Etiqueta inteira')}</label>
+        </fieldset>
+        <label class="label-setting-field">{t('Densidade de impressão')}
+          <span class="density-slider">
+            <input type="range" name="density" min="1" max="5" step="1" value={defaultLabelPreferences.density} aria-label={t('Densidade de impressão')}/>
+            <output data-density-output>{defaultLabelPreferences.density}</output>
+          </span>
+        </label>
+      </div>
     </div>
-    <label class="label-bullet-option"><input type="checkbox" name="applyDetectedSize" checked/> {t('Usar automaticamente o tamanho detectado do rolo')}</label>
     <div class="actions"><button class="button primary" type="submit">{t('Salvar alterações')}</button></div>
     <p role="status" data-label-settings-status data-saved={t('Preferências salvas.')} data-error={t('Não foi possível salvar as preferências neste navegador.')} hidden></p>
   </form>
@@ -74,12 +80,26 @@ const { t } = getI18n(Astro.url.pathname);
 </script>
 
 <style>
+  .label-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(1.25rem, 4vw, 3rem);
+    max-width: 44rem;
+    padding-block: 1rem;
+  }
+  .label-settings-group { display: grid; align-content: start; gap: 1rem; min-width: 0; }
+  .label-settings-group h3 { margin: 0; padding-bottom: .45rem; border-bottom: 1px solid var(--line); }
+  .label-setting-field { display: grid; justify-items: start; gap: .35rem; }
+  .label-setting-field input[type="number"] { width: 6rem; }
+  @media (max-width: 620px) {
+    .label-settings-grid { grid-template-columns: minmax(0, 1fr); row-gap: 1.5rem; }
+  }
   .density-slider { display: flex; align-items: center; gap: .5rem; }
   .density-slider input { width: min(9rem, 100%); min-height: 1.5rem; padding: 0; accent-color: var(--accent); }
   .density-slider output { min-width: 1ch; color: var(--muted); font-variant-numeric: tabular-nums; }
   .label-choice-group { min-width: 0; display: grid; gap: .4rem; margin: 0; padding: 0; border: 0; }
   .label-choice-group legend { padding: 0 0 .4rem; }
-  .fields .label-bullet-option, .label-bullet-option { display: flex; align-items: center; gap: .5rem; width: fit-content; }
+  .label-bullet-option { display: flex; align-items: center; gap: .5rem; width: fit-content; }
   .label-bullet-option input { appearance: none; display: grid; place-content: center; flex: none; width: 1rem; height: 1rem; min-height: 0; padding: 0; margin: 0; border: 1px solid var(--muted); border-radius: 50%; cursor: pointer; }
   .label-bullet-option input:checked { border-color: var(--accent); }
   .label-bullet-option input:checked::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); }
