@@ -28,7 +28,8 @@ export const guide = [
 export const settings = [
   ['general', 'Geral', ['Preferências', 'Idioma', 'Aparência']],
   ['account', 'Conta', ['Perfil', 'Autenticação', 'Sessões']],
-  ['laboratory', 'Laboratório', ['Identificação de amostras', 'Modelos de etiqueta', 'Impressora', 'Scanner']],
+  ['laboratory', 'Laboratório', ['Identificação de amostras', 'Scanner']],
+  ['labels', 'Etiquetas', []],
   ['integrations', 'Integrações', ['Hermes', 'MCP', 'Forgejo']],
   ['data', 'Dados', ['Armazenamento', 'Backup', 'Exportação', 'Recuperação']],
 ] as const;

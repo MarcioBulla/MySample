@@ -1,5 +1,6 @@
 import { drawLabelArtwork } from './label-artwork';
 import type { LabelContent } from './label-artwork';
+import { defaultLabelPreferences } from './label-preferences';
 
 export interface TubeProfile {
   diameter: number;
@@ -9,10 +10,9 @@ export interface TubeProfile {
 
 const pixelsPerMillimetre = 300 / 25.4;
 const labelHeight = 12;
-const safetyMargin = 1.5;
 
 // Geometry and cylinder projection adapted from the standalone Label.zip preview.
-export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent) {
+export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent, safetyMargin = defaultLabelPreferences.safetyMargin) {
   const { diameter, height, bodyHeight } = tube;
   const circumference = Math.PI * diameter;
   const overlap = Math.max(0, length - circumference);

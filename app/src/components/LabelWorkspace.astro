@@ -4,6 +4,7 @@ import { fixture } from '../routes';
 import PageTitle from './PageTitle.astro';
 import LabelArtwork from './LabelArtwork.astro';
 import '../styles/label-workspace.css';
+import { defaultLabelPreferences, stockLengths } from '../label-preferences';
 
 const { t } = getI18n(Astro.url.pathname);
 // Nominal dimensions in millimetres from Label.zip. The gallery accepts additional container profiles.
@@ -12,8 +13,6 @@ const containers = [
   { name: 'Eppendorf', capacity: '1,5 mL', diameter: 10.8, height: 38.9, bodyHeight: 20 },
   { name: 'Eppendorf', capacity: '2,0 mL', diameter: 10.8, height: 40, bodyHeight: 32.3 },
 ];
-const stockLengths = [22, 30, 40];
-const defaultStockLength = 40;
 const lines = ['XXX-YYY-ZZZ-000', 'TAG000', 'LIN000'];
 const date = 'DD-MM-YY';
 const author = 'M. Bulla';
@@ -25,7 +24,7 @@ const author = 'M. Bulla';
       <fieldset class="stock-picker">
         <legend>{t('Tamanho da etiqueta')}</legend>
         <div class="stock-options">
-          {stockLengths.map(length => <label><input type="radio" name="stock-length" value={length} checked={length === defaultStockLength}/><span>12 × {length} mm</span></label>)}
+          {stockLengths.map(length => <label><input type="radio" name="stock-length" value={length} checked={length === defaultLabelPreferences.length}/><span>12 × {length} mm</span></label>)}
         </div>
       </fieldset>
       <label class="label-rotation">
@@ -105,6 +104,7 @@ const author = 'M. Bulla';
 </div>
 
 <script>
+  import { readLabelPreferences } from '../label-preferences';
   import { drawTubePreview } from '../label-preview';
   import type { TubeProfile } from '../label-preview';
   import { drawLabelArtwork, type LabelLines } from '../label-artwork';
@@ -128,6 +128,11 @@ const author = 'M. Bulla';
       date: workspace.dataset.labelDate ?? '',
       author: workspace.dataset.labelAuthor ?? '',
     };
+    const preferences = readLabelPreferences();
+    const preferredSize = workspace.querySelector<HTMLInputElement>(`[name="stock-length"][value="${preferences.length}"]`);
+    const preferredProfile = workspace.querySelector<HTMLInputElement>(`[name="print-profile"][value="${preferences.profile}"]`);
+    if (preferredSize) preferredSize.checked = true;
+    if (preferredProfile) preferredProfile.checked = true;
     const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
     let length = Number(stock?.value);
     previews[0].artwork.dataset.printArtwork = 'small';
@@ -136,7 +141,7 @@ const author = 'M. Bulla';
 
 
     const render = (preview: typeof previews[number]) => {
-      const { overlap, whiteBand, textEnd } = drawTubePreview(preview.canvas, preview.profile, length, preview.angle, preview.artwork, content);
+      const { overlap, whiteBand, textEnd } = drawTubePreview(preview.canvas, preview.profile, length, preview.angle, preview.artwork, content, preferences.safetyMargin);
       if (fullArtwork && preview === previews[0]) {
         fullArtwork.width = preview.artwork.width;
         fullArtwork.height = preview.artwork.height;

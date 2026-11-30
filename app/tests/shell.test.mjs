@@ -52,7 +52,7 @@ async function screenshot(page, name, fullPage = true) {
 }
 
 test('Astro startup and every built route', () => usePage(async page => {
-  assert.equal(routes.length, 114);
+  assert.equal(routes.length, 117);
   for (const route of routes) {
     await visit(page, route);
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);
@@ -183,6 +183,26 @@ test('mobile and tablet layouts keep actions available without horizontal overfl
   await screenshot(page, 'samples-mobile');
   await page.getByRole('banner').getByRole('button', { name: 'Nova amostra' }).click();
   assert.ok(await page.getByRole('dialog', { name: 'Nova amostra' }).isVisible());
+}));
+
+test('printer settings retain label defaults and update the safety margin', () => usePage(async page => {
+  await visit(page, '/labels');
+  await page.getByRole('button', { name: 'Status da impressora' }).click();
+  await page.getByRole('link', { name: 'Configurações de etiquetas' }).click();
+  await page.getByRole('radio', { name: '12 × 30 mm' }).check();
+  await page.getByLabel('Margem de segurança (mm)').fill('3');
+  await page.getByRole('slider', { name: 'Densidade de impressão' }).fill('4');
+  await page.getByRole('radio', { name: '1,5 mL / 2,0 mL' }).check();
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  assert.ok(await page.getByText('Preferências salvas.').isVisible());
+
+  await visit(page, '/labels');
+  assert.ok(await page.locator('[name="stock-length"][value="30"]').isChecked());
+  const firstPreview = page.locator('[data-label-simulation]').first();
+  const whiteBand = Number((await firstPreview.locator('[data-white-band]').textContent()).replace(',', '.'));
+  assert.ok(whiteBand >= 30 - Math.PI * 7.8 + 3);
+  await page.getByRole('button', { name: 'Baixar PDF' }).click();
+  assert.ok(await page.locator('[name="print-profile"][value="large"]').isChecked());
 }));
 
 test('Label gallery shows all tube sizes and rotates each preview independently', () => usePage(async page => {

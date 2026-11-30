@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 import { getI18n } from '../i18n';
 
-const { t } = getI18n(Astro.url.pathname);
+const { t, href } = getI18n(Astro.url.pathname);
 const copy = {
   connect: t('Conectar Bluetooth'),
   disconnect: t('Desconectar D11-H'),
@@ -40,7 +40,10 @@ const copy = {
     <span data-printer-alert aria-live="polite" hidden></span>
   </button>
   <section class="printer-popover panel-body stack" id="printer-status" popover aria-label={t('Status da impressora')}>
-    <h2>NIIMBOT D11-H</h2>
+    <div class="printer-heading">
+      <h2>NIIMBOT D11-H</h2>
+      <a class="icon-button" href={href('/settings/labels')} title={t('Configurações de etiquetas')} aria-label={t('Configurações de etiquetas')}><Icon name="settings" size={18}/></a>
+    </div>
     <dl class="printer-detail">
       <dt>Bluetooth</dt><dd data-printer-detail="connection">{copy.disconnectedShort}</dd>
       <dt>{t('Bateria')}</dt><dd data-printer-detail="battery">—</dd>
@@ -61,6 +64,7 @@ const copy = {
 </div>
 
 <script>
+  import { readLabelPreferences } from '../label-preferences';
   import { downloadTestLabelPdf } from '../label-artwork';
   const connect = document.querySelector<HTMLButtonElement>('[data-bluetooth-connect]');
   if (connect) {
@@ -206,7 +210,7 @@ const copy = {
           if (!connected) return;
           detectedSize = heartbeat.paperInserted === false || heartbeat.lidClosed === false ? undefined : size;
           if (topbarStock) topbarStock.textContent = detectedSize ? formatSize(detectedSize) : '';
-          if (detectedSize?.width === 12 && selectedStock()?.value !== String(detectedSize.length)) {
+          if (readLabelPreferences().applyDetectedSize && detectedSize?.width === 12 && selectedStock()?.value !== String(detectedSize.length)) {
             const length = String(detectedSize.length);
             const option = Array.from(stockOptions ?? []).find(option => option.value === length);
             if (option) {
@@ -303,7 +307,8 @@ const copy = {
                 if (densityInput && density !== undefined && densityMin !== undefined && densityMax !== undefined) {
                   densityInput.min = String(densityMin);
                   densityInput.max = String(densityMax);
-                  densityInput.value = String(density);
+                  const preferred = readLabelPreferences().density;
+                  densityInput.value = String(preferred >= densityMin && preferred <= densityMax ? preferred : density);
                 }
                 if (topbarStock) topbarStock.textContent = copy.stockReading;
                 sync();
@@ -389,6 +394,7 @@ const copy = {
   .printer-battery meter { width: 1.25rem; }
   .printer-popover:not(:popover-open) { display: none; }
   .printer-popover { position: fixed; inset: var(--top) 1rem auto auto; margin: 0; width: min(22rem, calc(100vw - 2rem)); max-height: calc(100dvh - var(--top) - 1rem); overflow: auto; border: 1px solid var(--line); border-radius: .8rem; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
+  .printer-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
   .printer-detail { display: grid; grid-template-columns: 1fr auto; gap: .35rem .75rem; }
   .printer-detail dd { margin: 0; text-align: right; }
   .printer-debug { max-height: 10rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

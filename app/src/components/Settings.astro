@@ -5,6 +5,7 @@ import PageTitle from './PageTitle.astro';
 import Dialog from './Dialog.astro';
 import Action from './Action.astro';
 import Status from './Status.astro';
+import LabelSettings from './LabelSettings.astro';
 const { section = 'general', renderDialogs = false } = Astro.props;
 const active = settings.find(([slug]) => slug === section) ?? settings[0];
 const descriptions: Record<string, string> = {
@@ -15,8 +16,6 @@ const descriptions: Record<string, string> = {
   Autenticação: 'Métodos de acesso e fatores de segurança.',
   Sessões: 'Dispositivos e revogação de sessões.',
   'Identificação de amostras': 'Formato dos identificadores físicos e códigos de leitura humana.',
-  'Modelos de etiqueta': 'Modelos e dimensões padrão de estoque.',
-  Impressora: 'Conexão e perfil da NIIMBOT D11-H.',
   Scanner: 'Câmera, Data Matrix e consulta por UID.',
   Hermes: 'Configuração de revisão editorial e tradução.',
   MCP: 'Acesso autorizado por escopo a registros científicos.',
@@ -31,10 +30,10 @@ const { t, href } = getI18n(Astro.url.pathname);
 {renderDialogs ? active[2].map((entry, index) => entry !== 'Aparência' && entry !== 'Hermes' && <Dialog id={`setting-${index}`} title={t(entry)}><p>{t(descriptions[entry])}</p>{entry === 'MCP' && <div class="note">{t('Serviço indisponível. A política de acesso será aplicada por usuário e escopo.')}</div>}</Dialog>) : <>
   <PageTitle title={t('Configurações')} description={t('Preferências, conta e opções do laboratório.')}/>
   <nav class="subnav" aria-label={t('Categorias de configuração')}>{settings.map(([slug, label]) => <a href={href(slug === 'general' ? '/settings' : `/settings/${slug}`)} aria-current={slug === section ? 'page' : undefined}>{t(label)}</a>)}</nav>
-  <section class="panel">
+  {section === 'labels' ? <LabelSettings/> : <section class="panel">
     <header class="panel-header"><h2>{t(active[1])}</h2></header>
     <div class="table-scroll"><table><thead><tr><th scope="col">{t('Opção')}</th><th scope="col">{t('Descrição')}</th><th scope="col">{t('Ação')}</th></tr></thead><tbody>
       {active[2].map((entry, index) => <tr><th scope="row">{t(entry)}</th><td>{t(descriptions[entry])}</td><td>{entry === 'Aparência' ? <div class="actions"><button class="button" data-theme-value="system" aria-pressed="true">{t('Sistema')}</button><button class="button" data-theme-value="light" aria-pressed="false">{t('Claro')}</button><button class="button" data-theme-value="dark" aria-pressed="false">{t('Escuro')}</button></div> : <div class="actions"><Status/>{entry === 'Hermes' ? <Action href={href('/hermes')}>{t('Abrir')}</Action> : <Action dialog={`setting-${index}`}>{t('Abrir')}</Action>}</div>}</td></tr>)}
     </tbody></table></div>
-  </section>
+  </section>}
 </>}
