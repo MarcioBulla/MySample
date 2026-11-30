@@ -65,6 +65,11 @@ const author = 'M. Bulla';
       </div>
       <canvas data-print-artwork="full" hidden></canvas>
       <img data-print-preview alt={t('Prévia para impressão')} style="max-width: 100%; height: auto; justify-self: start"/>
+      <ul class="label-overlap-legend muted small" aria-label={t('Legenda da prévia')}>
+        <li><span class="label-overlap-zone" aria-hidden="true"></span>{t('Área sobreposta')}</li>
+        <li><span class="label-safety-swatch" aria-hidden="true"></span>{t('Margem de segurança')}</li>
+        <li><span class="label-visible-swatch" aria-hidden="true"></span>{t('Área usada')}</li>
+      </ul>
       <div class="dialog-footer">
         <button class="button" value="cancel" formnovalidate autofocus>{t('Cancelar')}</button>
         <button class="button primary" type="button" data-confirm-browser-print hidden>{t('Baixar PDF')}</button>
