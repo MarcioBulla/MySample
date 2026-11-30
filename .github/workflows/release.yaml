@@ -72,7 +72,7 @@ jobs:
           export XDG_RUNTIME_DIR="/run/user/$(id -u)"
           export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           install -d "$HOME/.config/containers/systemd"
-          install -m 0644 quadlet/mysample.pod quadlet/mysample-web.container "$HOME/.config/containers/systemd/"
+          install -m 0644 quadlet/mysample.pod quadlet/mysample-web.container quadlet/mysample-state.volume "$HOME/.config/containers/systemd/"
           podman tag localhost/mysample-web:release localhost/mysample-web:current
           systemctl --user daemon-reload
           trap 'systemctl --user stop mysample-web.service mysample-pod.service' EXIT
@@ -80,7 +80,12 @@ jobs:
           systemctl --user restart mysample-web.service
           curl --fail --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 http://127.0.0.1:18084/release.json |
             jq --exit-status --arg commit "$GITHUB_SHA" '.commit == $commit'
+          curl --fail --silent --show-error http://127.0.0.1:18084/api/auth/status |
+            jq --exit-status '.hasAdmin == false and .user == null'
           for route in / /en/ /es/ /labels/; do
+            test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:18084$route")" = 303
+          done
+          for route in /login /en/login /es/login /catalog; do
             curl --fail --silent --show-error "http://127.0.0.1:18084$route" >/dev/null
           done
       - name: Publish tested image and signed release

@@ -52,6 +52,11 @@ const { t, href } = getI18n(Astro.url.pathname);
   <p id="search-empty" hidden>{t('Nenhum resultado.')}</p>
 </Dialog>
 <Dialog id="logout" title={t('Encerrar sessão')}>
-  <p>{t('Visualização do fluxo de saída. Nenhuma sessão autenticada está ativa neste protótipo.')}</p>
-  <div class="dialog-footer"><Action href={href('/login')}>{t('Ver página de entrada')}</Action></div>
+  <p data-logout-demo>{t('Visualização do fluxo de saída. Nenhuma sessão autenticada está ativa neste protótipo.')}</p>
+  <p data-logout-real hidden>{t('Deseja encerrar sua sessão neste navegador?')}</p>
+  <p role="alert" data-logout-error hidden>{t('Não foi possível encerrar a sessão.')}</p>
+  <div class="dialog-footer">
+    <Action href={href('/login')}>{t('Ver página de entrada')}</Action>
+    <button class="button primary" data-logout data-login-href={href('/login')} type="button" hidden>{t('Sair')}</button>
+  </div>
 </Dialog>

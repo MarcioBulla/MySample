@@ -81,8 +81,8 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
         {(!publicView && !standalone) && <details class="popover user-menu">
           <summary class="user-trigger" aria-label={t('Menu da conta')}><span class="avatar">MS</span><Icon name="caret" size={13}/></summary>
           <div class="menu-popover">
-            <div class="menu-profile"><strong>{t('Área de demonstração')}</strong><small>{t('Sem sessão autenticada')}</small></div>
-            <a href={href('/settings')}>{t('Configurações')}</a><a href={href('/auth-required')}>{t('Sessão necessária')}</a><a href={href('/access-denied')}>{t('Acesso negado')}</a><a href={href('/login')}>{t('Entrar')}</a><button type="button" data-dialog="logout">{t('Sair')}</button>
+            <div class="menu-profile"><strong data-account-name>{t('Área de demonstração')}</strong><small data-account-state data-admin-label={t('Administrador')}>{t('Sem sessão autenticada')}</small></div>
+            <a href={href('/settings')}>{t('Configurações')}</a><a data-account-demo href={href('/auth-required')}>{t('Sessão necessária')}</a><a data-account-demo href={href('/access-denied')}>{t('Acesso negado')}</a><a data-account-demo href={href('/login')}>{t('Entrar')}</a><button type="button" data-dialog="logout">{t('Sair')}</button>
           </div>
         </details>}
       </header>
@@ -96,6 +96,32 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
       document.addEventListener('astro:page-load', () => {
         shellBindings = new AbortController();
         const { signal } = shellBindings;
+        const account = document.querySelector('[data-account-name]');
+        const accountState = document.querySelector<HTMLElement>('[data-account-state]');
+        const logout = document.querySelector<HTMLButtonElement>('[data-logout]');
+        if (account && accountState && logout) {
+          void fetch('/api/auth/status', { cache: 'no-store', signal }).then(async response => {
+            if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) return;
+            const status = await response.json();
+            if (signal.aborted || typeof status.user?.username !== 'string') return;
+            account.textContent = status.user.username;
+            accountState.textContent = accountState.dataset.adminLabel ?? '';
+            document.querySelectorAll('[data-account-demo], [data-logout-demo], #logout a').forEach(node => node.setAttribute('hidden', ''));
+            logout.hidden = false;
+            document.querySelector('[data-logout-real]')?.removeAttribute('hidden');
+          }).catch(() => {});
+          logout.addEventListener('click', async () => {
+            logout.disabled = true;
+            try {
+              const response = await fetch('/api/auth/logout', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+              });
+              if (response.ok) return location.replace(logout.dataset.loginHref ?? '/login');
+            } catch {}
+            document.querySelector('[data-logout-error]')?.removeAttribute('hidden');
+            logout.disabled = false;
+          }, { signal });
+        }
         const root = document.documentElement;
         const store = (key: string, value: string) => {
           try { localStorage.setItem(key, value); } catch {}

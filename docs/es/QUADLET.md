@@ -32,9 +32,25 @@ curl -fsS http://127.0.0.1:18084/release.json
 
 El campo JSON `commit` debería coincidir con la revisión Git usada para construir la imagen.
 
+## Autenticación
+
+En el primer arranque, el backend genera un token privado de bootstrap de administrador, válido para un solo uso, en `/data/bootstrap-token`. Desde la cuenta sin privilegios del servicio, consultalo con el comando auxiliar del paquete y usalo en la interfaz para crear la primera cuenta de administrador:
+
+```sh
+./mysample bootstrap-token
+```
+
+El comando directo equivalente dentro del contenedor es:
+
+```sh
+podman exec mysample-web cat /data/bootstrap-token
+```
+
+El token se elimina después de usarlo. Las contraseñas de las cuentas se guardan como hashes scrypt. Las sesiones de inicio de sesión se almacenan en SQLite en el volumen persistente `mysample-state`. Las páginas privadas requieren autenticación; el catálogo sigue siendo público. La interfaz permite iniciar y cerrar sesión. Esta etapa no incluye passkeys ni TOTP.
+
 ## Releases firmados
 
-El repositorio público de GitHub está vacío por ahora y solo es un origen opcional de código. El workflow manual en `.github/workflows/release.yaml` publica un release únicamente cuando se activa explícitamente la entrada `publish`; el valor predeterminado es `false`. La publicación usa el entorno `mysample-releases`: la clave privada PEM Ed25519 se guarda en el secret `MYSAMPLE_RELEASE_PRIVATE_KEY`, y la clave pública PEM correspondiente, en la variable `MYSAMPLE_RELEASE_PUBLIC_KEY`. Las imágenes de GHCR son públicas.
+El repositorio público de GitHub aloja el código de MySample. Todavía no se publicó una versión firmada. El workflow manual en `.github/workflows/release.yaml` publica un release únicamente cuando se activa explícitamente la entrada `publish`; el valor predeterminado es `false`. La publicación usa el entorno `mysample-releases`: la clave privada PEM Ed25519 se guarda en el secret `MYSAMPLE_RELEASE_PRIVATE_KEY`, y la clave pública PEM correspondiente, en la variable `MYSAMPLE_RELEASE_PUBLIC_KEY`. Las imágenes de GHCR son públicas.
 
 El host conserva su propio archivo de clave pública de confianza. Fijá y revisá esa clave PEM de forma independiente antes de usar un release; no obtengas el material de confianza del mismo release que vas a verificar. Desde el checkout de MySample, comprobá una etiqueta y después aplicala explícitamente:
 

@@ -36,14 +36,14 @@ case "${1:-}" in
     fi
     revision=$(git -C "$project_dir" rev-parse HEAD)
     candidate="localhost/mysample-web:$revision"
-    git -C "$project_dir" archive "$revision" -- .containerignore Containerfile site.config.json quadlet/nginx.conf app |
+    git -C "$project_dir" archive "$revision" -- .containerignore Containerfile site.config.json app |
       podman build --build-arg "REVISION=$revision" --tag "$candidate" -
     if podman image exists "$image"; then
       podman tag "$image" "$previous"
     fi
     podman tag "$candidate" "$image"
     install -d "$quadlet_dir"
-    install -m 0644 "$project_dir/quadlet/mysample.pod" "$project_dir/quadlet/mysample-web.container" "$quadlet_dir/"
+    install -m 0644 "$project_dir/quadlet/mysample.pod" "$project_dir/quadlet/mysample-web.container" "$project_dir/quadlet/mysample-state.volume" "$quadlet_dir/"
     systemctl --user daemon-reload
     systemctl --user restart mysample-web.service
     attempts=0
@@ -61,6 +61,9 @@ case "${1:-}" in
     lock_maintenance
     podman tag "$previous" "$image"
     systemctl --user restart mysample-web.service
+    ;;
+  bootstrap-token)
+    exec podman exec mysample-web cat /data/bootstrap-token
     ;;
   check-update)
     shift
@@ -86,7 +89,7 @@ case "${1:-}" in
     systemctl --user stop mysample-web.service mysample-pod.service
     ;;
   *)
-    printf '%s\n' 'Usage: ./mysample {install|check-update|update|rollback|status|logs|stop}' >&2
+    printf '%s\n' 'Usage: ./mysample {install|bootstrap-token|check-update|update|rollback|status|logs|stop}' >&2
     exit 2
     ;;
 esac

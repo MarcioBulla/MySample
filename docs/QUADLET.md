@@ -32,9 +32,25 @@ curl -fsS http://127.0.0.1:18084/release.json
 
 The JSON `commit` should match the Git revision used for the image.
 
+## Authentication
+
+On first startup, the backend generates a private, one-time administrator bootstrap token at `/data/bootstrap-token`. As the rootless service account, read it with the package helper and use it in the interface to create the first administrator account:
+
+```sh
+./mysample bootstrap-token
+```
+
+The equivalent direct container command is:
+
+```sh
+podman exec mysample-web cat /data/bootstrap-token
+```
+
+The token is removed after it is used. Account passwords are stored as scrypt hashes. Login sessions are stored in SQLite on the persistent `mysample-state` volume. Private pages require authentication; the catalog remains public. The interface provides login and logout. Passkeys and TOTP are not included in this increment.
+
 ## Signed releases
 
-The public GitHub repository is currently empty and is only an optional code origin. The manual workflow at `.github/workflows/release.yaml` publishes a release only when its `publish` input is explicitly enabled; the default is `false`. Publishing uses the `mysample-releases` environment, with the Ed25519 PEM private key stored in the `MYSAMPLE_RELEASE_PRIVATE_KEY` secret and the matching PEM public key in the `MYSAMPLE_RELEASE_PUBLIC_KEY` variable. GHCR images are public.
+The public GitHub repository hosts the MySample source. No signed release has been published yet. The manual workflow at `.github/workflows/release.yaml` publishes a release only when its `publish` input is explicitly enabled; the default is `false`. Publishing uses the `mysample-releases` environment, with the Ed25519 PEM private key stored in the `MYSAMPLE_RELEASE_PRIVATE_KEY` secret and the matching PEM public key in the `MYSAMPLE_RELEASE_PUBLIC_KEY` variable. GHCR images are public.
 
 The host keeps its own trusted public key file. Pin and review that PEM key independently before using a release; do not fetch trust material from the same release being verified. From the MySample checkout, check a tag and then explicitly apply it:
 

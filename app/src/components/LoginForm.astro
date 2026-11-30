@@ -1,0 +1,80 @@
+---
+import { getI18n } from '../i18n';
+const { t, href } = getI18n(Astro.url.pathname);
+const errors = {
+  'invalid-input': t('Confira o usuário e a senha.'),
+  'invalid-token': t('O token de primeiro acesso é inválido.'),
+  'already-configured': t('A conta de administrador já foi criada. Recarregue a página para entrar.'),
+  'invalid-credentials': t('Usuário ou senha incorretos.'),
+  'too-many-attempts': t('Muitas tentativas. Aguarde um minuto.'),
+  unavailable: t('O serviço de login está indisponível.'),
+};
+---
+<form class="stack" method="post" data-login-form data-home={href('/')} data-errors={JSON.stringify(errors)}>
+  <p class="muted" data-login-offline>{t('O serviço de login está indisponível.')}</p>
+  <p class="note" data-login-setup hidden>{t('Para criar o administrador, execute o comando no host e cole o token de primeiro acesso. Use uma senha de pelo menos 12 caracteres.')} <code>./mysample bootstrap-token</code></p>
+  <fieldset class="fields" data-login-fields disabled>
+    <label>{t('Usuário')}<input name="username" autocomplete="username" required maxlength="64" pattern="[A-Za-z0-9._@\\-]+"/></label>
+    <label>{t('Senha')}<input name="password" type="password" autocomplete="current-password" required maxlength="256"/></label>
+    <label data-bootstrap-token hidden>{t('Token de primeiro acesso')}<input name="token" type="password" autocomplete="off" spellcheck="false" maxlength="128" disabled/></label>
+    <button class="button primary" type="submit" data-login-action data-login-label={t('Entrar')} data-setup-label={t('Criar administrador')}>{t('Entrar')}</button>
+  </fieldset>
+  <p role="alert" data-login-error hidden></p>
+</form>
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-login-form]');
+    if (!form) return;
+    const fields = form.querySelector<HTMLFieldSetElement>('[data-login-fields]');
+    const offline = form.querySelector<HTMLElement>('[data-login-offline]');
+    const setupHint = form.querySelector<HTMLElement>('[data-login-setup]');
+    const tokenLabel = form.querySelector<HTMLElement>('[data-bootstrap-token]');
+    const token = form.elements.namedItem('token') as HTMLInputElement;
+    const password = form.elements.namedItem('password') as HTMLInputElement;
+    const submit = form.querySelector<HTMLButtonElement>('[data-login-action]');
+    const error = form.querySelector<HTMLElement>('[data-login-error]');
+    const errors = JSON.parse(form.dataset.errors ?? '{}');
+    if (!fields || !offline || !setupHint || !tokenLabel || !submit || !error) return;
+    let setup = false;
+
+    const next = new URLSearchParams(location.search).get('next');
+    const target = next && /^\/(?!\/)[^\\\u0000-\u001f]*$/.test(next) &&
+      new URL(next, location.origin).origin === location.origin ? next : form.dataset.home ?? '/';
+
+    void fetch('/api/auth/status', { cache: 'no-store' }).then(async response => {
+      if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) return;
+      const status = await response.json();
+      if (status.user) return location.replace(target);
+      setup = !status.hasAdmin;
+      setupHint.hidden = !setup;
+      tokenLabel.hidden = !setup;
+      token.disabled = !setup;
+      token.required = setup;
+      password.minLength = setup ? 12 : 1;
+      password.autocomplete = setup ? 'new-password' : 'current-password';
+      submit.textContent = setup ? submit.dataset.setupLabel ?? '' : submit.dataset.loginLabel ?? '';
+      offline.hidden = true;
+      fields.disabled = false;
+    }).catch(() => {});
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (fields.disabled) return;
+      const data = Object.fromEntries(new FormData(form));
+      fields.disabled = true;
+      error.hidden = true;
+      try {
+        const response = await fetch(`/api/auth/${setup ? 'setup' : 'login'}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+        });
+        if (response.ok) return location.replace(target);
+        const body = await response.json();
+        error.textContent = errors[body.error] ?? errors.unavailable;
+      } catch {
+        error.textContent = errors.unavailable;
+      }
+      error.hidden = false;
+      fields.disabled = false;
+    });
+  });
+</script>

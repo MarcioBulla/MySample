@@ -6,6 +6,7 @@ ContainerName=mysample-web
 Image=localhost/mysample-web:current
 Pull=never
 Pod=mysample.pod
+Volume=mysample-state.volume:/data:U
 ReadOnly=true
 Tmpfs=/tmp:rw,nosuid,nodev,noexec,mode=1777,size=16m
 DropCapability=all

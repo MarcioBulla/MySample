@@ -12,6 +12,7 @@ import SampleRecord from '../components/SampleRecord.astro';
 import Bench from '../components/Bench.astro';
 import Settings from '../components/Settings.astro';
 import Guide from '../components/Guide.astro';
+import LoginForm from '../components/LoginForm.astro';
 import { getI18n } from '../i18n';
 import { fixture, guide, settings } from '../routes';
 
@@ -76,10 +77,9 @@ const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
     <div class="split"><section class="panel"><div class="panel-header"><h2>{t('Visualização científica')}</h2></div><Empty title={t('Sem dados disponíveis')} description={t('Figuras e dados selecionados para publicação terão espaço aqui.')}/></section><section class="panel"><div class="panel-header"><h2>{t('Arquivos autorizados')}</h2></div><Empty title={t('Sem arquivos publicados')}><Action disabled>{t('Baixar arquivo')}</Action></Empty></section></div>
   </>}
   {standalone && <section class="panel login-panel">
-    <div class="panel-body"><Status/><h1>{t(title)}</h1>
+    <div class="panel-body">{route !== 'login' && <Status/>}<h1>{t(title)}</h1>
       {route === 'login' ? <>
-        <p class="muted">{t('A autenticação será integrada em uma etapa posterior.')}</p>
-        <div class="fields"><label>{t('E-mail')}<input type="email" autocomplete="username" placeholder={t('nome@exemplo.com')} disabled/></label><label>{t('Senha')}<input type="password" autocomplete="current-password" disabled/></label><Action disabled primary>{t('Entrar')}</Action><Action disabled>{t('Usar chave de acesso')}</Action></div>
+        <LoginForm/>
         <Action href={href('/catalog')}>{t('Consultar catálogo público')}</Action>
       </> : <>
         <p>{t(route === 'auth-required' ? 'Esta é a interface prevista para páginas que exigem uma sessão.' : 'Esta é a interface prevista para registros protegidos por permissões.')}</p>

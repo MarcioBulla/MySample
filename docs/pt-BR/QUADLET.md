@@ -32,9 +32,25 @@ curl -fsS http://127.0.0.1:18084/release.json
 
 O campo JSON `commit` deve corresponder à revisão Git usada na imagem.
 
+## Autenticação
+
+Na primeira inicialização, o backend gera um token privado de bootstrap do administrador, válido para um único uso, em `/data/bootstrap-token`. Como a conta rootless do serviço, leia-o com o comando auxiliar do pacote e use-o na interface para criar a primeira conta de administrador:
+
+```sh
+./mysample bootstrap-token
+```
+
+O comando direto equivalente no contêiner é:
+
+```sh
+podman exec mysample-web cat /data/bootstrap-token
+```
+
+O token é removido após o uso. As senhas do administrador são armazenadas como hashes scrypt. As sessões de login ficam em SQLite no volume persistente `mysample-state`. As páginas privadas exigem autenticação; o catálogo continua público. A interface oferece login e logout. Passkeys e TOTP não fazem parte desta etapa.
+
 ## Releases assinados
 
-O repositório público do GitHub está vazio no momento e é apenas uma origem opcional de código. O workflow manual em `.github/workflows/release.yaml` só publica um release quando a entrada `publish` é explicitamente ativada; o padrão é `false`. A publicação usa o ambiente `mysample-releases`: a chave privada PEM Ed25519 fica no secret `MYSAMPLE_RELEASE_PRIVATE_KEY`, e a chave pública PEM correspondente fica na variável `MYSAMPLE_RELEASE_PUBLIC_KEY`. As imagens no GHCR são públicas.
+O repositório público do GitHub hospeda o código do MySample. Ainda não há release assinada publicada. O workflow manual em `.github/workflows/release.yaml` só publica um release quando a entrada `publish` é explicitamente ativada; o padrão é `false`. A publicação usa o ambiente `mysample-releases`: a chave privada PEM Ed25519 fica no secret `MYSAMPLE_RELEASE_PRIVATE_KEY`, e a chave pública PEM correspondente fica na variável `MYSAMPLE_RELEASE_PUBLIC_KEY`. As imagens no GHCR são públicas.
 
 O host mantém seu próprio arquivo de chave pública confiável. Fixe e revise essa chave PEM de forma independente antes de usar um release; não busque o material de confiança no mesmo release que será verificado. No checkout do MySample, confira uma tag e depois aplique-a explicitamente:
 

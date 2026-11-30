@@ -1,5 +1,9 @@
 import { fileURLToPath } from "node:url";
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createMySampleServer } from '../server/index.mjs';
 import { build, preview } from 'astro';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
@@ -58,6 +62,74 @@ test('Astro startup and every built route', () => usePage(async page => {
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);
   }
 }));
+
+test('server bootstraps the administrator and protects private routes', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'mysample-auth-test-'));
+  const probe = createServer();
+  await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise(resolve => probe.close(resolve));
+  const endpoint = `http://127.0.0.1:${port}`;
+  const options = {
+    directory, webRoot: fileURLToPath(new URL('dist/', appRoot)),
+    publicOrigin: 'https://mysample.marciobulla.com', localOrigin: endpoint,
+  };
+  let app = createMySampleServer(options);
+  const credentials = { username: 'test-admin', password: 'temporary-test-password' };
+  const request = (action, body, headers = {}) => fetch(endpoint + '/api/auth/' + action, {
+    method: 'POST', headers: { connection: 'close', origin: endpoint, 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+  try {
+    await new Promise(resolve => app.listen(port, '127.0.0.1', resolve));
+    const restricted = await fetch(endpoint + '/es/settings/labels?test=1', { redirect: 'manual' });
+    assert.equal(restricted.status, 303);
+    const login = new URL(restricted.headers.get('location'), endpoint);
+    assert.equal(login.pathname, '/es/login');
+    assert.equal(login.searchParams.get('next'), '/es/settings/labels?test=1');
+    assert.equal((await fetch(endpoint + '/catalog/')).status, 200);
+    assert.equal((await fetch(endpoint + '/_astro/%2e%2e%2fsettings/index.html', { redirect: 'manual' })).status, 400);
+    assert.equal((await request('setup', credentials, { origin: 'https://unrelated.invalid' })).status, 403);
+    assert.equal((await request('setup', { ...credentials, token: 'invalid' })).status, 403);
+    const tokenPath = join(directory, 'bootstrap-token');
+    const bootstrapToken = (await readFile(tokenPath, 'utf8')).trim();
+    await usePage(async page => {
+      await page.goto(endpoint + '/labels/');
+      await page.waitForURL('**/login?**');
+      await page.getByLabel('Usuário').fill(credentials.username);
+      await page.getByLabel('Senha').fill(credentials.password);
+      await page.getByLabel('Token de primeiro acesso').fill(bootstrapToken);
+      await page.getByRole('button', { name: 'Criar administrador' }).click();
+      await page.getByRole('heading', { name: 'Simulação de Etiqueta', exact: true }).waitFor();
+      await assert.rejects(readFile(tokenPath), { code: 'ENOENT' });
+      assert.equal((await request('setup', { ...credentials, token: bootstrapToken })).status, 409);
+      await page.getByLabel('Menu da conta').click();
+      await page.getByText(credentials.username, { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Sair', exact: true }).click();
+      await page.getByRole('dialog', { name: 'Encerrar sessão' }).getByRole('button', { name: 'Sair', exact: true }).click();
+      await page.getByRole('button', { name: 'Entrar', exact: true }).waitFor();
+      await page.goto(endpoint + '/settings/');
+      await page.waitForURL('**/login?**');
+    });
+    assert.equal((await request('login', { ...credentials, password: 'incorrect' })).status, 401);
+    const loginResponse = await request('login', credentials);
+    assert.equal(loginResponse.status, 200);
+    const responseCookie = loginResponse.headers.get('set-cookie');
+    assert.match(responseCookie, /HttpOnly; SameSite=Strict/);
+    const cookie = responseCookie.split(';')[0];
+    await new Promise(resolve => app.close(resolve));
+    app = createMySampleServer(options);
+    await new Promise(resolve => app.listen(port, '127.0.0.1', resolve));
+    const authenticated = await fetch(endpoint + '/labels/', { headers: { cookie, connection: 'close' }, redirect: 'manual' });
+    assert.equal(authenticated.status, 200);
+    assert.equal(authenticated.headers.get('cache-control'), 'no-store');
+    assert.equal((await request('logout', {}, { cookie })).status, 200);
+    assert.equal((await fetch(endpoint + '/labels/', { headers: { cookie, connection: 'close' }, redirect: 'manual' })).status, 303);
+  } finally {
+    if (app.listening) await new Promise(resolve => app.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 test('workspace, mobile header and catalog share the SVG logo and favicon', () => usePage(async page => {
   for (const [path, selector] of [['/', '.sidebar .brand-mark'], ['/', '.mobile-brand img'], ['/catalog', '.public-brand .brand-mark']]) {

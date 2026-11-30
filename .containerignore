@@ -8,5 +8,3 @@ app/.astro
 app/dist
 app/test-results
 app/.env*
-!quadlet/
-!quadlet/nginx.conf
