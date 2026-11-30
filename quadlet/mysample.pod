@@ -3,4 +3,5 @@ Description=MySample application pod
 
 [Pod]
 PodName=mysample
+ExitPolicy=continue
 PublishPort=127.0.0.1:18084:8080
