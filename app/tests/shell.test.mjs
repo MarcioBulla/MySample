@@ -260,7 +260,7 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
   await screenshot(page, 'label');
   await visit(page, '/print');
-  assert.ok(await page.getByRole('heading', { level: 1, name: 'Label' }).isVisible());
+  assert.ok(await page.getByRole('heading', { level: 1, name: 'Simulação de Etiqueta' }).isVisible());
   await visit(page, '/settings/integrations');
   await page.getByRole('row', { name: /MCP/ }).getByRole('button', { name: 'Abrir' }).click();
   assert.ok(await page.getByRole('dialog', { name: 'MCP' }).isVisible());

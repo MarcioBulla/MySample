@@ -306,7 +306,7 @@ export const componentMessages: Record<string, readonly [string, string]> = {
   "Processamento": ["Processing", "Procesamiento"],
   "Cálculo": ["Calculation", "Cálculo"],
   "Etiqueta": ["Label", "Etiqueta"],
-  "Label": ["Label", "Label"],
+  "Simulação de Etiqueta": ["Label Simulation", "Simulación de etiquetas"],
   "Hermes": ["Hermes", "Hermes"],
   "MCP": ["MCP", "MCP"],
   "Forgejo": ["Forgejo", "Forgejo"],
