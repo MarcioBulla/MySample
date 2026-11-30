@@ -2,9 +2,18 @@
 set -eu
 
 project_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-quadlet_dir="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+quadlet_dir="$config_dir/containers/systemd"
+if [ -z "${CONTAINERS_STORAGE_CONF:-}" ] && [ -f "$config_dir/mysample/storage.conf" ]; then
+    export CONTAINERS_STORAGE_CONF="$config_dir/mysample/storage.conf"
+fi
 image=localhost/mysample-web:current
 previous=localhost/mysample-web:previous
+
+lock_maintenance() {
+    exec 9>"${XDG_RUNTIME_DIR:?Run under the systemd user session}/mysample-maintenance.lock"
+    flock -n 9
+}
 
 case "${1:-}" in
   install)
@@ -12,6 +21,7 @@ case "${1:-}" in
       printf '%s\n' 'Run the installer as the rootless service account.' >&2
       exit 1
     fi
+    lock_maintenance
     command -v curl >/dev/null
     command -v ss >/dev/null
     systemctl --user show-environment >/dev/null
@@ -48,8 +58,22 @@ case "${1:-}" in
     done
     ;;
   rollback)
+    lock_maintenance
     podman tag "$previous" "$image"
     systemctl --user restart mysample-web.service
+    ;;
+  check-update)
+    shift
+    exec python3 "$project_dir/scripts/release_update.py" check "$@"
+    ;;
+  update)
+    shift
+    storage_env=
+    if [ -n "${CONTAINERS_STORAGE_CONF:-}" ]; then
+        storage_env="--setenv=CONTAINERS_STORAGE_CONF=$CONTAINERS_STORAGE_CONF"
+    fi
+    exec systemd-run --user --unit=mysample-update --wait --pipe --collect \
+      ${storage_env:+"$storage_env"} python3 "$project_dir/scripts/release_update.py" apply "$@"
     ;;
   status)
     systemctl --user status mysample-pod.service mysample-web.service
@@ -58,10 +82,11 @@ case "${1:-}" in
     journalctl --user -u mysample-web.service -n 100 --no-pager
     ;;
   stop)
+    lock_maintenance
     systemctl --user stop mysample-web.service mysample-pod.service
     ;;
   *)
-    printf '%s\n' 'Usage: ./mysample {install|rollback|status|logs|stop}' >&2
+    printf '%s\n' 'Usage: ./mysample {install|check-update|update|rollback|status|logs|stop}' >&2
     exit 2
     ;;
 esac

@@ -1,0 +1,73 @@
+---
+import { getI18n } from '../i18n';
+import app from '../../package.json';
+const { t, href } = getI18n(Astro.url.pathname);
+---
+<section class="panel" aria-labelledby="update-settings-title">
+  <header class="panel-header"><h2 id="update-settings-title">{t('Atualizações do sistema')}</h2></header>
+  <div class="panel-body stack">
+    <dl class="label-measurements">
+      <div><dt>{t('Versão instalada')}</dt><dd>{app.version}</dd></div>
+      <div><dt>{t('Revisão instalada')}</dt><dd data-installed-revision>—</dd></div>
+      <div><dt>{t('Última versão publicada')}</dt><dd data-published-version>—</dd></div>
+    </dl>
+    <div class="actions">
+      <button class="button" type="button" data-check-release>{t('Buscar atualizações')}</button>
+      <a class="button" href={href('/guide/updates')}>{t('Ajuda')}</a>
+      <a class="button" href="https://github.com/MarcioBulla/MySample/releases">{t('Ver versões no GitHub')}</a>
+    </div>
+    <p role="status" data-update-status
+      data-empty={t('Ainda não há uma versão publicada.')}
+      data-error={t('Não foi possível consultar as versões agora.')} hidden></p>
+    <div class="note">
+      <p>{t('A instalação e a reversão são executadas pela conta rootless no host. A atualização exige a chave pública de assinatura validada pelo operador.')}</p>
+      <pre tabindex="0"><code>./mysample check-update &lt;tag&gt; --public-key /path/to/release-key.pem
+./mysample update &lt;tag&gt; --public-key /path/to/release-key.pem
+./mysample rollback</code></pre>
+    </div>
+  </div>
+</section>
+<script>
+  const revision = document.querySelector('[data-installed-revision]');
+  const published = document.querySelector('[data-published-version]');
+  const check = document.querySelector<HTMLButtonElement>('[data-check-release]');
+  const status = document.querySelector<HTMLElement>('[data-update-status]');
+  if (revision) {
+    void fetch('/release.json', { cache: 'no-store' }).then(async response => {
+      if (!response.ok) return;
+      const release = await response.json();
+      if (typeof release.commit === 'string' && /^[a-f0-9]{40}$/.test(release.commit)) {
+        revision.textContent = release.commit.slice(0, 12);
+        revision.setAttribute('title', release.commit);
+      }
+    }).catch(() => {});
+  }
+  check?.addEventListener('click', async () => {
+    if (!status || !published) return;
+    check.disabled = true;
+    status.hidden = true;
+    published.textContent = '—';
+    try {
+      const response = await fetch('https://api.github.com/repos/MarcioBulla/MySample/releases/latest', {
+        signal: AbortSignal.timeout(8000),
+      });
+      if (response.status === 404) {
+        status.textContent = status.dataset.empty ?? '';
+        status.hidden = false;
+        return;
+      }
+      if (!response.ok) throw new Error('Release lookup failed');
+      const release = await response.json();
+      if (typeof release.tag_name !== 'string') throw new Error('Invalid release response');
+      published.textContent = release.tag_name;
+    } catch {
+      status.textContent = status.dataset.error ?? '';
+      status.hidden = false;
+    } finally {
+      check.disabled = false;
+    }
+  });
+</script>
+<style>
+  pre { overflow: auto; }
+</style>

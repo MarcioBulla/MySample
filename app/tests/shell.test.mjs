@@ -52,7 +52,7 @@ async function screenshot(page, name, fullPage = true) {
 }
 
 test('Astro startup and every built route', () => usePage(async page => {
-  assert.equal(routes.length, 117);
+  assert.equal(routes.length, 123);
   for (const route of routes) {
     await visit(page, route);
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);
@@ -183,6 +183,19 @@ test('mobile and tablet layouts keep actions available without horizontal overfl
   await screenshot(page, 'samples-mobile');
   await page.getByRole('banner').getByRole('button', { name: 'Nova amostra' }).click();
   assert.ok(await page.getByRole('dialog', { name: 'Nova amostra' }).isVisible());
+}));
+
+test('update settings display the running commit and published version', () => usePage(async page => {
+  const commit = 'a'.repeat(40);
+  await page.route('**/release.json', route => route.fulfill({ json: { commit } }));
+  await page.route('https://api.github.com/repos/MarcioBulla/MySample/releases/latest',
+    route => route.fulfill({ json: { tag_name: 'v1.0.1' } }));
+  await visit(page, '/settings/updates');
+  await page.locator('[data-installed-revision][title="' + commit + '"]').waitFor();
+  await page.getByRole('button', { name: 'Buscar atualizações' }).click();
+  await page.getByText('v1.0.1', { exact: true }).waitFor();
+  await page.getByRole('main').getByRole('link', { name: 'Ajuda', exact: true }).click();
+  await page.locator('[data-help-diagram] svg').waitFor();
 }));
 
 test('printer settings retain label defaults and update the safety margin', () => usePage(async page => {
@@ -417,9 +430,9 @@ test('localized static routes set the document language and preserve the current
   assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [prefix, workspace, tools, guide, settings] of [
-    ['', 'Área de trabalho', 'Ferramentas', 'Guia', 'Configurações'],
-    ['/en', 'Workspace', 'Tools', 'Guide', 'Settings'],
-    ['/es', 'Espacio de trabajo', 'Herramientas', 'Guía', 'Configuración'],
+    ['', 'Área de trabalho', 'Ferramentas', 'Ajuda', 'Configurações'],
+    ['/en', 'Workspace', 'Tools', 'Help', 'Settings'],
+    ['/es', 'Espacio de trabajo', 'Herramientas', 'Ayuda', 'Configuración'],
   ]) {
     await visit(page, prefix + '/');
     const sidebar = page.locator('.sidebar nav');

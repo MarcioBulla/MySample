@@ -32,6 +32,19 @@ curl -fsS http://127.0.0.1:18084/release.json
 
 O campo JSON `commit` deve corresponder à revisão Git usada na imagem.
 
+## Releases assinados
+
+O repositório público do GitHub está vazio no momento e é apenas uma origem opcional de código. O workflow manual em `.github/workflows/release.yaml` só publica um release quando a entrada `publish` é explicitamente ativada; o padrão é `false`. A publicação usa o ambiente `mysample-releases`: a chave privada PEM Ed25519 fica no secret `MYSAMPLE_RELEASE_PRIVATE_KEY`, e a chave pública PEM correspondente fica na variável `MYSAMPLE_RELEASE_PUBLIC_KEY`. As imagens no GHCR são públicas.
+
+O host mantém seu próprio arquivo de chave pública confiável. Fixe e revise essa chave PEM de forma independente antes de usar um release; não busque o material de confiança no mesmo release que será verificado. No checkout do MySample, confira uma tag e depois aplique-a explicitamente:
+
+```sh
+./mysample check-update v1.0.0 --public-key /abs/file.pem
+./mysample update v1.0.0 --public-key /abs/file.pem
+```
+
+`check-update` verifica a assinatura do release e o digest da imagem sem aplicar a atualização. `update` verifica ambos novamente, salva a imagem atual para rollback, instala a imagem da tag e reinicia o serviço; em seguida, verifica a saúde do serviço. Se a validação de saúde falhar, restaura a imagem salva e recupera o serviço anterior. Revise a tag e a chave antes de executar qualquer comando. Esses comandos não fazem deploy automático no ColdLab e não há processo de atualização automática.
+
 ## Revisão antes da instalação
 
 Revise o diff do Git antes da instalação. Forgejo é uma origem de código opcional; a instalação Quadlet local e a entrega estática atual via Forgejo são caminhos independentes. Preserve o histórico Git independente do MySample.

@@ -4,7 +4,7 @@
 
 ## Português do Brasil
 
-MySample reúne documentação científica e fichas de amostras em uma interface Astro. A Fase 1 inclui grupos, modelos, editor, Label, Guia e catálogo. Os formulários demonstram os fluxos, e os dados são fictícios.
+MySample reúne documentação científica e fichas de amostras em uma interface Astro. A Fase 1 inclui grupos, modelos, editor, Simulação de Etiqueta, Ajuda e catálogo. Os formulários demonstram os fluxos, e os dados são fictícios.
 
 No ambiente local, o português usa `/`, o inglês usa `/en/` e o espanhol da Argentina usa `/es/`. O seletor no cabeçalho mantém a página atual ao trocar de idioma.
 
@@ -12,7 +12,7 @@ No ambiente local, o português usa `/`, o inglês usa `/en/` e o espanhol da Ar
 
 ## English
 
-MySample brings scientific documentation and sample records together in an Astro interface. Phase 1 includes groups, templates, an editor, Label, the Guide and a catalog. The forms demonstrate workflows using fictional data.
+MySample brings scientific documentation and sample records together in an Astro interface. Phase 1 includes groups, templates, an editor, Label Simulation, Help and a catalog. The forms demonstrate workflows using fictional data.
 
 Locally, Brazilian Portuguese uses `/`, English uses `/en/` and Argentine Spanish uses `/es/`. The header language selector keeps you on the current page.
 
@@ -20,7 +20,7 @@ Locally, Brazilian Portuguese uses `/`, English uses `/en/` and Argentine Spanis
 
 ## Español (Argentina)
 
-MySample reúne documentación científica y fichas de muestras en una interfaz Astro. La fase 1 incluye grupos, plantillas, un editor, Label, la Guía y un catálogo. Los formularios muestran los flujos con datos ficticios.
+MySample reúne documentación científica y fichas de muestras en una interfaz Astro. La fase 1 incluye grupos, plantillas, un editor, Simulación de etiquetas, Ayuda y un catálogo. Los formularios muestran los flujos con datos ficticios.
 
 En el entorno local, el portugués de Brasil usa `/`, el inglés usa `/en/` y el español de Argentina usa `/es/`. El selector del encabezado conserva la página actual al cambiar de idioma.
 

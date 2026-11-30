@@ -3,6 +3,7 @@ import { getI18n } from '../i18n';
 import { guide } from '../routes';
 import PageTitle from './PageTitle.astro';
 import Action from './Action.astro';
+import HelpDiagram from './HelpDiagram.astro';
 const { topic = 'introduction' } = Astro.props;
 const current = guide.find(([slug]) => slug === topic)?.[1] ?? 'Introdução';
 const contents: Record<string, [string, string, string]> = {
@@ -14,18 +15,19 @@ const contents: Record<string, [string, string, string]> = {
   'characterizations': ['Registros sob demanda', 'Abra a ficha e explore o formulário de caracterização. Uma caracterização descreve uma amostra existente.', '/samples/sample01/characterizations'],
   'genealogy': ['Porções físicas', 'A genealogia representará origem e derivados. Uma porção retida separadamente receberá identidade própria.', '/genealogy'],
   'label-studio': ['Layout da etiqueta', 'A interface mostra o estoque, orientação e aplicação no tubo. O Data Matrix deverá codificar somente o UID.', '/labels'],
-  'printing': ['Conferência', 'A prévia da etiqueta está no módulo Label. A NIIMBOT D11-H é a impressora de referência para a integração futura.', '/labels'],
+  'printing': ['Conferência', 'Na Simulação de Etiqueta, confira o tamanho e o formato. Baixe o PDF ou conecte a NIIMBOT D11-H por Bluetooth para imprimir.', '/labels'],
+  'updates': ['Instalar uma versão', 'Consulte a versão publicada em Configurações e execute a atualização na conta rootless do host. O atualizador verifica a assinatura e restaura a imagem anterior se a nova revisão falhar na verificação de saúde.', '/settings/updates'],
   'scanner': ['Leitura e consulta', 'O botão Escanear abre a interface com espaços reservados para câmera, arquivo e consulta por UID.', '/'],
   'privacy': ['Publicação explícita', 'O padrão é Privado. A prévia do catálogo usa uma página editorial separada. Os exemplos científicos do laboratório ficam fora do catálogo.', '/catalog'],
   'files': ['Arquivos científicos', 'Os arquivos terão armazenamento persistente, integridade SHA-256 e autorização por registro. A ficha mostra onde anexos ficarão.', '/samples/sample01/files'],
-  'troubleshooting': ['Comportamento da prévia', 'Ações de persistência, câmera, Bluetooth e impressão aparecem indisponíveis nesta fase. Teste menus, navegação, tema e formulários nesta versão.', '/settings'],
+  'troubleshooting': ['Comportamento da prévia', 'Se a D11-H não conectar, confira o Bluetooth, o navegador e a conexão HTTPS ou local. Se a impressão for bloqueada, verifique a tampa e o rolo no painel da impressora.', '/settings'],
 };
 const detail = contents[topic];
 const { t, href } = getI18n(Astro.url.pathname);
 ---
-<PageTitle title={t('Guia')} description={t('Documentação de uso e arquitetura do espaço científico.')}/>
+<PageTitle title={t('Ajuda')} description={t('Documentação de uso e arquitetura do espaço científico.')}/>
 <div class="guide-layout">
-  <nav class="panel link-list-wrap" aria-label={t('Tópicos do guia')}>
+  <nav class="panel link-list-wrap" aria-label={t('Tópicos da ajuda')}>
     <div class="panel-header"><h2>{t('Índice')}</h2></div><div class="panel-body"><ul class="link-list">{guide.map(([slug, label]) => <li><a href={href(slug === 'introduction' ? '/guide' : `/guide/${slug}`)} aria-current={slug === topic ? 'page' : undefined}>{t(label)}</a></li>)}</ul></div>
   </nav>
   <article class="panel doc-content">
@@ -46,15 +48,15 @@ const { t, href } = getI18n(Astro.url.pathname);
     </>}
     {topic === 'architecture' && <>
       <p>{t('O Astro reúne navegação, documentação e módulos científicos. Autenticação, persistência e publicação serão integradas em etapas posteriores.')}</p>
-      <h3>{t('Fonte do diagrama Mermaid')}</h3><pre><code>{'flowchart LR\n  Browser --> Astro\n  Astro --> ScientificModules\n  Astro --> PublicCatalog'}</code></pre>
+      <HelpDiagram source={'flowchart LR\n  Browser --> Astro\n  Astro --> ScientificModules[Scientific modules]\n  Astro --> PublicCatalog[Public catalog]'}/>
       <h3>{t('Exemplo de notação científica')}</h3><p><math aria-label={t('Massa igual à quantidade de matéria vezes a massa molar')}><mi>m</mi><mo>=</mo><mi>n</mi><mo>⋅</mo><mi>M</mi></math></p>
-      <p class="note">{t('O guia pode incluir tabelas, SVG e fórmulas. A integração de diagramas Mermaid interativos e capturas acompanha a documentação dos módulos.')}</p>
     </>}
     {topic === 'troubleshooting' && <section class="state-examples" aria-labelledby="state-examples-title">
       <h3 id="state-examples-title">{t('Exemplos de estados da interface')}</h3>
       <div class="note"><span class="loading-indicator" aria-hidden="true"></span><strong>{t('Carregando registros')}</strong><p>{t('Durante uma consulta, o conteúdo indicará que os dados estão a caminho.')}</p></div>
       <div class="note error-note"><strong>{t('Falha na consulta')}</strong><p>{t('Em caso de falha, a interface indicará a ação afetada e o caminho para tentar novamente.')}</p></div>
     </section>}
+    {topic === 'updates' && <HelpDiagram source={'flowchart TD\n  Release[GitHub release] --> Verify[Verify signature and image digest]\n  Verify --> Activate[Start candidate image]\n  Activate --> Check{Health check}\n  Check -->|Pass| Ready[Keep new image]\n  Check -->|Fail| Restore[Restore previous image]'}/>}
     {detail && <><h3>{t(detail[0])}</h3><p>{t(detail[1])}</p><Action href={href(detail[2])}>{t('Ver interface')}</Action><p><a href={href('/guide')}>{t('Voltar ao índice')}</a></p></>}
   </article>
 </div>

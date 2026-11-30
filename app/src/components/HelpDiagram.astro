@@ -1,0 +1,34 @@
+---
+const { source } = Astro.props;
+---
+<div class="help-diagram" data-help-diagram data-source={source}>
+  <pre><code>{source}</code></pre>
+</div>
+<script>
+  const diagrams = [...document.querySelectorAll<HTMLElement>('[data-help-diagram]')];
+  if (diagrams.length) {
+    void import('mermaid').then(async ({ default: mermaid }) => {
+      let generation = 0;
+      const render = async () => {
+        const current = ++generation;
+        const root = document.documentElement;
+        const dark = root.dataset.theme === 'dark' ||
+          (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral', flowchart: { htmlLabels: false } });
+        for (const [index, diagram] of diagrams.entries()) {
+          if (!diagram.dataset.source) continue;
+          const { svg } = await mermaid.render(`help-${current}-${index}`, diagram.dataset.source);
+          if (current === generation) diagram.innerHTML = svg;
+        }
+      };
+      await render();
+      const refresh = () => { void render().catch(() => {}); };
+      new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refresh);
+    }).catch(() => {});
+  }
+</script>
+<style>
+  .help-diagram { overflow: auto; margin-block: 1rem; }
+  .help-diagram :global(svg) { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+</style>

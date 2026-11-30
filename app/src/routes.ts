@@ -2,7 +2,7 @@ export const sections = [
   { name: 'Área de trabalho', items: [
     ['/', 'Visão geral', 'home'], ['/samples', 'Amostras', 'flask'],
     ['/groups', 'Grupos', 'folder'], ['/templates', 'Modelos', 'layers'],
-    ['/guide', 'Guia', 'book'],
+    ['/guide', 'Ajuda', 'book'],
   ] },
   { name: 'Ferramentas', items: [
     ['/calculations', 'Cálculos', 'grid'], ['/labels', 'Etiqueta', 'tag'],
@@ -22,7 +22,7 @@ export const guide = [
   ['editor', 'Editor científico'], ['templates', 'Modelos'], ['calculations', 'Cálculos'],
   ['characterizations', 'Caracterizações'], ['genealogy', 'Genealogia'],
   ['label-studio', 'Simulação de Etiqueta'], ['printing', 'Impressão'], ['scanner', 'Scanner'],
-  ['privacy', 'Privacidade'], ['files', 'Arquivos científicos'], ['troubleshooting', 'Solução de problemas'],
+  ['updates', 'Atualizações do sistema'], ['privacy', 'Privacidade'], ['files', 'Arquivos científicos'], ['troubleshooting', 'Solução de problemas'],
 ];
 
 export const settings = [
@@ -30,6 +30,7 @@ export const settings = [
   ['account', 'Conta', ['Perfil', 'Autenticação', 'Sessões']],
   ['laboratory', 'Laboratório', ['Identificação de amostras', 'Scanner']],
   ['labels', 'Etiquetas', []],
+  ['updates', 'Atualizações', []],
   ['integrations', 'Integrações', ['Hermes', 'MCP', 'Forgejo']],
   ['data', 'Dados', ['Armazenamento', 'Backup', 'Exportação', 'Recuperação']],
 ] as const;
