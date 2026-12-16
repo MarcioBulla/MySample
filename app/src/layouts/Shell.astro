@@ -51,7 +51,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
           {section.items.map(([target, label, icon]) => {
             const localizedHref = href(target);
             const active = unprefixedPath === target || (target !== '/' && unprefixedPath.startsWith(target + '/'));
-            return <a href={localizedHref} class:list={[{ active }]} aria-current={unprefixedPath === target ? 'page' : active ? 'location' : undefined} aria-label={t(label)} title={t(label)}><Icon name={icon} size={18}/><span>{t(label)}</span></a>;
+            return <a href={localizedHref} data-module={icon} class:list={[{ active }]} aria-current={unprefixedPath === target ? 'page' : active ? 'location' : undefined} aria-label={t(label)} title={t(label)}><Icon name={icon} size={18}/><span>{t(label)}</span></a>;
           })}
         </div>)}
       </nav>

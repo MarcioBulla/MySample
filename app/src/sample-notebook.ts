@@ -188,9 +188,14 @@ export function mountSampleNotebook() {
         const match = sample.portions?.find(part => part.uid === query.toUpperCase());
         const recordLink = link(base, match?.uid ?? sample.uid, sample.title);
         row.insertCell().append(sample.delete_at ? sample.title : recordLink);
-        for (const value of [sample.tag, sample.lin]) {
+        for (const key of ['tag', 'lin'] as const) {
           const cell = row.insertCell();
-          cell.textContent = value;
+          if (sample[key]) {
+            const badge = document.createElement('span');
+            badge.className = 'sample-' + key;
+            badge.textContent = sample[key];
+            cell.append(badge);
+          }
           cell.className = 'sample-identifier';
         }
         const author = row.insertCell();
@@ -442,6 +447,7 @@ export function mountSampleNotebook() {
   const add = (block: Block, focus = false, after?: HTMLElement) => {
     const frame = document.createElement('div');
     frame.className = 'note-block';
+    frame.dataset.blockKind = block.type;
     const { actions, handle, popover } = makeMenu(frame);
     const button = (action: string) => popover.querySelector<HTMLButtonElement>(`[data-block-action="${action}"]`)!;
     const transform = popover.querySelector<HTMLDetailsElement>('[data-block-transform]')!;

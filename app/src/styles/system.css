@@ -332,3 +332,62 @@ body:has(dialog[open]) { overflow: hidden; }
   border-top: 3px solid var(--panel-tone);
   background: color-mix(in srgb, var(--panel-tone) 11%, var(--surface));
 }
+
+@media screen {
+  :root {
+    --mint: light-dark(#006b58, #5ee4bd);
+    --violet: light-dark(#6636ad, #c9a6ff);
+    --orange: light-dark(#a3410b, #ffad70);
+    --rose: light-dark(#a5295c, #ff96bd);
+  }
+  [data-module="flask"], [data-module="grid"], [data-block-kind="calculation"],
+  [data-add-block="calculation"], .reagent-grid, .sample-tag, [data-record-tag] { --tone: var(--mint); }
+  [data-module="layers"], [data-module="book"], [data-block-kind="code"],
+  [data-add-block="code"], .sample-lin, [data-record-lin], [data-note-list], [data-note-form] { --tone: var(--violet); }
+  [data-module="folder"], [data-module="ramp-chart"], [data-furnace-tool],
+  [data-block-kind="furnaceRamp"], [data-add-block="furnaceRamp"] { --tone: var(--orange); }
+  [data-module="tag"], [data-add-block="portion"], [data-block-kind="portion"],
+  .label-workspace, .sample-portion { --tone: var(--rose); }
+
+  .nav-section [data-module] svg, [data-add-block] svg, .note-block-handle span {
+    color: var(--tone, var(--accent));
+  }
+  .nav-section [data-module].active {
+    background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--sidebar-bg));
+    box-shadow: inset 3px 0 var(--tone, var(--accent));
+  }
+  :is([data-note-list], .reagent-grid, .label-workspace, [data-group-list]) > .panel-header,
+  [data-note-list] th, [data-note-form] > .fields, .sample-portion-fields {
+    background: color-mix(in srgb, var(--tone, var(--accent)) 10%, var(--surface));
+  }
+  [data-note-results] tr:nth-child(even) { background: color-mix(in srgb, var(--mint) 5%, var(--surface)); }
+  [data-note-results] tr:hover { background: color-mix(in srgb, var(--mint) 13%, var(--surface)); }
+  [data-note-results] tr a { color: var(--mint); font-weight: 650; }
+  :is(.sample-tag, .sample-lin, [data-record-tag], [data-record-lin]):not(:empty) {
+    color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--surface));
+    border-radius: .4rem;
+    padding: .12em .48em;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  [data-note-form] > .fields, .sample-portion-fields { padding: .8rem; border-radius: .55rem; }
+  [data-note-form] label:has([name="tag"]), [data-edit-record].button,
+  .reagent-grid [tabulator-field="calculatedMass"] { color: var(--mint); }
+  [data-note-form] label:has([name="lin"]), [data-note-form] h2, [data-print-record] { color: var(--violet); }
+  [data-note-form] label:has([name="label_date"]), .furnace-ramp-unit { color: var(--orange); }
+  [data-edit-record].button.primary { background: var(--mint); border-color: var(--mint); color: light-dark(white, #082d26); }
+  [data-label-menu] > summary.button { color: var(--rose); }
+  .note-block, .sample-portion, [data-furnace-tool], .reagent-grid, .label-flat-panel {
+    border-inline-start: 3px solid var(--tone, var(--accent));
+  }
+  .note-block { padding-inline-start: .6rem; }
+  .furnace-ramp-chart :is(polyline, circle) { color: var(--orange); }
+  .furnace-ramp-row label:nth-child(3) { color: var(--orange); }
+  .furnace-ramp-row label:nth-child(4) { color: var(--mint); }
+  .reagent-grid .tabulator-row [tabulator-field="calculatedMass"] {
+    background: color-mix(in srgb, var(--mint) 9%, var(--surface));
+    font-weight: 650;
+  }
+}
