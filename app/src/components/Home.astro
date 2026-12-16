@@ -8,7 +8,7 @@ import { getI18n } from '../i18n';
 import { fixture } from '../routes';
 const { locale = 'pt-BR', t, href } = getI18n(Astro.url.pathname);
 const stats = [
-  ['Amostras', 'flask'], ['Grupos', 'folder'], ['Amostras públicas', 'globe'], ['Amostras privadas', 'lock'],
+  ['Amostras', 'flask'], ['Grupos', 'folder'], ['Calculadora', 'grid'], ['Etiqueta', 'tag'],
 ];
 ---
 <PageTitle title={t('Visão geral')} description={t('Documentação científica, amostras e registros de laboratório.')}/>
@@ -23,7 +23,7 @@ const stats = [
   <div class="stack">
     <section class="panel">
       <div class="panel-header"><h2>{t('Acesso rápido a grupos')}</h2><a href={href('/groups')} class="small">{t('Ver todos')}</a></div>
-      <div class="group-card"><a class="record-link" href={href(fixture.groupUrl)}><Icon name="folder" size={19}/>Test</a><div class="actions"><Status state="private"/><Status state="test"/></div></div>
+      <div class="group-card"><a class="record-link" href={href(fixture.groupUrl)}><Icon name="folder" size={19}/>Test</a><div class="actions"><Status state="test"/></div></div>
     </section>
     <section class="panel">
       <div class="panel-header"><h2>{t('Guia do laboratório')}</h2></div>

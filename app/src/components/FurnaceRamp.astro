@@ -1,0 +1,15 @@
+---
+import PageTitle from './PageTitle.astro';
+import { getI18n } from '../i18n';
+import { furnaceRampCopy } from '../furnace-ramp-copy';
+const { t } = getI18n(Astro.url.pathname);
+---
+<PageTitle title={t('Rampa de forno')}/>
+<section class="panel panel-body stack" data-furnace-tool data-copy={JSON.stringify(furnaceRampCopy(t))}></section>
+<script>
+  import { mountFurnaceRamp } from '../furnace-ramp';
+  document.addEventListener('astro:page-load', () => {
+    const host = document.querySelector<HTMLElement>('[data-furnace-tool]');
+    if (host && !host.childElementCount) mountFurnaceRamp(host, JSON.parse(host.dataset.copy!));
+  });
+</script>

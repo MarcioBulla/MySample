@@ -6,8 +6,15 @@ const errors = {
   'invalid-token': t('O token de primeiro acesso é inválido.'),
   'already-configured': t('A conta de administrador já foi criada. Recarregue a página para entrar.'),
   'invalid-credentials': t('Usuário ou senha incorretos.'),
+  'invalid-code': t('O código TOTP é inválido.'),
+  'verification-failed': t('Não foi possível confirmar a chave de acesso. Tente usar usuário e senha.'),
   'too-many-attempts': t('Muitas tentativas. Aguarde um minuto.'),
+  'factor-required': t('A senha está correta. Confirme sua identidade para entrar.'),
+  'passkey-wait': t('Aguardando confirmação da chave de acesso…'),
   unavailable: t('O serviço de login está indisponível.'),
+  cancelled: t('Operação cancelada.'),
+  unsupported: t('Este navegador ou dispositivo não oferece suporte a passkeys.'),
+  webauthnOrigin: t('Para usar passkeys, acesse o MySample por HTTPS ou localhost.'),
 };
 ---
 <form class="stack" method="post" data-login-form data-home={href('/')} data-errors={JSON.stringify(errors)}>
@@ -16,12 +23,18 @@ const errors = {
   <fieldset class="fields" data-login-fields disabled>
     <label>{t('Usuário')}<input name="username" autocomplete="username" required maxlength="64" pattern="[A-Za-z0-9._@\\-]+"/></label>
     <label>{t('Senha')}<input name="password" type="password" autocomplete="current-password" required maxlength="256"/></label>
+    <label data-login-totp hidden>{t('Código de seis dígitos')}<input name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" disabled/></label>
     <label data-bootstrap-token hidden>{t('Token de primeiro acesso')}<input name="token" type="password" autocomplete="off" spellcheck="false" maxlength="128" disabled/></label>
-    <button class="button primary" type="submit" data-login-action data-login-label={t('Entrar')} data-setup-label={t('Criar administrador')}>{t('Entrar')}</button>
+    <button class="button primary" type="submit" data-login-action data-login-label={t('Entrar')} data-code-label={t('Confirmar código')} data-setup-label={t('Criar administrador')}>{t('Entrar')}</button>
+    <button class="button" type="button" data-login-passkey hidden>{t('Entrar com chave de acesso')}</button>
+    <p class="muted small" data-login-passkey-help hidden>{t('Para entrar com chave de acesso, informe apenas o nome de usuário.')}</p>
   </fieldset>
+  <p class="muted small" data-login-status role="status" aria-live="polite" hidden></p>
   <p role="alert" data-login-error hidden></p>
 </form>
 <script>
+  import { startAuthentication } from '@simplewebauthn/browser';
+
   document.addEventListener('astro:page-load', () => {
     const form = document.querySelector<HTMLFormElement>('[data-login-form]');
     if (!form) return;
@@ -30,11 +43,17 @@ const errors = {
     const setupHint = form.querySelector<HTMLElement>('[data-login-setup]');
     const tokenLabel = form.querySelector<HTMLElement>('[data-bootstrap-token]');
     const token = form.elements.namedItem('token') as HTMLInputElement;
+    const username = form.elements.namedItem('username') as HTMLInputElement;
     const password = form.elements.namedItem('password') as HTMLInputElement;
+    const totpLabel = form.querySelector<HTMLElement>('[data-login-totp]');
+    const totpCode = form.elements.namedItem('code') as HTMLInputElement;
     const submit = form.querySelector<HTMLButtonElement>('[data-login-action]');
+    const passkeyButton = form.querySelector<HTMLButtonElement>('[data-login-passkey]');
+    const passkeyHelp = form.querySelector<HTMLElement>('[data-login-passkey-help]');
+    const statusMessage = form.querySelector<HTMLElement>('[data-login-status]');
     const error = form.querySelector<HTMLElement>('[data-login-error]');
     const errors = JSON.parse(form.dataset.errors ?? '{}');
-    if (!fields || !offline || !setupHint || !tokenLabel || !submit || !error) return;
+    if (!fields || !offline || !setupHint || !tokenLabel || !totpLabel || !submit || !passkeyButton || !passkeyHelp || !statusMessage || !error) return;
     let setup = false;
 
     const next = new URLSearchParams(location.search).get('next');
@@ -50,6 +69,12 @@ const errors = {
       tokenLabel.hidden = !setup;
       token.disabled = !setup;
       token.required = setup;
+      submit.disabled = false;
+      passkeyButton.hidden = setup;
+      passkeyHelp.hidden = setup;
+      totpLabel.hidden = true;
+      totpCode.disabled = true;
+      totpCode.required = false;
       password.minLength = setup ? 12 : 1;
       password.autocomplete = setup ? 'new-password' : 'current-password';
       submit.textContent = setup ? submit.dataset.setupLabel ?? '' : submit.dataset.loginLabel ?? '';
@@ -63,17 +88,64 @@ const errors = {
       const data = Object.fromEntries(new FormData(form));
       fields.disabled = true;
       error.hidden = true;
+      statusMessage.hidden = true;
       try {
         const response = await fetch(`/api/auth/${setup ? 'setup' : 'login'}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
         });
         if (response.ok) return location.replace(target);
         const body = await response.json();
+        if (!setup && body.error === 'factor-required') {
+          const totpEnabled = Boolean(body.totpEnabled);
+          totpLabel.hidden = !totpEnabled;
+          totpCode.disabled = !totpEnabled;
+          totpCode.required = totpEnabled;
+          submit.disabled = !totpEnabled;
+          submit.textContent = submit.dataset.codeLabel ?? '';
+          statusMessage.textContent = errors['factor-required'];
+          statusMessage.hidden = false;
+          fields.disabled = false;
+          if (totpEnabled) totpCode.focus();
+          return;
+        }
         error.textContent = errors[body.error] ?? errors.unavailable;
       } catch {
         error.textContent = errors.unavailable;
       }
       error.hidden = false;
+      fields.disabled = false;
+    });
+
+    passkeyButton.addEventListener('click', async () => {
+      if (setup || fields.disabled) return;
+      if (!username.reportValidity()) return;
+      fields.disabled = true;
+      error.hidden = true;
+      statusMessage.textContent = errors['passkey-wait'] ?? '';
+      statusMessage.hidden = false;
+      try {
+        const optionsResponse = await fetch('/api/auth/login-passkey-options', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username.value }),
+        });
+        const optionsBody = await optionsResponse.json();
+        if (!optionsResponse.ok) throw new Error(optionsBody.error ?? 'unavailable');
+        const response = await startAuthentication({ optionsJSON: optionsBody.options });
+        const loginResponse = await fetch('/api/auth/login-passkey', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: optionsBody.token, response }),
+        });
+        if (loginResponse.ok) return location.replace(target);
+        const result = await loginResponse.json();
+        error.textContent = errors[result.error] ?? errors.unavailable;
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === 'NotAllowedError') error.textContent = errors.cancelled;
+        else if (cause instanceof Error && cause.name === 'NotSupportedError') error.textContent = errors.unsupported;
+        else if (cause instanceof Error && cause.name === 'SecurityError') error.textContent = errors.webauthnOrigin;
+        else error.textContent = errors.unavailable;
+      }
+      error.hidden = false;
+      statusMessage.hidden = true;
       fields.disabled = false;
     });
   });

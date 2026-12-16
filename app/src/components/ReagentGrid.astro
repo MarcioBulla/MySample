@@ -1,13 +1,12 @@
 ---
 import { getI18n } from '../i18n';
 import Icon from './Icon.astro';
-import { reagentOptions } from '../reagent-names.mjs';
 import 'tabulator-tables/dist/css/tabulator.css';
 import '../styles/reagent-grid.css';
 
-const { t, locale } = getI18n(Astro.url.pathname);
+const { t } = getI18n(Astro.url.pathname);
 const headings = {
-  reagent: t('Reagente'),
+  reagent: `${t('Reagente')} ${t('(em inglês)')}`,
   formula: t('Fórmula'),
   molarMass: t('Massa molar (g/mol)'),
   stoichiometricRatio: t('Razão estequiométrica'),
@@ -43,16 +42,39 @@ const headings = {
     <span id="recipe-scale-help" class="muted small">{t('Massa calculada = massa molar × razão estequiométrica × escala do lote ÷ pureza. O lote a 100% usa uma base de 1 mol.')}</span>
   </div>
   <p class="grid-status muted small" role="status" data-grid-status>{t('Carregando grade…')}</p>
-  <datalist id="reagent-name-options">
-    {reagentOptions(locale).map(({ name, formula }) => <option value={name} label={formula}/>)}
-  </datalist>
+  <datalist id="reagent-name-options"></datalist>
   <div data-grid-table data-headings={JSON.stringify(headings)}
-    data-pubchem-label={t('Pesquisar fórmula no PubChem')}
+    data-pubchem-label={t('Pesquisa no PubChem')}
     data-formula-error={t('Fórmula química inválida.')}
+    data-pubchem-searching={t('Pesquisando no PubChem…')}
+    data-pubchem-not-found={t('Nenhum reagente encontrado no PubChem.')}
+    data-pubchem-error={t('Não foi possível consultar o PubChem.')}
+    data-pubchem-ambiguous={t('Mais de um resultado no PubChem; refine o nome.')}
+    data-pubchem-filled={t('Reagente preenchido pelo PubChem.')}
+    data-lookup-name={t('Buscar correspondências químicas…')}
+    data-lookup-formula-invalid={t('Fórmula inválida para busca química.')}
+    data-lookup-none={t('Nenhuma correspondência encontrada. Você pode continuar editando os campos manualmente.')}
+    data-lookup-unavailable={t('Busca indisponível; o catálogo local continua disponível.')}
+    data-lookup-confirm={t('Usar esta sugestão')}
+    data-lookup-formula={t('Fórmula')}
+    data-lookup-molecular-formula={t('Fórmula molecular')}
+    data-lookup-cas={t('CAS')}
+    data-lookup-cid={t('CID')}
+    data-lookup-source={t('Fonte')}
+    data-lookup-evidence={t('Evidência')}
+    data-lookup-verified={t('Correspondência verificada por identificador')}
+    data-lookup-probable={t('Correspondência provável por nome ou sinônimo')}
+    data-lookup-composition={t('Correspondência apenas por composição elementar')}
+    data-lookup-applied={t('Sugestão aplicada; você ainda pode editar os campos.')}
+    data-lookup-preserved={t('A fórmula digitada foi preservada.')}
     data-remove-label={t('Remover reagente')}
     data-empty-label={t('Adicione uma linha para começar.')}
     aria-label={t('Tabela de reagentes')}
     aria-describedby="reagent-grid-help"></div>
+  <section class="chemical-results panel-body" data-chemical-results aria-live="polite" hidden>
+    <h3>{t('Sugestões de reagentes')}</h3>
+    <div data-chemical-candidates></div>
+  </section>
   <aside class="hydrate-callout small" aria-labelledby="hydrate-callout-title">
     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
     <div>
@@ -77,7 +99,6 @@ const headings = {
     ResizeTableModule, Tabulator, ValidateModule,
   } from 'tabulator-tables';
   import type { ColumnDefinition } from 'tabulator-tables';
-  import { findReagentFormula, findReagentName } from '../reagent-names.mjs';
   import { calculateMolarMass } from '../chemical-formula.mjs';
 
   Tabulator.registerModule([
@@ -90,6 +111,8 @@ const headings = {
     const host = grid?.querySelector<HTMLElement>('[data-grid-table]');
     const addButton = grid?.querySelector<HTMLButtonElement>('[data-grid-add]');
     const status = grid?.querySelector<HTMLElement>('[data-grid-status]');
+    const resultsPanel = grid?.querySelector<HTMLElement>('[data-chemical-results]');
+    const candidatesHost = grid?.querySelector<HTMLElement>('[data-chemical-candidates]');
     const recipeScaleInput = grid?.querySelector<HTMLInputElement>('[data-recipe-scale]');
 
     const mode = grid?.querySelector<HTMLSelectElement>('[data-scale-mode]');
@@ -99,9 +122,12 @@ const headings = {
     const denominator = grid?.querySelector<HTMLInputElement>('[data-scale-denominator]');
     const denominatorError = grid?.querySelector<HTMLElement>('#scale-denominator-error');
 
-    if (host && addButton && status && recipeScaleInput && mode && percentFields && ratioFields && numerator && denominator && denominatorError) {
+    if (host && addButton && status && resultsPanel && candidatesHost && recipeScaleInput && mode && percentFields && ratioFields && numerator && denominator && denominatorError) {
       const headings: Record<string, string> = JSON.parse(host.dataset.headings ?? '{}');
       const removeLabel = host.dataset.removeLabel ?? '';
+      const reagentOptionsList = grid.querySelector<HTMLDataListElement>('#reagent-name-options');
+      const lookupVersions = new Map<string | number, number>();
+      let activeLookupVersion = 0;
       let nextRowId = 4;
 
       const textColumn = (field: string): ColumnDefinition => ({
@@ -202,9 +228,12 @@ const headings = {
               const content = document.createElement('span');
               content.textContent = invalid ? `${formula} — ${host.dataset.formulaError}` : formula.replaceAll('*', '·');
               element.title = invalid ? content.textContent : '';
-              if (formula && !invalid && !findReagentName(formula, document.documentElement.lang)) {
+              if (formula && !invalid) {
                 const lookup = document.createElement('a');
-                lookup.href = 'https://pubchem.ncbi.nlm.nih.gov/#query=' + encodeURIComponent(formula.replaceAll('*', '·'));
+                const pubchemId = Number(cell.getRow().getData().pubchemCid) || null;
+                lookup.href = pubchemId
+                  ? `https://pubchem.ncbi.nlm.nih.gov/compound/${pubchemId}`
+                  : 'https://pubchem.ncbi.nlm.nih.gov/#query=' + encodeURIComponent(formula.replaceAll('*', '·'));
                 lookup.target = '_blank';
                 lookup.rel = 'noopener noreferrer';
                 lookup.textContent = '↗';
@@ -235,6 +264,51 @@ const headings = {
         ],
       });
 
+      table.on('cellEditing', cell => {
+        if (cell.getField() === 'reagent' || cell.getField() === 'formula') {
+          activeLookupVersion += 1;
+          candidatesHost.replaceChildren();
+          resultsPanel.hidden = true;
+        }
+        if (cell.getField() !== 'reagent' || !reagentOptionsList) return;
+        const element = cell.getElement();
+        if (element.dataset.pubchemAutocomplete === 'true') return;
+        element.dataset.pubchemAutocomplete = 'true';
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        element.addEventListener('input', event => {
+          const input = event.target;
+          if (!(input instanceof HTMLInputElement)) return;
+          if (timer) clearTimeout(timer);
+          const query = input.value.trim();
+          if (query.length < 3) {
+            reagentOptionsList.querySelectorAll('option[data-pubchem]').forEach(option => option.remove());
+            status.textContent = '';
+            return;
+          }
+          status.textContent = host.dataset.pubchemSearching ?? '';
+          reagentOptionsList.querySelectorAll('option[data-pubchem]').forEach(option => option.remove());
+          timer = setTimeout(async () => {
+            try {
+              const response = await fetch(`/api/reagents/search?q=${encodeURIComponent(query)}`);
+              if (!response.ok) throw new Error('search-failed');
+              const data = await response.json();
+              if (input.value.trim() !== query) return;
+              reagentOptionsList.querySelectorAll('option[data-pubchem]').forEach(option => option.remove());
+              for (const term of Array.isArray(data.terms) ? data.terms : []) {
+                if (typeof term !== 'string' || !term.trim()) continue;
+                const option = document.createElement('option');
+                option.value = term;
+                option.dataset.pubchem = 'true';
+                reagentOptionsList.append(option);
+              }
+              status.textContent = '';
+            } catch {
+              if (input.value.trim() === query) status.textContent = host.dataset.pubchemError ?? '';
+            }
+          }, 300);
+        });
+      });
+
       table.on('cellEdited', async cell => {
         const row = cell.getRow();
         const field = cell.getField();
@@ -242,23 +316,98 @@ const headings = {
           const formula = String(cell.getValue() ?? '');
           const mass = calculateMolarMass(formula);
           const data = row.getData();
-          const changes: Record<string, unknown> = {};
+          const changes: Record<string, unknown> = { pubchemCid: null };
           if (!data.molarMassOverride) changes.molarMass = mass;
-          if (!data.reagent || data.reagent === data.suggestedReagent) {
-            const suggestion = mass === null ? null : findReagentName(formula, document.documentElement.lang);
-            changes.reagent = suggestion ?? '';
-            changes.suggestedReagent = suggestion;
-          }
           await row.update(changes);
         }
-        if (field === 'reagent') {
-          const formula = findReagentFormula(String(cell.getValue() ?? ''), document.documentElement.lang);
-          const changes: Record<string, unknown> = { suggestedReagent: null };
-          if (formula) {
-            changes.formula = formula;
-            if (!row.getData().molarMassOverride) changes.molarMass = calculateMolarMass(formula);
+        if (field === 'reagent' || field === 'formula') {
+          const query = String(cell.getValue() ?? '').trim();
+          const direction = field === 'formula' ? 'formula' : 'name';
+          status.setAttribute('role', 'status');
+          const rowId = row.getIndex();
+          const version = (lookupVersions.get(rowId) ?? 0) + 1;
+          lookupVersions.set(rowId, version);
+          const activeVersion = ++activeLookupVersion;
+          candidatesHost.replaceChildren();
+          resultsPanel.hidden = true;
+          if (query.length >= (direction === 'formula' ? 1 : 3)) {
+            status.hidden = false;
+            status.textContent = host.dataset.lookupName ?? '';
+            try {
+              await new Promise(resolve => setTimeout(resolve, 300));
+              if (lookupVersions.get(rowId) !== version || activeLookupVersion !== activeVersion) return;
+              const response = await fetch(`/api/reagents/identify?q=${encodeURIComponent(query)}&direction=${direction}`);
+              if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                if (errorData.error === 'invalid-formula') {
+                  status.textContent = host.dataset.lookupFormulaInvalid ?? '';
+                  status.setAttribute('role', 'alert');
+                  await refreshCalculatedMass(row);
+                  return;
+                }
+                throw new Error('lookup-failed');
+              }
+              const result = await response.json();
+              const current = row.getData();
+              if (lookupVersions.get(rowId) !== version || activeLookupVersion !== activeVersion || String(current[direction === 'name' ? 'reagent' : 'formula'] ?? '').trim() !== query) return;
+              const candidates = Array.isArray(result.candidates) ? result.candidates.slice(0, 8) : [];
+              if (!candidates.length) {
+                status.textContent = result.status === 'unavailable' ? host.dataset.lookupUnavailable ?? '' : host.dataset.lookupNone ?? '';
+                await refreshCalculatedMass(row);
+                return;
+              }
+              status.textContent = host.dataset.lookupPreserved ?? '';
+              resultsPanel.hidden = false;
+              for (const candidate of candidates) {
+                const card = document.createElement('article');
+                card.className = 'chemical-candidate';
+                const title = document.createElement('strong');
+                title.textContent = String(candidate.title ?? '');
+                card.append(title);
+                const facts = document.createElement('p');
+                facts.className = 'muted small';
+                const formulaLabel = host.dataset.lookupFormula ?? '';
+                const formulaValue = String(candidate.formula ?? '');
+                const molecular = candidate.molecularFormula && candidate.molecularFormula !== candidate.formula
+                  ? ` · ${host.dataset.lookupMolecularFormula ?? ''}: ${candidate.molecularFormula}` : '';
+                const ids = [candidate.cas && `${host.dataset.lookupCas}: ${candidate.cas}`, candidate.cid && `${host.dataset.lookupCid}: ${candidate.cid}`].filter(Boolean).join(' · ');
+                facts.textContent = `${formulaLabel}: ${formulaValue}${molecular}${ids ? ` · ${ids}` : ''} · ${host.dataset.lookupSource}: ${candidate.source ?? ''}`;
+                card.append(facts);
+                const evidence = document.createElement('p');
+                evidence.className = 'small';
+                evidence.textContent = candidate.evidence === 'verified-identifier'
+                  ? host.dataset.lookupVerified ?? ''
+                  : candidate.evidence === 'composition-only'
+                    ? host.dataset.lookupComposition ?? ''
+                    : host.dataset.lookupProbable ?? '';
+                card.append(evidence);
+                const use = document.createElement('button');
+                use.type = 'button';
+                use.className = 'button button-compact';
+                use.textContent = host.dataset.lookupConfirm ?? '';
+                use.addEventListener('click', async () => {
+                  const latest = row.getData();
+                  const selectedFormula = direction === 'formula'
+                    ? String(latest.formula ?? '')
+                    : String(candidate.synthesisFormula ?? candidate.formula ?? '');
+                  const molarMass = calculateMolarMass(selectedFormula);
+                  const update: Record<string, unknown> = { reagent: String(candidate.title ?? latest.reagent ?? ''), formula: selectedFormula, pubchemCid: Number(candidate.cid) || null };
+                  if (!latest.molarMassOverride) update['molarMass'] = molarMass;
+                  await row.update(update);
+                  await refreshCalculatedMass(row);
+                  candidatesHost.replaceChildren();
+                  resultsPanel.hidden = true;
+                  status.textContent = host.dataset.lookupApplied ?? '';
+                });
+                card.append(use);
+                candidatesHost.append(card);
+              }
+            } catch {
+              if (lookupVersions.get(rowId) === version) status.textContent = host.dataset.lookupUnavailable ?? '';
+            }
+          } else {
+            status.textContent = '';
           }
-          await row.update(changes);
         }
         if (field === 'molarMass') {
           if (cell.getValue() === null) {

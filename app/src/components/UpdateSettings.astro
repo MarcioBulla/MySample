@@ -9,7 +9,9 @@ const { t } = getI18n(Astro.url.pathname);
     <dl class="label-measurements">
       <div><dt>{t('Versão instalada')}</dt><dd>{app.version}</dd></div>
       <div><dt>{t('Revisão instalada')}</dt><dd data-installed-revision>—</dd></div>
-      <div><dt>{t('Última versão publicada')}</dt><dd data-published-version>—</dd></div>
+      <div><dt>{t('Última versão publicada')}</dt><dd><a data-published-version>—</a></dd></div>
+      <div><dt>{t('Publicada em')}</dt><dd data-published-date>—</dd></div>
+      <div><dt>{t('Última consulta')}</dt><dd data-checked-date>—</dd></div>
     </dl>
     <div class="actions">
       <button class="button" type="button" data-check-release>{t('Buscar atualizações')}</button>
@@ -27,17 +29,20 @@ const { t } = getI18n(Astro.url.pathname);
   </div>
 </section>
 <script>
+  import { formatLocalDate } from '../date-preferences';
   document.addEventListener('astro:page-load', () => {
     const revision = document.querySelector('[data-installed-revision]');
-    const published = document.querySelector('[data-published-version]');
+    const published = document.querySelector<HTMLAnchorElement>('[data-published-version]');
+    const publishedDate = document.querySelector('[data-published-date]');
+    const checkedDate = document.querySelector('[data-checked-date]');
     const check = document.querySelector<HTMLButtonElement>('[data-check-release]');
     const status = document.querySelector<HTMLElement>('[data-update-status]');
     if (revision) {
       void fetch('/release.json', { cache: 'no-store' }).then(async response => {
         if (!response.ok) return;
         const release = await response.json();
-        if (typeof release.commit === 'string' && /^[a-f0-9]{40}$/.test(release.commit)) {
-          revision.textContent = release.commit.slice(0, 12);
+        if (typeof release.commit === 'string' && /^[a-z0-9-]{1,64}$/i.test(release.commit)) {
+          revision.textContent = /^[a-f0-9]{40}$/.test(release.commit) ? release.commit.slice(0, 12) : release.commit;
           revision.setAttribute('title', release.commit);
         }
       }).catch(() => {});
@@ -47,10 +52,13 @@ const { t } = getI18n(Astro.url.pathname);
       check.disabled = true;
       status.hidden = true;
       published.textContent = '—';
+      published.removeAttribute('href');
+      if (publishedDate) publishedDate.textContent = '—';
       try {
         const response = await fetch('https://api.github.com/repos/MarcioBulla/MySample/releases/latest', {
           signal: AbortSignal.timeout(8000),
         });
+        if (checkedDate) checkedDate.textContent = formatLocalDate(Date.now());
         if (response.status === 404) {
           status.textContent = status.dataset.empty ?? '';
           status.hidden = false;
@@ -60,6 +68,10 @@ const { t } = getI18n(Astro.url.pathname);
         const release = await response.json();
         if (typeof release.tag_name !== 'string') throw new Error('Invalid release response');
         published.textContent = release.tag_name;
+        published.href = 'https://github.com/MarcioBulla/MySample/releases/tag/' + encodeURIComponent(release.tag_name);
+        if (publishedDate && typeof release.published_at === 'string' && Number.isFinite(Date.parse(release.published_at))) {
+          publishedDate.textContent = formatLocalDate(release.published_at);
+        }
       } catch {
         status.textContent = status.dataset.error ?? '';
         status.hidden = false;

@@ -1,4 +1,4 @@
-import { drawLabelArtwork, LABEL_DPI, LABEL_HEIGHT_DOTS, LABEL_HEIGHT_MM } from './label-artwork';
+import { drawLabelArtwork } from './label-artwork';
 import type { LabelContent } from './label-artwork';
 import { defaultLabelPreferences } from './label-preferences';
 
@@ -8,12 +8,10 @@ export interface TubeProfile {
   bodyHeight: number;
 }
 
-const pixelsPerMillimetre = LABEL_DPI / 25.4;
-const labelHeight = LABEL_HEIGHT_MM;
+const pixelsPerMillimetre = 300 / 25.4;
+const labelHeight = 12;
 
-// Geometry and cylinder projection adapted from the standalone Label.zip preview.
-export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent, safetyMargin = defaultLabelPreferences.safetyMargin) {
-  const { diameter, height, bodyHeight } = tube;
+export function drawLabelRaster(artwork: HTMLCanvasElement, diameter: number, length: number, content: LabelContent, safetyMargin = defaultLabelPreferences.safetyMargin) {
   const circumference = Math.PI * diameter;
   const overlap = Math.max(0, length - circumference);
   const rasterWidth = Math.round(length * pixelsPerMillimetre);
@@ -21,10 +19,17 @@ export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, le
     ? Math.min(rasterWidth, Math.ceil((overlap + safetyMargin) * pixelsPerMillimetre))
     : 0;
   const whiteBand = blankDots / pixelsPerMillimetre;
-  const context = canvas.getContext('2d');
   artwork.width = rasterWidth;
-  artwork.height = LABEL_HEIGHT_DOTS;
+  artwork.height = Math.round(labelHeight * pixelsPerMillimetre);
   const textEnd = drawLabelArtwork(artwork, blankDots, content);
+  return { circumference, overlap, whiteBand, textEnd };
+}
+
+// Geometry and cylinder projection adapted from the standalone Label.zip preview.
+export function drawTubePreview(canvas: HTMLCanvasElement, tube: TubeProfile, length: number, angle: number, artwork: HTMLCanvasElement, content: LabelContent, safetyMargin = defaultLabelPreferences.safetyMargin) {
+  const { diameter, height, bodyHeight } = tube;
+  const { circumference, overlap, whiteBand, textEnd } = drawLabelRaster(artwork, diameter, length, content, safetyMargin);
+  const context = canvas.getContext('2d');
   if (!context) return { overlap, whiteBand, textEnd };
 
   const scale = 7.5;

@@ -1,0 +1,15 @@
+.furnace-ramp-chart { margin: .75rem 0; max-width: 100%; overflow-x: auto; }
+.furnace-ramp-chart svg { display: block; width: 100%; min-width: 36rem; }
+.furnace-ramp-row { display: grid; grid-template-columns: 1fr 1fr 1.35fr 1fr 4rem; gap: .5rem; align-items: end; }
+.furnace-ramp-row label { display: grid; min-width: 0; gap: .25rem; }
+.furnace-ramp-row input { min-width: 0; font-family: "JetBrains Mono", ui-monospace, monospace; }
+@media print { .furnace-ramp-chart svg { min-width: 0; } }
+.furnace-ramp-unit { margin-inline-start: auto; min-width: 4rem; }
+.furnace-ramp-row > button { justify-self: end; }
+.furnace-ramp-row > button svg { display: block; }
+.furnace-ramp-row > button:not(.furnace-ramp-unit):hover { color: var(--danger); }
+@container (max-width: 740px) {
+  .furnace-ramp-row { grid-template-columns: 1fr 1fr 4rem; }
+  .furnace-ramp-row > button { grid-area: 1 / 3; }
+}
+.stack:has(> .furnace-ramp-row) { container-type: inline-size; }

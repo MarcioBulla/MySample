@@ -6,7 +6,7 @@ import Status from './Status.astro';
 import PageTitle from './PageTitle.astro';
 import Dialog from './Dialog.astro';
 import Empty from './Empty.astro';
-import Visibility from './Visibility.astro';
+import ReagentGrid from './ReagentGrid.astro';
 const { renderDialogs = false } = Astro.props;
 const sampleLinks = [
   ['calculations', 'Calculadora', 'grid'], ['labels', 'Etiqueta', 'tag'],
@@ -19,7 +19,7 @@ const { t, href } = getI18n(Astro.url.pathname);
 ---
 {renderDialogs ? <>
   <Dialog id="edit-sample" title={t('Editar amostra')}>
-    <div class="fields"><label>{t('Nome da amostra')}<input value={fixture.name}/></label><label>{t('Código de leitura humana')}<input value={fixture.code}/></label><label>{t('Grupo')}<select><option>{t('Test (demonstração)')}</option></select></label><Visibility/></div>
+    <div class="fields"><label>{t('Nome da amostra')}<input value={fixture.name}/></label><label>{t('Código de leitura humana')}<input value={fixture.code}/></label><label>{t('Grupo')}<select><option>{t('Test (demonstração)')}</option></select></label></div>
     <div class="dialog-footer"><Action disabled primary>{t('Salvar alterações')}</Action></div>
   </Dialog>
   <Dialog id="insert-section" title={t('Inserir seção reutilizável')}>
@@ -30,20 +30,20 @@ const { t, href } = getI18n(Astro.url.pathname);
     <p>{t('O editor científico terá formatação e blocos estruturados. O campo de prévia aceita texto temporário.')}</p>
   </Dialog>
   <Dialog id="characterization" title={t('Nova caracterização')}>
-    <div class="fields"><label>{t('Nome')}<input placeholder={t('Nome da caracterização')}/></label><label>{t('Modelo')}<select><option>{t('Selecione um modelo')}</option><option>{t('Caracterização genérica')}</option></select></label><Visibility/></div><p>{t('Uma caracterização descreve a amostra de origem. Uma porção física separada é cadastrada como amostra derivada.')}</p>
+    <div class="fields"><label>{t('Nome')}<input placeholder={t('Nome da caracterização')}/></label><label>{t('Modelo')}<select><option>{t('Selecione um modelo')}</option><option>{t('Caracterização genérica')}</option></select></label></div><p>{t('Uma caracterização descreve a amostra de origem. Uma porção física separada é cadastrada como amostra derivada.')}</p>
     <div class="dialog-footer"><Action disabled primary>{t('Criar caracterização')}</Action></div>
   </Dialog>
   <Dialog id="derived-sample" title={t('Nova amostra derivada')}>
-    <div class="fields"><label>{t('Amostra de origem')}<input value={fixture.name} readonly/></label><label>{t('Nome da porção física')}<input/></label><label>{t('Grupo')}<select required><option value="">{t('Selecione um grupo')}</option><option>{t('Test (demonstração)')}</option></select></label><label>{t('Modelo')}<select>{templates.map(name => <option>{t(name)}</option>)}</select></label><Visibility/></div>
+    <div class="fields"><label>{t('Amostra de origem')}<input value={fixture.name} readonly/></label><label>{t('Nome da porção física')}<input/></label><label>{t('Grupo')}<select required><option value="">{t('Selecione um grupo')}</option><option>{t('Test (demonstração)')}</option></select></label><label>{t('Modelo')}<select>{templates.map(name => <option>{t(name)}</option>)}</select></label></div>
     <p>{t('A porção física terá UID próprio quando o cadastro estiver disponível.')}</p><div class="dialog-footer"><Action disabled primary>{t('Criar derivada')}</Action></div>
   </Dialog>
   <Dialog id="add-file" title={t('Adicionar arquivo científico')}>
-    <div class="fields"><label>{t('Arquivo')}<input type="file" disabled/></label><label>{t('Descrição')}<textarea rows="2"></textarea></label><Visibility/></div>
+    <div class="fields"><label>{t('Arquivo')}<input type="file" disabled/></label><label>{t('Descrição')}<textarea rows="2"></textarea></label></div>
     <div class="dialog-footer"><Action disabled primary>{t('Adicionar arquivo')}</Action></div>
   </Dialog>
 </> : <>
   <nav class="breadcrumbs" aria-label={t('Localização')}><a href={href('/groups')}>{t('Grupos')}</a><span>/</span><a href={href(fixture.groupUrl)}>Test</a><span>/</span><span aria-current="page">{fixture.name}</span></nav>
-  <PageTitle title={fixture.name} description={fixture.code}><Status state="private"/><Status state="test"/><Action href={href('/catalog/sample-preview')} icon="globe">{t('Prévia pública')}</Action><Action dialog="edit-sample" primary>{t('Editar amostra')}</Action></PageTitle>
+  <PageTitle title={fixture.name} description={fixture.code}><Status state="test"/><Action dialog="edit-sample" primary>{t('Editar amostra')}</Action></PageTitle>
   <div class="split">
     <div class="stack">
       <section class="panel" aria-labelledby="editor-title">
@@ -75,4 +75,5 @@ const { t, href } = getI18n(Astro.url.pathname);
       </section>
     </aside>
   </div>
+  <ReagentGrid/>
 </>}

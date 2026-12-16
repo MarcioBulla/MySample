@@ -1,0 +1,54 @@
+---
+import { getI18n } from '../i18n';
+const { t } = getI18n(Astro.url.pathname);
+---
+<section class="panel">
+  <header class="panel-header"><h2>PubChem</h2></header>
+  <form class="panel-body stack" data-pubchem-settings
+    data-load-error={t('Não foi possível carregar as preferências do PubChem.')}
+    data-save-error={t('Não foi possível salvar as preferências do PubChem.')}
+    data-saved={t('Preferências salvas.')}>
+    <label for="pubchem-days">{t('Validade do cache (dias)')}</label>
+    <input id="pubchem-days" type="number" min="1" max="365" step="1" required disabled aria-describedby="pubchem-expiry-help"/>
+    <p id="pubchem-expiry-help">{t('Após esse prazo, o MySample consulta o PubChem novamente. Dados expirados não são usados.')}</p>
+    <div class="actions"><button class="button primary" type="submit" disabled>{t('Salvar alterações')}</button></div>
+    <p role="status"></p>
+  </form>
+</section>
+<script>
+  document.addEventListener('astro:page-load', async () => {
+    const form = document.querySelector<HTMLFormElement>('[data-pubchem-settings]');
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = 'true';
+    const input = form.querySelector('input')!;
+    const button = form.querySelector('button')!;
+    const status = form.querySelector('[role=status]')!;
+    const endpoint = '/api/settings/pubchem';
+    try {
+      const response = await fetch(endpoint);
+      if (!response.ok) throw new Error();
+      input.value = String((await response.json()).days);
+      input.disabled = button.disabled = false;
+    } catch {
+      status.textContent = form.dataset.loadError ?? '';
+    }
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      button.disabled = true;
+      status.textContent = '';
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ days: input.valueAsNumber }),
+        });
+        if (!response.ok) throw new Error();
+        status.textContent = form.dataset.saved ?? '';
+      } catch {
+        status.textContent = form.dataset.saveError ?? '';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+</script>

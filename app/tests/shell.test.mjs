@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { createMySampleServer } from '../server/index.mjs';
 import { build, preview } from 'astro';
 import assert from 'node:assert/strict';
@@ -56,10 +57,14 @@ async function screenshot(page, name, fullPage = true) {
 }
 
 test('Astro startup and every built route', () => usePage(async page => {
-  assert.equal(routes.length, 114);
+  assert.equal(routes.length, 126);
   for (const route of routes) {
     await visit(page, route);
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);
+    if (route.endsWith('/login')) {
+      assert.equal(await page.locator('a[href*="catalog"]').count(), 0);
+      assert.equal(await page.locator('[data-login-passkey]').count(), 1);
+    }
   }
 }));
 
@@ -73,7 +78,28 @@ test('server bootstraps the administrator and protects private routes', async ()
   const options = {
     directory, webRoot: fileURLToPath(new URL('dist/', appRoot)),
     publicOrigin: 'https://mysample.marciobulla.com', localOrigin: endpoint,
+    pubchem: {
+      search: async query => {
+        searchCalls += 1;
+        return query.toLowerCase().includes('titanium') ? ['Titanium isopropoxide'] : [];
+      },
+      resolve: async () => {
+        resolveCalls += 1;
+        return [{ cid: 11026, title: 'Titanium isopropoxide', formula: 'C12H28O4Ti', molarMass: 284.22 }];
+      },
+      identify: async (query, direction) => {
+        identifyCalls += 1;
+        return { status: 'remote', providersUnavailable: false, candidates: [{
+          cid: 11026, title: 'Titanium isopropoxide', formula: direction === 'formula' ? query : 'Ti(OC3H7)4',
+          synthesisFormula: 'Ti(OC3H7)4', molecularFormula: 'C12H28O4Ti', molarMass: 284.219,
+          cas: '546-68-9', source: 'PubChem', evidence: 'name-match', aliases: ['Titanium isopropoxide'],
+        }] };
+      },
+    },
   };
+  let resolveCalls = 0;
+  let searchCalls = 0;
+  let identifyCalls = 0;
   let app = createMySampleServer(options);
   const credentials = { username: 'test-admin', password: 'temporary-test-password' };
   const request = (action, body, headers = {}) => fetch(endpoint + '/api/auth/' + action, {
@@ -87,7 +113,10 @@ test('server bootstraps the administrator and protects private routes', async ()
     const login = new URL(restricted.headers.get('location'), endpoint);
     assert.equal(login.pathname, '/es/login');
     assert.equal(login.searchParams.get('next'), '/es/settings/labels?test=1');
-    assert.equal((await fetch(endpoint + '/catalog/')).status, 200);
+    const catalog = await fetch(endpoint + '/catalog/', { redirect: 'manual' });
+    assert.equal(catalog.status, 303);
+    assert.match(catalog.headers.get('location'), /\/login\?/);
+    assert.equal((await fetch(endpoint + '/api/reagents/identify?q=Ti(OC3H7)4&direction=formula')).status, 401);
     assert.equal((await fetch(endpoint + '/_astro/%2e%2e%2fsettings/index.html', { redirect: 'manual' })).status, 400);
     assert.equal((await request('setup', credentials, { origin: 'https://unrelated.invalid' })).status, 403);
     assert.equal((await request('setup', { ...credentials, token: 'invalid' })).status, 403);
@@ -117,12 +146,51 @@ test('server bootstraps the administrator and protects private routes', async ()
     const responseCookie = loginResponse.headers.get('set-cookie');
     assert.match(responseCookie, /HttpOnly; SameSite=Strict/);
     const cookie = responseCookie.split(';')[0];
+    const identified = await fetch(endpoint + '/api/reagents/identify?q=Titanium%20isopropoxide&direction=name', { headers: { cookie, connection: 'close' } });
+    assert.equal(identified.status, 200);
+    assert.equal((await identified.json()).candidates[0].cas, '546-68-9');
+    const identifiedCached = await fetch(endpoint + '/api/reagents/identify?q=Titanium%20isopropoxide&direction=name', { headers: { cookie, connection: 'close' } });
+    assert.equal((await identifiedCached.json()).candidates[0].formula, 'Ti(OC3H7)4');
+    assert.equal(identifyCalls, 1, 'chemical identification results are cached in SQLite');
+    const searchResponse = await fetch(endpoint + '/api/reagents/search?q=titanium', { headers: { cookie, connection: 'close' } });
+    assert.ok((await searchResponse.json()).terms.includes('Titanium isopropoxide'));
+    const repeatedSearch = await fetch(endpoint + '/api/reagents/search?q=titanium', { headers: { cookie, connection: 'close' } });
+    assert.ok((await repeatedSearch.json()).terms.includes('Titanium isopropoxide'));
+    assert.equal(searchCalls, 1, 'external autocomplete results are combined with local suggestions and cached in SQLite');
+    const firstResolution = await fetch(endpoint + '/api/reagents/resolve?name=Titanium%20isopropoxide', { headers: { cookie, connection: 'close' } });
+    assert.equal((await firstResolution.json()).matches[0].formula, 'Ti(OC3H7)4');
+    assert.equal(resolveCalls, 0, 'the versioned catalog resolves the reagent without network access');
     await new Promise(resolve => app.close(resolve));
     app = createMySampleServer(options);
     await new Promise(resolve => app.listen(port, '127.0.0.1', resolve));
     const authenticated = await fetch(endpoint + '/labels/', { headers: { cookie, connection: 'close' }, redirect: 'manual' });
     assert.equal(authenticated.status, 200);
     assert.equal(authenticated.headers.get('cache-control'), 'no-store');
+    assert.equal((await fetch(endpoint + '/api/reagents/resolve?name=Titanium%20isopropoxide')).status, 401);
+    const localSearch = await fetch(endpoint + '/api/reagents/search?q=Titanium%20isopropoxide', { headers: { cookie, connection: 'close' } });
+    assert.deepEqual((await localSearch.json()).terms.includes('Titanium isopropoxide'), true);
+    const cachedQuery = await fetch(endpoint + '/api/reagents/search?q=titanium', { headers: { cookie, connection: 'close' } });
+    assert.ok((await cachedQuery.json()).terms.includes('Titanium isopropoxide'));
+    assert.equal(searchCalls, 1, 'the SQLite search cache survives a server restart');
+    const cachedReagent = await fetch(endpoint + '/api/reagents/resolve?name=Titanium%20isopropoxide', { headers: { cookie, connection: 'close' } });
+    const cachedMatches = (await cachedReagent.json()).matches;
+    assert.equal(cachedMatches.length, 1);
+    assert.equal(cachedMatches[0].formula, 'Ti(OC3H7)4');
+    assert.equal(cachedMatches[0].molarMass, 284.219);
+    assert.equal(resolveCalls, 0, 'the seeded catalog survives server restart without a PubChem request');
+    const identifiedAfterRestart = await fetch(endpoint + '/api/reagents/identify?q=Titanium%20isopropoxide&direction=name', { headers: { cookie, connection: 'close' } });
+    assert.equal((await identifiedAfterRestart.json()).candidates[0].title, 'Titanium isopropoxide');
+    assert.equal(identifyCalls, 1, 'chemical identification cache survives a server restart');
+    const ttlResponse = await fetch(endpoint + '/api/settings/pubchem', {
+      method: 'POST', headers: { cookie, connection: 'close', origin: endpoint, 'Content-Type': 'application/json' }, body: JSON.stringify({ days: 1 }),
+    });
+    assert.equal(ttlResponse.status, 200);
+    const database = new DatabaseSync(join(directory, 'auth.sqlite'));
+    database.prepare('UPDATE chemical_lookup_cache SET updated_at = ?').run(Date.now() - 2 * 86400000);
+    database.close();
+    const refreshedAfterExpiry = await fetch(endpoint + '/api/reagents/identify?q=Titanium%20isopropoxide&direction=name', { headers: { cookie, connection: 'close' } });
+    assert.equal((await refreshedAfterExpiry.json()).candidates[0].title, 'Titanium isopropoxide');
+    assert.equal(identifyCalls, 2, 'expired chemical lookup cache triggers a fresh provider lookup');
     assert.equal((await request('logout', {}, { cookie })).status, 200);
     assert.equal((await fetch(endpoint + '/labels/', { headers: { cookie, connection: 'close' }, redirect: 'manual' })).status, 303);
   } finally {
@@ -131,8 +199,8 @@ test('server bootstraps the administrator and protects private routes', async ()
   }
 });
 
-test('workspace, mobile header and catalog share the SVG logo and favicon', () => usePage(async page => {
-  for (const [path, selector] of [['/', '.sidebar .brand-mark'], ['/', '.mobile-brand img'], ['/catalog', '.public-brand .brand-mark']]) {
+test('workspace and sign-in share the SVG logo and favicon', () => usePage(async page => {
+  for (const [path, selector] of [['/', '.sidebar .brand-mark'], ['/', '.mobile-brand img'], ['/login', '.public-brand .brand-mark']]) {
     await page.setViewportSize({ width: selector.includes('mobile') ? 390 : 1440, height: 900 });
     await visit(page, path);
     const mark = page.locator(selector);
@@ -149,7 +217,7 @@ test('workspace, mobile header and catalog share the SVG logo and favicon', () =
   }
 }));
 
-test('workspace navigation and demonstration group filters', () => usePage(async page => {
+test('workspace navigation and demonstration group browsing', () => usePage(async page => {
   await visit(page, '/');
   const repositoryLink = page.getByRole('link', { name: 'Repositório do MySample no GitHub' });
   assert.equal(await repositoryLink.getAttribute('href'), 'https://github.com/MarcioBulla/MySample');
@@ -159,9 +227,6 @@ test('workspace navigation and demonstration group filters', () => usePage(async
   const sidebar = page.getByRole('navigation', { name: 'Navegação principal' });
   await sidebar.getByRole('link', { name: 'Grupos', exact: true }).click();
   await sidebar.locator('a[href="/groups"][aria-current="page"]').waitFor();
-  await page.getByRole('main').getByLabel('Visibilidade').selectOption('public');
-  assert.ok(await page.getByText('Nenhum registro corresponde aos filtros.').isVisible());
-  await page.getByRole('main').getByLabel('Visibilidade').selectOption('private');
   await page.getByRole('link', { name: 'Test', exact: true }).click();
   await page.getByRole('link', { name: 'Sample01', exact: true }).click();
   assert.equal(await page.getByRole('textbox', { name: 'Documento científico' }).inputValue(), '');
@@ -172,7 +237,7 @@ test('workspace navigation and demonstration group filters', () => usePage(async
   await screenshot(page, 'calculations');
 }));
 
-test('primary actions, dialog focus and private defaults', () => usePage(async page => {
+test('primary actions and dialog focus', () => usePage(async page => {
   await visit(page, '/');
   const top = page.getByRole('banner');
   for (const [label, title] of [['Escanear', 'Escanear amostra'], ['Novo grupo', 'Novo grupo'], ['Nova amostra', 'Nova amostra']]) {
@@ -181,22 +246,15 @@ test('primary actions, dialog focus and private defaults', () => usePage(async p
     const dialog = page.getByRole('dialog', { name: title });
     assert.ok(await dialog.isVisible());
     if (label === 'Novo grupo') {
-      assert.equal(await dialog.getByLabel('Visibilidade').inputValue(), 'private');
       assert.ok(await dialog.getByRole('button', { name: 'Criar grupo' }).isDisabled());
     }
     if (label === 'Nova amostra') {
-      assert.ok(await dialog.getByLabel('Nome da amostra').isDisabled());
-      await dialog.getByRole('button', { name: 'Criar um grupo' }).click();
-      assert.ok(await page.getByRole('dialog', { name: 'Novo grupo' }).isVisible());
-      await page.keyboard.press('Escape');
-      await trigger.click();
-      await dialog.getByLabel('Grupo', { exact: true }).selectOption('test');
-      assert.ok(await dialog.getByLabel('Nome da amostra').isEnabled());
-      assert.equal(await dialog.getByLabel('Visibilidade').inputValue(), 'private');
-      assert.ok(await dialog.getByRole('button', { name: 'Criar amostra' }).isDisabled());
+      const group = dialog.getByRole('combobox', { name: 'Grupo' });
+      await group.selectOption('test');
+      assert.equal(await group.inputValue(), 'test');
+      assert.ok(await dialog.getByRole('combobox', { name: 'Modelo' }).isEnabled());
+      assert.ok(await dialog.getByRole('button', { name: 'Criar amostra' }).isEnabled());
       await screenshot(page, 'new-sample-dialog');
-      await dialog.getByLabel('Grupo', { exact: true }).selectOption('');
-      assert.ok(await dialog.getByLabel('Nome da amostra').isDisabled());
     }
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
@@ -241,7 +299,7 @@ test('desktop sidebar collapse and persistent theme selection', () => usePage(as
 test('mobile and tablet layouts keep actions available without horizontal overflow', () => usePage(async page => {
   for (const width of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ['/', '/samples/sample01', '/calculations', '/labels', '/print', '/guide', '/catalog', '/settings']) {
+    for (const path of ['/', '/samples/sample01', '/calculations', '/labels', '/print', '/guide', '/login', '/settings']) {
       await visit(page, path);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px ${path}`);
     }
@@ -273,9 +331,9 @@ test('update settings display the running commit and published version', () => u
   await page.getByText('v1.0.1', { exact: true }).waitFor();
   await visit(page, '/guide');
   const help = page.getByRole('navigation', { name: 'Tópicos da ajuda' });
-  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta']);
+  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Grupos e amostras', 'Calculadora', 'Etiqueta', 'Segurança da conta']);
   await visit(page, '/guide/updates');
-  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Calculadora', 'Etiqueta']);
+  assert.deepEqual(await help.getByRole('link').allTextContents(), ['Grupos e amostras', 'Calculadora', 'Etiqueta', 'Segurança da conta']);
 }));
 
 test('printer settings retain label defaults and update the safety margin', () => usePage(async page => {
@@ -414,15 +472,58 @@ test('Label gallery shows all tube sizes and rotates each preview independently'
   await screenshot(page, 'label');
   await visit(page, '/print');
   assert.ok(await page.getByRole('heading', { level: 1, name: 'Simulação de Etiqueta' }).isVisible());
-  await visit(page, '/catalog');
-  assert.ok(await page.getByText('Nenhuma ficha publicada').isVisible());
-  await screenshot(page, 'catalog');
-  await page.getByRole('link', { name: 'Ver layout de ficha pública' }).click();
-  await page.getByText('Público', { exact: true }).waitFor();
-  assert.doesNotMatch(await page.getByRole('main').innerText(), /Sample01|TEST-001|0123456789ABCDEF/);
 }));
 
 test('the calculator derives molar mass, scales recipe mass and localizes the controls', () => usePage(async page => {
+  let markSlowStarted;
+  let slowLookupStarted;
+  let releaseSlow;
+  await page.route('**/api/reagents/search*', async route => {
+    const query = new URL(route.request().url()).searchParams.get('q')?.toLowerCase() ?? '';
+    const terms = query.includes('titanium') ? ['Titanium isopropoxide']
+      : query.includes('copper') || query.includes('cobre') || query.includes('copper')
+        ? ['Copper(II) sulfate pentahydrate', 'Sulfato de cobre(II) pentahidratado'] : [];
+    await route.fulfill({ json: { terms } });
+  });
+  await page.route('**/api/reagents/resolve*', async route => {
+    const name = new URL(route.request().url()).searchParams.get('name')?.toLowerCase() ?? '';
+    const matches = name.includes('titanium') ? [{ cid: 11026, title: 'Titanium isopropoxide', formula: 'C12H28O4Ti', molarMass: 284.22 }]
+      : name.includes('copper') || name.includes('cobre') ? [{ cid: 769, title: 'Copper(II) sulfate pentahydrate', formula: 'CuSO4·5H2O', molarMass: 249.677 }] : [];
+    await route.fulfill({ json: { matches } });
+  });
+  await page.route('**/api/reagents/identify*', async route => {
+    const url = new URL(route.request().url());
+    const query = url.searchParams.get('q') ?? '';
+    const direction = url.searchParams.get('direction');
+    if (query === 'Slow reagent') {
+      await new Promise(resolve => {
+        markSlowStarted();
+        releaseSlow = async () => {
+          await route.fulfill({ json: { query, direction, status: 'remote', candidates: [{ title: 'Stale result', formula: 'H2O', source: 'PubChem', evidence: 'name-match' }] } });
+          resolve();
+        };
+      });
+      return;
+    }
+    let candidates = [];
+    if (direction === 'formula' && query.replaceAll('*', '·') === 'Fe(NO3)3·9H2O') candidates = [{
+      cid: 16211566, title: 'Nitrato de ferro(III) nonahidratado', formula: 'Fe(NO3)3*9H2O',
+      molecularFormula: 'FeH18N3O18', cas: '7782-61-8', source: 'Verified catalog', evidence: 'verified-identifier', molarMass: 403.992,
+    }];
+    if (direction === 'formula' && query === 'Sr(NO3)2') candidates = [{
+      cid: 24848, title: 'Nitrato de estrôncio', formula: 'Sr(NO3)2', molecularFormula: 'N2O6Sr', cas: '10042-76-9',
+      source: 'Verified catalog', evidence: 'verified-identifier', molarMass: 211.628,
+    }];
+    if (direction === 'name' && /copper|cobre/i.test(query)) candidates = [{
+      cid: 769, title: 'Copper(II) sulfate pentahydrate', formula: 'CuSO4·5H2O',
+      molecularFormula: 'CuH10O9S', cas: '7758-99-8', source: 'PubChem', evidence: 'name-match', molarMass: 249.677,
+    }];
+    if (direction === 'name' && /titanium/i.test(query)) candidates = [{
+      cid: 11026, title: 'Titanium isopropoxide', formula: 'Ti(OC3H7)4',
+      molecularFormula: 'C12H28O4Ti', cas: '546-68-9', source: 'Verified catalog', evidence: 'verified-identifier', molarMass: 284.219,
+    }];
+    await route.fulfill({ json: { query, direction, status: candidates.length ? 'local' : 'not-found', candidates } });
+  });
   const grid = page.locator('[data-reagent-grid]');
   const assertTextEventually = async (locator, expected) => {
     await locator.evaluate(async (element, text) => {
@@ -438,7 +539,10 @@ test('the calculator derives molar mass, scales recipe mass and localizes the co
     ['/es', 'Agregar fila', 'Eliminar reactivo', 'Reactivo', 'Masa molar (g/mol)', 'Escala del lote (%)'],
   ]) {
     await visit(page, prefix + '/calculations');
-    const callout = grid.locator('[data-grid-table] + .hydrate-callout');
+    assert.equal(await grid.evaluate(element => Boolean(
+      element.querySelector('[data-grid-table]').compareDocumentPosition(element.querySelector('[data-chemical-results]')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    )), true, 'chemical suggestions appear below the reagent table');
+    const callout = grid.locator('.hydrate-callout');
     assert.deepEqual(await callout.locator('code').allTextContents(), ['…·nH2O', '…*nH2O']);
     const readCallout = theme => callout.evaluate((element, theme) => {
       document.documentElement.dataset.theme = theme;
@@ -448,7 +552,7 @@ test('the calculator derives molar mass, scales recipe mass and localizes the co
     assert.notDeepEqual(await readCallout('light'), await readCallout('dark'));
     await page.evaluate(() => { delete document.documentElement.dataset.theme; });
     const addButton = grid.getByRole('button', { name: add, exact: true });
-    assert.ok(await grid.getByRole('columnheader', { name: reagent, exact: true }).isVisible());
+    assert.ok(await grid.getByRole('columnheader', { name: new RegExp('^' + reagent + ' ') }).isVisible());
     assert.ok(await grid.getByRole('columnheader', { name: molarMassHeading, exact: true }).isVisible());
     assert.equal(await grid.getByRole('columnheader', { name: /linha|line|fila|razão fracionária|fractional ratio|proporción fraccionaria|unidade|unit|unidad|quantidade de referência|reference amount|cantidad de referencia/i }).count(), 0);
     assert.ok(await grid.getByLabel(recipeScaleHeading).isVisible());
@@ -497,25 +601,33 @@ test('the calculator derives molar mass, scales recipe mass and localizes the co
     await formula.click();
     await formula.locator('input').fill('Fe(NO3)3*9H2O');
     await formula.locator('input').press('Enter');
-    await assertTextEventually(formula, 'Fe(NO3)3·9H2O');
+    await assertTextEventually(formula.locator('.grid-reagent-value'), 'Fe(NO3)3·9H2O');
     await assertTextEventually(molarMass, prefix === '/en' ? '403.992' : '403,992');
     await assertTextEventually(calculatedMass, prefix === '/en' ? '403.992' : '403,992');
-    assert.equal(await reagentCell.locator('.grid-reagent-value').textContent(), 'CaCO3 <b>');
+    const ironCandidate = grid.locator('.chemical-candidate').filter({ hasText: 'Nitrato de ferro(III) nonahidratado' });
+    assert.ok(await ironCandidate.isVisible());
+    assert.equal(await reagentCell.locator('.grid-reagent-value').textContent(), 'CaCO3 <b>', 'lookup suggestions do not overwrite a manual name');
+    await ironCandidate.getByRole('button', { name: /Usar esta sugestão|Use this suggestion|Usar esta sugerencia/ }).click();
+    assert.equal(await reagentCell.locator('.grid-reagent-value').textContent(), 'Nitrato de ferro(III) nonahidratado');
+    await formula.click();
+    assert.equal(await formula.locator('input').inputValue(), 'Fe(NO3)3*9H2O', 'formula query keeps the user-entered hydration syntax');
+    await formula.locator('input').press('Escape');
     const second = grid.locator('.tabulator-row').nth(1);
     const secondFormula = second.locator('[tabulator-field="formula"]');
     await secondFormula.click();
     await secondFormula.locator('input').fill('CuSO4*5H2O');
     await secondFormula.locator('input').press('Enter');
     const expectedName = prefix === '/en' ? 'Copper(II) sulfate pentahydrate' : 'Sulfato de cobre(II) pentahidratado';
-    await assertTextEventually(second.locator('.grid-reagent-value').first(), expectedName);
     const third = grid.locator('.tabulator-row').nth(2);
     const thirdReagent = third.locator('[tabulator-field="reagent"]');
     await thirdReagent.click();
     const nameEditor = thirdReagent.locator('input');
-    assert.equal(await nameEditor.getAttribute('list'), 'reagent-name-options');
     await nameEditor.fill(expectedName);
     await nameEditor.press('Enter');
-    await assertTextEventually(third.locator('[tabulator-field="formula"]'), 'CuSO4·5H2O');
+    assert.equal(await third.locator('[tabulator-field="formula"]').textContent(), '');
+    const copperCandidate = grid.locator('.chemical-candidate').filter({ hasText: 'Copper(II) sulfate pentahydrate' });
+    await copperCandidate.getByRole('button', { name: /Usar esta sugestão|Use this suggestion|Usar esta sugerencia/ }).click();
+    await assertTextEventually(third.locator('[tabulator-field="formula"] .grid-reagent-value'), 'CuSO4·5H2O');
     await assertTextEventually(third.locator('[tabulator-field="molarMass"]'), prefix === '/en' ? '249.677' : '249,677');
     await secondFormula.click();
     await secondFormula.locator('input').fill('C2H6O');
@@ -544,8 +656,30 @@ test('the calculator derives molar mass, scales recipe mass and localizes the co
 
     await addButton.click();
     const extraRow = grid.locator('.tabulator-row').last();
-    await extraRow.locator('[tabulator-field="reagent"] input').waitFor();
-    await extraRow.locator('input').press('Escape');
+    const titaniumInput = extraRow.locator('[tabulator-field="reagent"] input');
+    await titaniumInput.waitFor();
+    slowLookupStarted = new Promise(resolve => { markSlowStarted = resolve; });
+    releaseSlow = undefined;
+    await titaniumInput.fill('Slow reagent');
+    await titaniumInput.press('Enter');
+    await slowLookupStarted;
+    const extraFormulaCell = extraRow.locator('[tabulator-field="formula"]');
+    await extraFormulaCell.click();
+    await extraFormulaCell.locator('input').fill('Sr(NO3)2');
+    await extraFormulaCell.locator('input').press('Enter');
+    const strontiumCandidate = grid.locator('.chemical-candidate').filter({ hasText: 'Nitrato de estrôncio' });
+    await strontiumCandidate.waitFor();
+    await releaseSlow();
+    assert.equal(await grid.locator('.chemical-candidate').filter({ hasText: 'Stale result' }).count(), 0, 'a late response cannot replace newer results');
+    const extraReagentCell = extraRow.locator('[tabulator-field="reagent"]');
+    await extraReagentCell.click();
+    const reagentEditor = extraReagentCell.locator('input');
+    await reagentEditor.fill('Titanium isopropoxide');
+    await reagentEditor.press('Enter');
+    const titaniumCandidate = grid.locator('.chemical-candidate').filter({ hasText: 'Titanium isopropoxide' });
+    await titaniumCandidate.getByRole('button', { name: /Usar esta sugestão|Use this suggestion|Usar esta sugerencia/ }).click();
+    await assertTextEventually(extraRow.locator('[tabulator-field="formula"] .grid-reagent-value'), 'Ti(OC3H7)4');
+    await assertTextEventually(extraRow.locator('[tabulator-field="molarMass"]'), prefix === '/en' ? '284.219' : '284,219');
     await grid.getByRole('button', { name: remove + ' 4', exact: true }).click();
     assert.equal(await grid.locator('.tabulator-row').count(), 3);
     await page.reload();
@@ -554,6 +688,16 @@ test('the calculator derives molar mass, scales recipe mass and localizes the co
   await page.setViewportSize({ width: 320, height: 840 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.ok(await grid.locator('.tabulator-tableholder').evaluate(element => element.scrollWidth > element.clientWidth));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await visit(page, '/samples/sample01');
+  const reagentCell = grid.locator('.tabulator-row').first().locator('[tabulator-field="reagent"]');
+  await reagentCell.click();
+  const editor = reagentCell.locator('input');
+  await editor.fill('Titanium isopropoxide');
+  await page.keyboard.press('Enter');
+  await grid.locator('.chemical-candidate').filter({ hasText: 'Titanium isopropoxide' })
+    .getByRole('button', { name: 'Usar esta sugestão' }).click();
+  await assertTextEventually(grid.locator('.tabulator-row').first().locator('[tabulator-field="formula"] .grid-reagent-value'), 'Ti(OC3H7)4');
 }));
 
 test('internal links, fragments and dialog destinations resolve', () => usePage(async page => {
@@ -592,9 +736,13 @@ test('axe checks representative pages and an open dialog', () => usePage(async p
 
     assert.deepEqual(violations, [], name);
   }
-  for (const path of ['/', '/samples/sample01', '/guide', '/catalog', '/settings/account', '/calculations', '/labels']) {
+  for (const path of ['/', '/samples/sample01', '/guide', '/login', '/settings/account', '/calculations', '/labels']) {
     await visit(page, path);
     await audit(path);
+    if (path === '/settings/account') {
+      assert.ok(await page.getByRole('heading', { name: /Passkeys|Chaves de acesso/ }).isVisible());
+      assert.ok(await page.getByRole('heading', { name: /TOTP|autenticador/ }).isVisible());
+    }
   }
   await visit(page, '/');
   await page.getByRole('button', { name: 'Nova amostra', exact: true }).click();

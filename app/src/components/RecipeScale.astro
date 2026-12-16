@@ -1,0 +1,12 @@
+---
+import { getI18n } from '../i18n';
+
+const { t } = getI18n(Astro.url.pathname);
+---
+<div class="recipe-scale panel-body" data-recipe-scale-panel>
+  <label for="recipe-scale">{t('Escala')}</label>
+  <input id="recipe-scale" type="text" value="1" maxlength="48" data-recipe-scale
+    autocomplete="off" spellcheck="false" aria-describedby="recipe-scale-help recipe-scale-error"/>
+  <span id="recipe-scale-help" class="muted small">{t('Use um número de 0 a 1, uma porcentagem de 0% a 100% ou uma fração como 1/3.')}</span>
+  <span id="recipe-scale-error" class="small" role="status" data-recipe-scale-error hidden>{t('Escala inválida.')}</span>
+</div>

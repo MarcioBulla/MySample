@@ -1,0 +1,34 @@
+---
+import { getI18n } from '../i18n';
+import Icon from './Icon.astro';
+import 'tabulator-tables/dist/css/tabulator.css';
+import '../styles/reagent-grid.css';
+
+
+const { t } = getI18n(Astro.url.pathname);
+const headings = {
+  reagent: `${t('Reagente')} ${t('(em inglês)')}`,
+  formula: t('Fórmula'),
+  molarMass: `${t('Massa molar')} (g/mol)`,
+  stoichiometricRatio: t('Razão estequiométrica'),
+  purity: t('Pureza (%)'),
+  calculatedMass: `${t('Massa calculada')} (g)`,
+  measuredMass: `${t('Massa pesada')} (g)`,
+};
+---
+<section class="panel reagent-grid" aria-label={t('Planilha de síntese')} data-reagent-grid data-grid-embedded>
+  <div class="panel-header">
+    <h2 >{t('Planilha de síntese')}</h2>
+    <div class="reagent-grid-actions">
+      <label>{t('Escala do lote')}<input type="number" min="0" step="any" value="1" required data-batch-scale/></label>
+      <button class="button" type="button" data-grid-add disabled>
+        <Icon name="plus" size={17}/>{t('Adicionar linha')}
+      </button>
+    </div>
+  </div>
+  <p class="grid-status muted small" role="status" data-grid-status>{t('Carregando grade…')}</p>
+  <div data-grid-table data-headings={JSON.stringify(headings)}
+    data-remove-label={t('Remover linha')}
+    data-empty-label={t('Adicione uma linha para começar.')}
+    aria-label={t('Tabela de reagentes')}></div>
+</section>

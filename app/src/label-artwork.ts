@@ -1,9 +1,5 @@
 export type LabelLines = [string, string, string];
 
-export const LABEL_DPI = 300;
-export const LABEL_HEIGHT_MM = 12;
-export const LABEL_HEIGHT_DOTS = Math.round(LABEL_HEIGHT_MM * LABEL_DPI / 25.4);
-
 export interface LabelContent {
   lines: LabelLines;
   matrix: boolean[][];
@@ -40,9 +36,9 @@ export function drawLabelArtwork(canvas: HTMLCanvasElement, blankDots: number, c
   const fitText = (text: string, x: number, y: number, maxWidth: number, maxSize: number, weight: number) => {
     if (!text || maxWidth <= 0) return;
     let size = Math.max(1, Math.floor(maxSize));
-    context.font = `${weight} ${size}px sans-serif`;
+    context.font = `${weight} ${size}px "JetBrains Mono", monospace`;
     while (size > 1 && context.measureText(text).width > maxWidth) {
-      context.font = `${weight} ${--size}px sans-serif`;
+      context.font = `${weight} ${--size}px "JetBrains Mono", monospace`;
     }
     context.fillText(text, x, y, maxWidth);
   };

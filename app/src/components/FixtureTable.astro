@@ -8,13 +8,13 @@ const { t, href } = getI18n(Astro.url.pathname);
 ---
 <div class="table-scroll">
   <table data-filter-list>
-    <thead><tr><th scope="col">{t('Nome')}</th><th scope="col">{t(groups ? 'Conteúdo' : 'Código')}</th><th scope="col">{t('Visibilidade')}</th><th scope="col">{t('Origem')}</th></tr></thead>
+    <thead><tr><th scope="col">{t('Nome')}</th><th scope="col">{t(groups ? 'Conteúdo' : 'Código')}</th><th scope="col">{t('Origem')}</th></tr></thead>
     <tbody>
-      <tr data-filter-row data-visibility="private">
+      <tr data-filter-row>
         <th scope="row"><a class="record-link" href={href(groups ? fixture.groupUrl : fixture.sampleUrl)}><Icon name={groups ? 'folder' : 'flask'} size={17}/>{groups ? fixture.group : fixture.name}</a></th>
-        <td>{groups ? t('1 amostra de exemplo') : fixture.code}</td><td><Status state="private"/></td><td><Status state="test"/></td>
+        <td>{groups ? t('1 amostra de exemplo') : fixture.code}</td><td><Status state="test"/></td>
       </tr>
-      <tr data-filter-empty hidden><td colspan="4">{t('Nenhum registro corresponde aos filtros.')}</td></tr>
+      <tr data-filter-empty hidden><td colspan="3">{t('Nenhum registro corresponde aos filtros.')}</td></tr>
     </tbody>
   </table>
 </div>

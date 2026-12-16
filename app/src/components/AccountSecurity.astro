@@ -1,0 +1,292 @@
+---
+import { getI18n } from '../i18n';
+const { t } = getI18n(Astro.url.pathname);
+---
+<div class="account-security settings-grid" data-account-security
+  data-load-error={t('Não foi possível carregar a segurança da conta.')}
+  data-save-error={t('Não foi possível concluir a operação.')}
+  data-password-error={t('Confira a senha e tente novamente.')}
+  data-passkey-wait={t('Aguardando confirmação da chave de acesso…')}
+  data-totp-invalid={t('Código inválido ou expirado.')}
+  data-password-mismatch={t('As senhas não coincidem.')}
+  data-password-success={t('Senha alterada com sucesso.')}
+  data-totp-success={t('Autenticação por aplicativo ativada.')}
+  data-passkey-success={t('Chave de acesso adicionada.')}
+  data-remove-label={t('Remover')}
+  data-remove-aria={t('Remover a chave de acesso {name}')}
+  data-passkey-removed={t('Chave de acesso removida.')}
+  data-totp-enabled={t('Autenticação por aplicativo ativada.')}
+  data-totp-disabled={t('Autenticação por aplicativo não configurada.')}
+  data-totp-disabled-success={t('Autenticação por aplicativo desativada.')}
+  data-cancelled={t('Operação cancelada.')}
+  data-no-passkeys={t('Nenhuma chave de acesso cadastrada.')}
+  data-webauthn-origin={t('Para usar passkeys, acesse o MySample por HTTPS ou localhost.')}
+>
+  <section class="panel" aria-labelledby="password-title">
+    <header class="panel-header"><h2 id="password-title">{t('Alterar senha')}<span data-account-name></span></h2></header>
+    <form class="panel-body security-form" data-password-change>
+      <input type="text" name="username" autocomplete="username" hidden/>
+      <p class="muted">{t('Selecione um método de autorização')}</p>
+      <label>{t('Autorizar troca de senha com')}
+        <select name="method" data-password-method required>
+          <option value="passkey">{t('Chave de acesso existente')}</option>
+          <option value="password-totp">{t('Senha + código do autenticador')}</option>
+        </select>
+      </label>
+      <label data-change-current hidden>{t('Senha atual')}<input name="currentPassword" type="password" autocomplete="current-password" disabled/></label>
+      <label data-change-code hidden>{t('Código de seis dígitos')}<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" disabled/></label>
+      <label>{t('Nova senha')}<input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required/></label>
+      <label>{t('Confirmar nova senha')}<input name="confirmPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password" required/></label>
+      <button class="button primary" type="submit" data-passkey-label={t('Autorizar com chave de acesso e alterar senha')} data-password-label={t('Alterar senha')}>{t('Alterar senha')}</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="passkeys-title">
+    <header class="panel-header"><h2 id="passkeys-title">{t('Chaves de acesso (Passkeys/WebAuthn)')}</h2></header>
+    <div class="panel-body stack">
+      <p class="muted">{t('Use HTTPS ou localhost para cadastrar e usar chaves de acesso.')}</p>
+      <form class="security-form passkey-remove-form" data-passkey-remove hidden>
+        <input type="hidden" name="credentialId"/>
+        <input type="text" name="username" autocomplete="username" hidden/>
+        <label>{t('Senha atual')}<input name="password" type="password" autocomplete="current-password" required/></label>
+        <label data-remove-totp-code hidden>{t('Código de seis dígitos')}<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6"/></label>
+        <div class="actions"><button class="button primary" type="submit">{t('Confirmar remoção')}</button><button class="button" type="button" data-cancel-remove>{t('Cancelar')}</button></div>
+      </form>
+      <form class="security-form" data-add-passkey>
+        <input type="text" name="username" autocomplete="username" hidden/>
+        <label>{t('Nome da chave de acesso')}<input name="name" maxlength="64" autocomplete="off" required/></label>
+        <label data-register-method hidden>{t('Autorizar cadastro com')}
+          <select name="method" data-registration-method>
+            <option value="passkey">{t('Chave de acesso existente')}</option>
+            <option value="password-totp">{t('Senha + código do autenticador')}</option>
+          </select>
+        </label>
+        <label data-register-password>{t('Senha atual')}<input name="password" type="password" autocomplete="current-password" required/></label>
+        <label data-register-code hidden>{t('Código de seis dígitos')}<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" disabled/></label>
+        <button class="button primary" type="submit">{t('Adicionar chave de acesso')}</button>
+      </form>
+      <ul class="security-list" data-passkey-list aria-live="polite"></ul>
+    </div>
+  </section>
+
+  <section class="panel security-totp" aria-labelledby="totp-title">
+    <header class="panel-header"><h2 id="totp-title">{t('Aplicativo autenticador (TOTP)')}</h2></header>
+    <div class="panel-body stack">
+      <p class="muted">{t('Configure um aplicativo autenticador compatível com códigos TOTP de seis dígitos.')}</p>
+      <form class="security-form" data-totp-start>
+        <input type="text" name="username" autocomplete="username" hidden/>
+        <label data-totp-password>{t('Senha atual')}<input name="password" type="password" autocomplete="current-password" required/></label>
+        <button class="button primary" type="submit">{t('Configurar autenticação por aplicativo')}</button>
+      </form>
+      <div class="totp-enrollment" data-totp-enrollment hidden>
+        <p>{t('Escaneie o QR code no aplicativo autenticador ou insira a chave manualmente. Depois, digite o código atual para confirmar.')}</p>
+        <canvas data-totp-qr aria-label={t('QR code para configurar o aplicativo autenticador')}></canvas>
+        <label>{t('Chave de configuração')}<input data-totp-secret readonly/></label>
+        <form class="security-form" data-totp-confirm>
+          <label>{t('Código de seis dígitos')}<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" required/></label>
+          <button class="button primary" type="submit">{t('Confirmar e ativar')}</button>
+        </form>
+      </div>
+      <p class="muted" data-totp-state></p>
+      <details data-totp-removal hidden>
+        <summary class="button">{t('Desativar autenticação por aplicativo')}</summary>
+        <form class="security-form" data-totp-disable>
+        <input type="text" name="username" autocomplete="username" hidden/>
+        <label>{t('Senha atual')}<input name="password" type="password" autocomplete="current-password" required/></label>
+        <button class="button primary" type="submit">{t('Desativar autenticação por aplicativo')}</button>
+        </form>
+      </details>
+    </div>
+  </section>
+
+  <p class="security-message" data-security-message role="status" aria-live="polite" hidden></p>
+</div>
+
+<script>
+  import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+  import QRCode from 'qrcode';
+  import { formatLocalDate } from "../date-preferences";
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-account-security]');
+    if (!root || root.dataset.initialized) return;
+    root.dataset.initialized = 'true';
+    const message = root.querySelector<HTMLElement>('[data-security-message]')!;
+    const list = root.querySelector<HTMLElement>('[data-passkey-list]')!;
+    const enrollment = root.querySelector<HTMLElement>('[data-totp-enrollment]')!;
+    const totpRemoval = root.querySelector<HTMLDetailsElement>('[data-totp-removal]')!;
+    const registration = root.querySelector<HTMLFormElement>('[data-add-passkey]')!;
+    const disableTotp = root.querySelector<HTMLFormElement>('[data-totp-disable]')!;
+    const removeForm = root.querySelector<HTMLFormElement>('[data-passkey-remove]')!;
+    const removeTotpCode = root.querySelector<HTMLElement>('[data-remove-totp-code]')!;
+    const startTotp = root.querySelector<HTMLFormElement>('[data-totp-start]')!;
+    const totpState = root.querySelector<HTMLElement>('[data-totp-state]')!;
+    let totpEnabled = false;
+    let hasPasskeys = false;
+    const show = (text: string, error = false) => { message.textContent = text; message.dataset.error = String(error); message.hidden = false; };
+    const post = async (action: string, body: unknown = {}) => {
+      const response = await fetch(`/api/auth/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'unavailable');
+      return data;
+    };
+    const refresh = async () => {
+      const response = await fetch('/api/account/security');
+      if (!response.ok) throw new Error('unavailable');
+      const data = await response.json();
+      root.querySelectorAll<HTMLInputElement>('input[autocomplete="username"]').forEach(input => { input.value = data.username; });
+      root.querySelector('[data-account-name]')!.textContent = data.username ? ` · ${data.username}` : '';
+      hasPasskeys = data.passkeys.length > 0;
+      const totpPassword = startTotp.querySelector<HTMLElement>('[data-totp-password]')!;
+      totpPassword.hidden = hasPasskeys;
+      const passwordInput = totpPassword.querySelector('input')!;
+      passwordInput.disabled = hasPasskeys;
+      passwordInput.required = !hasPasskeys;
+      list.replaceChildren();
+      for (const key of data.passkeys) {
+        const item = document.createElement('li');
+        const name = document.createElement('span'); name.textContent = `${key.name} · ${formatLocalDate(key.createdAt)}`;
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'button'; remove.textContent = root.dataset.removeLabel ?? 'Remove';
+        remove.setAttribute('aria-label', (root.dataset.removeAria ?? '').replace('{name}', key.name));
+        remove.addEventListener('click', () => {
+          removeForm.hidden = false;
+          (removeForm.elements.namedItem('credentialId') as HTMLInputElement).value = key.id;
+          removeTotpCode.hidden = !totpEnabled;
+          const codeInput = removeForm.elements.namedItem('code') as HTMLInputElement;
+          codeInput.required = totpEnabled;
+          (removeForm.elements.namedItem('password') as HTMLInputElement).focus();
+        });
+        item.append(name, remove); list.append(item);
+      }
+      if (!data.passkeys.length) { const empty = document.createElement('li'); empty.textContent = root.dataset.noPasskeys ?? ''; list.append(empty); }
+      totpEnabled = data.totpEnabled;
+      startTotp.hidden = totpEnabled;
+      totpRemoval.hidden = !totpEnabled;
+      if (!totpEnabled) totpRemoval.open = false;
+      registration.querySelector<HTMLElement>('[data-register-method]')!.hidden = !hasPasskeys;
+      syncMethods();
+      totpState.classList.toggle('factor-enabled', totpEnabled);
+      totpState.textContent = totpEnabled ? (root.dataset.totpEnabled ?? '') : (root.dataset.totpDisabled ?? '');
+    };
+    const passwordForm = root.querySelector<HTMLFormElement>('[data-password-change]')!;
+    const passwordMethod = passwordForm.querySelector<HTMLSelectElement>('[data-password-method]')!;
+    const registerMethod = registration.querySelector<HTMLSelectElement>('[data-registration-method]')!;
+    const toggleField = (owner: HTMLFormElement, selector: string, visible: boolean) => {
+      const label = owner.querySelector<HTMLElement>(selector)!;
+      const input = label.querySelector('input')!;
+      label.hidden = !visible;
+      input.disabled = !visible;
+      input.required = visible;
+      if (!visible) input.value = '';
+    };
+    const syncMethods = () => {
+      passwordMethod.options[0].disabled = !hasPasskeys;
+      passwordMethod.options[1].disabled = !totpEnabled;
+      passwordMethod.querySelectorAll('option').forEach(option => { option.hidden = option.disabled; });
+      if (passwordMethod.selectedOptions[0]?.disabled || !passwordMethod.value) {
+        passwordMethod.value = hasPasskeys ? 'passkey' : totpEnabled ? 'password-totp' : '';
+      }
+      const passwordButton = passwordForm.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      passwordButton.disabled = !passwordMethod.value;
+      passwordButton.textContent = passwordMethod.value === 'passkey' ? passwordButton.dataset.passkeyLabel! : passwordButton.dataset.passwordLabel!;
+      const showPasswordProof = passwordMethod.value === 'password-totp';
+      toggleField(passwordForm, '[data-change-current]', showPasswordProof);
+      toggleField(passwordForm, '[data-change-code]', showPasswordProof);
+      registerMethod.options[1].disabled = !totpEnabled;
+      registerMethod.options[1].hidden = !totpEnabled;
+      if (!totpEnabled || !registerMethod.value) registerMethod.value = 'passkey';
+      const registerWithPassword = !hasPasskeys || registerMethod.value === 'password-totp';
+      toggleField(registration, '[data-register-password]', registerWithPassword);
+      toggleField(registration, '[data-register-code]', registerWithPassword && totpEnabled);
+    };
+    passwordMethod.addEventListener('change', syncMethods);
+    registerMethod.addEventListener('change', syncMethods);
+    const form = (selector: string) => root.querySelector<HTMLFormElement>(selector)!;
+    form('[data-add-passkey]').addEventListener('submit', async event => {
+      event.preventDefault(); const element = event.currentTarget as HTMLFormElement;
+      const values = new FormData(element);
+      try {
+        show(root.dataset.passkeyWait ?? '');
+        const proof = hasPasskeys && registerMethod.value === 'passkey'
+          ? { authorization: await startAuthentication({ optionsJSON: await post('passkey-registration-auth') }) }
+          : { method: 'password-totp', password: values.get('password'), code: values.get('code') };
+        const options = await post('passkey-options', proof);
+        const response = await startRegistration({ optionsJSON: options });
+        await post('passkey-verify', { name: values.get('name'), response });
+        element.reset(); await refresh(); show(root.dataset.passkeySuccess ?? '');
+      } catch (error) { show(error instanceof Error && error.name === 'NotAllowedError' ? (root.dataset.cancelled ?? '') : error instanceof Error && error.name === 'SecurityError' ? (root.dataset.webauthnOrigin ?? '') : (root.dataset.saveError ?? ''), true); }
+    });
+    startTotp.addEventListener('submit', async event => {
+      event.preventDefault(); const values = new FormData(startTotp);
+      try {
+        let authorization: { response: unknown } | { password: FormDataEntryValue | null };
+        if (hasPasskeys) {
+          show(root.dataset.passkeyWait ?? '');
+          const options = await post('totp-options');
+          authorization = { response: await startAuthentication({ optionsJSON: options }) };
+        } else {
+          authorization = { password: values.get('password') };
+        }
+        const result = await post('totp-start', authorization);
+        startTotp.reset();
+        message.hidden = true;
+        (root.querySelector('[data-totp-secret]') as HTMLInputElement).value = result.secret;
+        await QRCode.toCanvas(root.querySelector('[data-totp-qr]'), result.otpauthUrl, { width: 280, margin: 2 });
+        enrollment.hidden = false;
+      } catch { show((hasPasskeys ? root.dataset.saveError : root.dataset.passwordError) ?? '', true); }
+    });
+    form('[data-totp-confirm]').addEventListener('submit', async event => {
+      event.preventDefault(); const values = new FormData(event.currentTarget as HTMLFormElement);
+      try { await post('totp-confirm', { code: values.get('code') }); enrollment.hidden = true; startTotp.reset(); await refresh(); show(root.dataset.totpSuccess ?? ''); }
+      catch { show(root.dataset.totpInvalid ?? '', true); }
+    });
+    disableTotp.addEventListener('submit', async event => {
+      event.preventDefault(); const values = new FormData(disableTotp);
+      try { await post('totp-disable', { password: values.get('password'), code: values.get('code') }); disableTotp.reset(); await refresh(); show(root.dataset.totpDisabledSuccess ?? ''); }
+      catch { show(root.dataset.totpInvalid ?? '', true); }
+    });
+    removeForm.addEventListener('submit', async event => {
+      event.preventDefault(); const values = new FormData(removeForm);
+      try {
+        await post('passkey-remove', { credentialId: values.get('credentialId'), password: values.get('password'), code: values.get('code') });
+        removeForm.reset(); removeForm.hidden = true; await refresh(); show(root.dataset.passkeyRemoved ?? '');
+      } catch { show(root.dataset.passwordError ?? '', true); }
+    });
+    removeForm.querySelector('[data-cancel-remove]')?.addEventListener('click', () => { removeForm.reset(); removeForm.hidden = true; });
+    form('[data-password-change]').addEventListener('submit', async event => {
+      event.preventDefault(); const element = event.currentTarget as HTMLFormElement; const values = new FormData(element);
+      if (values.get('password') !== values.get('confirmPassword')) return show(root.dataset.passwordMismatch ?? '', true);
+      try {
+        let proof;
+        if (passwordMethod.value === 'password-totp') {
+          proof = { method: 'password-totp', currentPassword: values.get('currentPassword'), code: values.get('code') };
+        } else {
+          show(root.dataset.passkeyWait ?? '');
+          const options = await post('password-change-options');
+          proof = { response: await startAuthentication({ optionsJSON: options }) };
+        }
+        await post('password-change', { password: values.get('password'), confirmPassword: values.get('confirmPassword'), ...proof });
+        element.reset(); await refresh(); show(root.dataset.passwordSuccess ?? '');
+      } catch (error) { show(error instanceof Error && error.name === 'NotAllowedError' ? (root.dataset.cancelled ?? '') : error instanceof Error && error.name === 'SecurityError' ? (root.dataset.webauthnOrigin ?? '') : (root.dataset.saveError ?? ''), true); }
+    });
+    refresh().catch(() => show(root.dataset.loadError ?? '', true));
+  });
+</script>
+
+<style>
+  .account-security, .security-message, .security-totp { grid-column: 1 / -1; }
+  .account-security .panel-body { padding: 1.5rem; }
+  .security-form { display: grid; gap: .8rem; min-width: 0; }
+  .security-form label { display: grid; gap: .35rem; }
+  .security-form input { width: 100%; }
+  .security-list { display: grid; gap: .5rem; padding: 0; list-style: none; }
+  .security-form button { justify-self: start; }
+  .factor-enabled { width: fit-content; padding: .25rem .65rem; background: var(--accent-soft); border-radius: 2rem; }
+  [data-totp-removal] form { margin-top: .75rem; max-width: 24rem; }
+  .security-list :global(li) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .passkey-remove-form { padding: 1rem; border: 1px solid var(--line); border-radius: .6rem; }
+  .totp-enrollment { display: grid; gap: .75rem; max-width: 32rem; }
+  .totp-enrollment canvas { max-width: 100%; background: white; padding: .5rem; border-radius: .4rem; }
+  .security-message[data-error="true"] { color: var(--danger); }
+  @media (max-width: 560px) { .security-list :global(li) { align-items: flex-start; flex-direction: column; } }
+</style>

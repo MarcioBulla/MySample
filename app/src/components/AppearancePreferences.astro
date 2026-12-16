@@ -1,0 +1,118 @@
+---
+import { getI18n } from '../i18n';
+import { palettes } from '../theme-presets';
+const { t } = getI18n(Astro.url.pathname);
+const roles = [['accent', 'Cor principal'], ['bg', 'Fundo'], ['surface', 'Superfície']] as const;
+const zones = Intl.supportedValuesOf('timeZone');
+---
+<section class="panel" data-theme-colors>
+  <header class="panel-header"><h2>{t('Aparência')}</h2></header>
+  <div class="panel-body stack">
+    <div class="actions">
+      <button type="button" class="button" data-theme-value="system" aria-pressed="true">{t('Sistema')}</button>
+      <button type="button" class="button" data-theme-value="light" aria-pressed="false">{t('Claro')}</button>
+      <button type="button" class="button" data-theme-value="dark" aria-pressed="false">{t('Escuro')}</button>
+    </div>
+    <p class="muted">{t('As cores são salvas neste navegador.')}</p>
+    <label>{t('Paleta predefinida')}
+      <select data-palette><option value="">{t('Padrão do MySample')}</option>{palettes.map(([id, name]) => <option value={id}>{name}</option>)}</select>
+    </label>
+    <details class="color-options">
+      <summary>{t('Cores do tema')}</summary>
+      <div class="colors">
+      {(['light', 'dark'] as const).map(mode => <fieldset>
+        <legend>{t(mode === 'light' ? 'Claro' : 'Escuro')}</legend>
+        {roles.map(([role, label]) => <label>{t(label)} <input type="color" data-mode={mode} data-role={role}/></label>)}
+      </fieldset>)}
+      </div>
+    </details>
+    <label class="oled-option"><input type="checkbox" data-oled/> {t('Preto OLED')}</label>
+    <div><button type="button" class="button" data-reset-colors>{t('Restaurar cores')}</button></div>
+  </div>
+</section>
+<section class="panel" data-date-preferences>
+  <header class="panel-header"><h2>{t('Data e hora')}</h2></header>
+  <div class="panel-body stack">
+    <label>{t('Fuso horário')}
+      <select data-time-zone>
+        <option value="">{t('Automático (navegador)')}</option><option value="UTC">UTC</option>
+        {zones.map(zone => <option value={zone}>{zone}</option>)}
+      </select>
+    </label>
+    <p>{t('Hora local')} <output data-time-preview></output></p>
+  </div>
+</section>
+<script>
+  import { palettes } from '../theme-presets';
+  import { formatLocalDate } from '../date-preferences';
+
+  document.addEventListener('astro:page-load', () => {
+    const panel = document.querySelector<HTMLElement>('[data-theme-colors]');
+    if (!panel || panel.dataset.ready) return;
+    panel.dataset.ready = 'true';
+    const inputs = [...panel.querySelectorAll<HTMLInputElement>('input[type=color]')];
+    const select = panel.querySelector<HTMLSelectElement>('[data-palette]')!;
+    const oled = panel.querySelector<HTMLInputElement>('[data-oled]')!;
+    const defaults = ['#07628f', '#f1f7fc', '#ffffff', '#8cd6ff', '#101c2a', '#17283a'];
+    const root = document.documentElement;
+    const variable = (input: HTMLInputElement) => `--custom-${input.dataset.mode}-${input.dataset.role}`;
+    inputs.forEach((input, index) => { input.value = root.style.getPropertyValue(variable(input)) || defaults[index]; });
+    const syncPalette = () => {
+      select.value = palettes.find(palette =>
+        [...palette[3], ...palette[4]].every((value, index) => value.toLowerCase() === inputs[index].value),
+      )?.[0] ?? '';
+    };
+    syncPalette();
+    oled.checked = root.dataset.oled === 'true';
+    const save = () => {
+      const colors = { light: {}, dark: {}, oled: oled.checked };
+      for (const input of inputs) {
+        const mode = input.dataset.mode as 'light' | 'dark';
+        Object.assign(colors[mode], { [input.dataset.role!]: input.value });
+        root.style.setProperty(variable(input), input.value);
+      }
+      if (oled.checked) root.dataset.oled = 'true';
+      else delete root.dataset.oled;
+      try { localStorage.setItem('mysample-theme-colors', JSON.stringify(colors)); } catch {}
+    };
+    const reset = () => {
+      select.value = '';
+      oled.checked = false;
+      inputs.forEach((input, index) => {
+        input.value = defaults[index];
+        root.style.removeProperty(variable(input));
+      });
+      delete root.dataset.oled;
+      try { localStorage.removeItem('mysample-theme-colors'); } catch {}
+    };
+    panel.querySelector('[data-reset-colors]')?.addEventListener('click', reset);
+    select.addEventListener('change', () => {
+      const palette = palettes.find(([id]) => id === select.value);
+      if (!palette) return reset();
+      const values = [...palette[3], ...palette[4]];
+      inputs.forEach((input, index) => { input.value = values[index]; });
+      save();
+    });
+    inputs.forEach(input => input.addEventListener('input', () => { save(); syncPalette(); }));
+    oled.addEventListener('change', save);
+    const zone = document.querySelector<HTMLSelectElement>('[data-time-zone]')!;
+    const preview = document.querySelector<HTMLOutputElement>('[data-time-preview]')!;
+    try { zone.value = localStorage.getItem('mysample-time-zone') ?? ''; } catch {}
+    const render = () => { preview.value = formatLocalDate(Date.now()); };
+    zone.addEventListener('change', () => {
+      try { localStorage.setItem('mysample-time-zone', zone.value); } catch {}
+      render();
+    });
+    render();
+  });
+</script>
+<style>
+  summary { cursor: pointer; font-weight: 650; }
+  .color-options[open] summary { margin-bottom: .6rem; }
+  .oled-option { display: inline-flex; align-items: center; gap: .55rem; justify-self: start; }
+  .oled-option input { flex: none; width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+  .colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+  fieldset { min-width: 0; border: 1px solid var(--line); }
+  fieldset label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem; }
+  select { max-width: 100%; }
+</style>

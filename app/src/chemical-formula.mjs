@@ -29,6 +29,79 @@ const normalizeFormula = formula => formula
   .replace(/[₋⁻]/g, '-')
   .replace(/[⋅·]/g, '·');
 
+/** Parse the element counts without discarding explicit hydrate components. */
+export function parseFormulaComposition(value) {
+  if (typeof value !== 'string' || value.length > 160) return null;
+  let formula = normalizeFormula(value.trim()).replace(/\((?:aq|s|l|g)\)$/i, '');
+  formula = formula.replace(/(?:\^\d*[+-]|[+-])$/, '');
+  if (!formula) return null;
+  const elements = {};
+  let hydrationWater = 0;
+  const segments = formula.split(/[·*]/);
+  if (segments.some(segment => !segment.trim())) return null;
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index];
+    let cursor = 0;
+    const skipSpace = () => { while (/\s/.test(segment[cursor] ?? '') && cursor < segment.length) cursor++; };
+    const number = () => {
+      skipSpace();
+      const start = cursor;
+      while (/\d/.test(segment[cursor] ?? '') && cursor < segment.length) cursor++;
+      const count = start === cursor ? 1 : Number(segment.slice(start, cursor));
+      return Number.isSafeInteger(count) && count > 0 ? count : null;
+    };
+    const multiplier = number();
+    if (multiplier === null) return null;
+    const parseGroup = (close = null, depth = 0) => {
+      if (depth > 32) return null;
+      const counts = {};
+      let terms = 0;
+      while (cursor < segment.length) {
+        skipSpace();
+        if (cursor >= segment.length) break;
+        const char = segment[cursor];
+        if (char === ')' || char === ']') {
+          if (char !== close) return null;
+          cursor++;
+          return terms ? counts : null;
+        }
+        if (char === '(' || char === '[') {
+          const nestedClose = char === '(' ? ')' : ']';
+          cursor++;
+          const nested = parseGroup(nestedClose, depth + 1);
+          const factor = number();
+          if (!nested || factor === null) return null;
+          for (const [symbol, count] of Object.entries(nested)) counts[symbol] = (counts[symbol] ?? 0) + count * factor;
+          terms++;
+        } else if (/[A-Z]/.test(char)) {
+          const start = cursor++;
+          if (/[a-z]/.test(segment[cursor] ?? '')) cursor++;
+          const symbol = segment.slice(start, cursor);
+          if (!Object.hasOwn(atomicMass, symbol)) return null;
+          const count = number();
+          if (count === null) return null;
+          counts[symbol] = (counts[symbol] ?? 0) + count;
+          terms++;
+        } else return null;
+      }
+      return close === null && terms ? counts : null;
+    };
+    const part = parseGroup();
+    if (!part || cursor !== segment.length) return null;
+    for (const [symbol, count] of Object.entries(part)) elements[symbol] = (elements[symbol] ?? 0) + count * multiplier;
+    if (index > 0 && part.H === 2 && part.O === 1 && Object.keys(part).length === 2) hydrationWater += multiplier;
+  }
+  return { elements, hydrationWater, molecularFormula: hillFormula(elements) };
+}
+
+function hillFormula(elements) {
+  const symbols = Object.keys(elements);
+  const order = symbols.includes('C')
+    ? ['C', 'H', ...symbols.filter(symbol => symbol !== 'C' && symbol !== 'H').sort()]
+    : [symbols[0], ...(symbols.includes('H') && symbols[0] !== 'H' ? ['H'] : []), ...symbols.filter(symbol => symbol !== symbols[0] && symbol !== 'H').sort()];
+  return order.filter(symbol => elements[symbol] > 0).map(symbol => `${symbol}${elements[symbol] === 1 ? '' : elements[symbol]}`).join('');
+}
+
 // formula   := component (("·" | "*") component)*
 /* component := integer? term+
    term      := (element | "(" term+ ")" | "[" term+ "]") integer?

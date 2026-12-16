@@ -6,6 +6,7 @@ import LabelArtwork from './LabelArtwork.astro';
 import '../styles/label-workspace.css';
 import { defaultLabelPreferences, stockLengths } from '../label-preferences';
 
+const { embedded = false } = Astro.props;
 const { t, href } = getI18n(Astro.url.pathname);
 // Nominal dimensions in millimetres from Label.zip. The gallery accepts additional container profiles.
 const containers = [
@@ -16,23 +17,35 @@ const containers = [
 const lines = ['XXX-YYY-ZZZ-000', 'TAG000', 'LIN000'];
 const date = 'DD-MM-YY';
 const author = 'M. Bulla';
+const actions = [
+  { label: t('Baixar PDF'), pdf: true },
+  { label: t('Imprimir'), pdf: false },
+];
 ---
 <div class="label-workspace stack" data-label-workspace data-label-uid={fixture.uid} data-label-date={date} data-label-author={author}>
-  <PageTitle title={t('Simulação de Etiqueta')} helpHref={href('/guide/label-studio')} helpLabel={t('Ajuda da Simulação de Etiqueta')}/>
-  <section class="panel" aria-label={t('Tamanho da etiqueta')}>
-    <div class="label-control-row panel-body">
-      <fieldset class="stock-picker">
+  {!embedded && <PageTitle title={t('Simulação de Etiqueta')} helpHref={href('/guide/label-studio')} helpLabel={t('Ajuda da Simulação de Etiqueta')}/>}
+  <section class={embedded ? undefined : 'panel'} aria-label={t(embedded ? 'Imprimir' : 'Tamanho da etiqueta')}>
+    <div class={embedded ? 'actions' : 'label-control-row panel-body'}>
+      <fieldset class="stock-picker" hidden={embedded}>
         <legend>{t('Tamanho da etiqueta')}</legend>
         <div class="stock-options">
           {stockLengths.map(length => <label><input type="radio" name="stock-length" value={length} checked={length === defaultLabelPreferences.length}/><span>12 × {length} mm</span></label>)}
         </div>
       </fieldset>
-      <label class="label-rotation">
+      {!embedded && <label class="label-rotation">
         <span>{t('Rotação')} <output data-master-angle>0°</output></span>
         <input type="range" min="0" max="360" step="5" value="0" data-master-rotation/>
-      </label>
-      <button class="button" type="button" data-browser-print>{t('Baixar PDF')}</button>
-      <button class="button" type="button" data-bluetooth-print data-needs-bluetooth title={t('Conecte a impressora por Bluetooth antes de imprimir.')} disabled>{t('Imprimir')}</button>
+      </label>}
+      {embedded ? <details class="popover" data-label-menu>
+        <summary class="button">{t('Etiqueta')}</summary>
+        <div class="menu-popover">
+          <label data-portion-picker hidden>{t('Etiqueta de')}<select></select></label>
+          {actions.map(({ label, pdf }) => <button type="button" data-browser-print={pdf ? '' : undefined} data-bluetooth-print={pdf ? undefined : ''} data-needs-bluetooth={pdf ? undefined : ''} title={pdf ? undefined : t('Conecte a impressora por Bluetooth antes de imprimir.')} disabled={!pdf}>{label}</button>)}
+        </div>
+      </details> : <>
+        <button class="button" type="button" data-browser-print>{t('Baixar PDF')}</button>
+        <button class="button" type="button" data-bluetooth-print data-needs-bluetooth title={t('Conecte a impressora por Bluetooth antes de imprimir.')} disabled>{t('Imprimir')}</button>
+      </>}
     </div>
   </section>
 
@@ -71,7 +84,10 @@ const author = 'M. Bulla';
     </form>
   </dialog>
 
-  <section id="simulations" class="stack" aria-labelledby="label-simulation-title">
+  {embedded ? <div hidden>
+    <canvas data-print-artwork="small" data-print-diameter={containers[0].diameter}></canvas>
+    <canvas data-print-artwork="large" data-print-diameter={containers[1].diameter}></canvas>
+  </div> : <section id="simulations" class="stack" aria-labelledby="label-simulation-title">
     <div>
       <h2 id="label-simulation-title">{t('Simulações da etiqueta')}</h2>
       <p class="muted small">{t('Prévia geométrica com dimensões nominais do protótipo.')}</p>
@@ -86,7 +102,7 @@ const author = 'M. Bulla';
         <div class="panel-header"><h3>{container.name} · {t(container.capacity)}</h3></div>
         <div class="label-simulations">
           <div class="label-surface">
-            <LabelArtwork lines={lines} uid={fixture.uid} date={date} author={author}/>
+            <LabelArtwork lines={lines} uid={fixture.uid} date={date} author={author} readOnly={embedded}/>
             <canvas class="label-tube-preview" width="300" height="355" aria-hidden="true"></canvas>
             <div class="label-turn-controls">
               <button class="button" type="button" data-rotate>{t('Girar 90°')}</button>
@@ -100,9 +116,8 @@ const author = 'M. Bulla';
         </dl>
       </article>)}
     </div>
-  </section>
-
-  <section class="panel label-flat-panel" aria-labelledby="label-flat-title">
+  </section>}
+  {!embedded && <section class="panel label-flat-panel" aria-labelledby="label-flat-title">
     <div class="panel-header"><div>
       <h2 id="label-flat-title">{t('Visão plana completa')}</h2>
       <p class="muted small">{t('Etiqueta aberta em uma vista plana, sem curvatura ou sobreposição no tubo. O raster usa 300 dpi, a resolução da impressora NIIMBOT D11-H.')}</p>
@@ -110,19 +125,23 @@ const author = 'M. Bulla';
     <div class="panel-body">
       <canvas class="label-flat-preview" data-flat-label-preview role="img" aria-label={t('Visão plana completa da etiqueta')}></canvas>
     </div>
-  </section>
+  </section>}
 </div>
 
 <script>
   import { readLabelPreferences } from '../label-preferences';
-  import { drawTubePreview } from '../label-preview';
+  import { drawLabelRaster, drawTubePreview } from '../label-preview';
   import type { TubeProfile } from '../label-preview';
-  import { drawLabelArtwork, type LabelLines } from '../label-artwork';
+  import { type LabelLines } from '../label-artwork';
   import { encodeLabelUid } from '../label-data-matrix';
 
   document.addEventListener('astro:page-load', () => {
     const workspace = document.querySelector<HTMLElement>('[data-label-workspace]');
     if (workspace) {
+      const menu = workspace.querySelector<HTMLDetailsElement>('[data-label-menu]');
+      menu?.addEventListener('click', event => {
+        if (event.target instanceof HTMLButtonElement && !event.target.disabled) menu.open = false;
+      });
       const previews = [...workspace.querySelectorAll<HTMLElement>('[data-label-simulation]')].flatMap(element => {
         const canvas = element.querySelector<HTMLCanvasElement>('.label-tube-preview');
         const artwork = element.querySelector<HTMLCanvasElement>('[data-label-artwork]');
@@ -132,7 +151,7 @@ const author = 'M. Bulla';
       const slider = workspace.querySelector<HTMLInputElement>('[data-master-rotation]');
       const masterAngle = workspace.querySelector('[data-master-angle]');
       const editors = [...workspace.querySelectorAll<HTMLInputElement>('[data-label-line]')];
-      const lines: LabelLines = [editors[0].value, editors[1].value, editors[2].value];
+      const lines: LabelLines = [editors[0]?.value ?? '', editors[1]?.value ?? '', editors[2]?.value ?? ''];
       const content = {
         lines,
         matrix: encodeLabelUid(workspace.dataset.labelUid ?? ''),
@@ -146,24 +165,14 @@ const author = 'M. Bulla';
       if (preferredProfile) preferredProfile.checked = true;
       const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
       let length = Number(stock?.value);
-      previews[0].artwork.dataset.printArtwork = 'small';
-      previews[1].artwork.dataset.printArtwork = 'large';
+      if (previews[0]) previews[0].artwork.dataset.printArtwork = 'small';
+      if (previews[1]) previews[1].artwork.dataset.printArtwork = 'large';
+      const directArtwork = [...workspace.querySelectorAll<HTMLCanvasElement>('[data-print-diameter]')];
       const fullArtwork = workspace.querySelector<HTMLCanvasElement>('[data-print-artwork="full"]');
-      const flatPreview = workspace.querySelector<HTMLCanvasElement>('[data-flat-label-preview]');
 
 
       const render = (preview: typeof previews[number]) => {
         const { overlap, whiteBand, textEnd } = drawTubePreview(preview.canvas, preview.profile, length, preview.angle, preview.artwork, content, preferences.safetyMargin);
-        if (fullArtwork && preview === previews[0]) {
-          fullArtwork.width = preview.artwork.width;
-          fullArtwork.height = preview.artwork.height;
-          drawLabelArtwork(fullArtwork, 0, content);
-          if (flatPreview) {
-            flatPreview.width = fullArtwork.width;
-            flatPreview.height = fullArtwork.height;
-            flatPreview.getContext('2d')?.drawImage(fullArtwork, 0, 0);
-          }
-        }
         preview.element.style.setProperty('--stock-text-end', `${textEnd}%`);
         const outputs = {
           '[data-overlap]': format.format(overlap),
@@ -180,6 +189,34 @@ const author = 'M. Bulla';
         }
       };
 
+      const renderAll = () => {
+        previews.forEach(render);
+        directArtwork.forEach(canvas => drawLabelRaster(canvas, Number(canvas.dataset.printDiameter), length, content, preferences.safetyMargin));
+        const flat = workspace.querySelector<HTMLCanvasElement>('[data-flat-label-preview]');
+        if (fullArtwork) {
+          drawLabelRaster(fullArtwork, Infinity, length, content, preferences.safetyMargin);
+          if (flat) {
+            flat.width = fullArtwork.width;
+            flat.height = fullArtwork.height;
+            flat.getContext('2d')?.drawImage(fullArtwork, 0, 0);
+          }
+        }
+      };
+
+      workspace.addEventListener('sample-label-change', event => {
+        const sample = (event as CustomEvent).detail;
+        const dateParts = sample.label_date.split('-');
+        content.date = `${dateParts[2]}-${dateParts[1]}-${dateParts[0].slice(-2)}`;
+        content.author = sample.author;
+        content.matrix = encodeLabelUid(sample.uid);
+        lines[0] = sample.title;
+        lines[1] = sample.tag;
+        lines[2] = sample.lin;
+        editors.forEach(editor => { editor.value = lines[Number(editor.dataset.labelLine)]; });
+        directArtwork.forEach(artwork => artwork.setAttribute('aria-label', `Data Matrix ECC 200: ${sample.uid} · ${content.date} · ${content.author}`));
+        renderAll();
+      });
+
       editors.forEach(editor => {
         editor.addEventListener('input', () => {
           const index = Number(editor.dataset.labelLine);
@@ -187,7 +224,7 @@ const author = 'M. Bulla';
           editors.forEach(other => {
             if (other !== editor && other.dataset.labelLine === editor.dataset.labelLine) other.value = editor.value;
           });
-          previews.forEach(render);
+          renderAll();
         });
       });
 
@@ -209,10 +246,13 @@ const author = 'M. Bulla';
         const stock = workspace.querySelector<HTMLInputElement>('[name="stock-length"]:checked');
         length = Number(stock?.value ?? length);
         workspace.style.setProperty('--stock-length', String(length));
-        previews.forEach(render);
+        renderAll();
       };
       workspace.querySelector('.stock-picker')?.addEventListener('change', updateStock);
       updateStock();
+      void document.fonts.load('400 16px "JetBrains Mono"').then(() => {
+        if (workspace.isConnected) renderAll();
+      }).catch(() => {});
     }
   });
 </script>

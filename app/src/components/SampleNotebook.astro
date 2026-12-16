@@ -1,0 +1,189 @@
+---
+import { furnaceRampCopy } from '../furnace-ramp-copy';
+import { scientificBlocks } from '../../server/scientific-blocks.mjs';
+import { getI18n } from '../i18n';
+import NotebookGrid from './NotebookGrid.astro';
+import Icon from './Icon.astro';
+import LabelWorkspace from './LabelWorkspace.astro';
+const { t, href } = getI18n(Astro.url.pathname);
+const { listing = false, group } = Astro.props;
+const blockIcons: Record<string, string> = {
+  portion: 'tree', text: 'text', heading: 'heading', subheading: 'heading', minorHeading: 'heading',
+  code: 'code', calculation: 'grid', furnaceRamp: 'ramp-chart', image: 'image', attachment: 'attachment',
+};
+const labels = {
+  move: t('Mover de grupo'), ungroup: t('Tirar do grupo'), archive: t('Arquivar ficha'), restore: t('Restaurar ficha'),
+  archiveHint: t('Fichas arquivadas ficam ocultas e são excluídas definitivamente após 30 dias.'),
+  moveHint: t('A mudança atualiza o prefixo do nome e preserva o conteúdo. O modelo do grupo de destino precisa ser compatível.'),
+  ungroupHint: t('Ao tirar do grupo, o prefixo do nome passa a ser SAMPLE.'),
+  noGroups: t('Nenhum grupo disponível.'), actionFailed: t('Não foi possível concluir a ação.'),
+  hasVariants: t('Não é possível arquivar uma ficha com variações vinculadas.'),
+  incompatible: t('O modelo do grupo de destino é incompatível com esta ficha.'),
+  portionLink: t('Link da porção'),
+  original: t('Amostra original'), portionTitle: t('Porção'),
+  portionHint: t('Salve a ficha para gerar uma etiqueta própria para esta porção.'),
+  createTemplate: t('Criar modelo'), templateName: t('Nome do modelo'),
+  templateFailed: t('Não foi possível salvar o modelo. Confira o nome e os blocos.'),
+  ...furnaceRampCopy(t),
+  ...Object.fromEntries(Object.entries(scientificBlocks).filter(([, definition]) => definition.fieldLabel)
+    .map(([type, definition]) => [type, definition.level ? definition.fieldLabel : t(definition.fieldLabel)])),
+  fileName: t('Nome do arquivo'), fileLimit: t('O arquivo deve ter até 2 MB.'),
+  groupTemplate: t('Respeite a ordem dos blocos do modelo do grupo.'),
+  failed: t('Não foi possível salvar a ficha.'),
+  loadFailed: t('Não foi possível carregar as fichas.'), saved: t('Ficha salva.'),
+  documentConflict: t('O arquivo MDX mudou fora do MySample. A edição foi bloqueada para proteger o conteúdo.'),
+  staleSample: t('Outra edição foi salva. Reabra a ficha antes de tentar salvar novamente.'),
+  empty: t('Nenhuma ficha cadastrada.'), source: t('Ficha de origem'),
+};
+---
+{listing ? <section class="panel" data-note-list data-group={group} data-copy={JSON.stringify(labels)} data-record-url={href('/samples/record')} hidden>
+  <header class="panel-header"><h2>{t('Fichas de amostra')}</h2><a class="button primary" href={href(group ? '/samples/record?group=test' : '/samples/record')}>{t('Nova ficha')}</a></header>
+  <div class="panel-body stack">
+    <div class="sample-list-tools">
+      <label>{t('Buscar')}<input type="search" data-note-search/></label>
+      <select data-archive-view aria-label={t('Fichas de amostra')}>
+        <option value="active">{t('Ativas')}</option><option value="archived">{t('Arquivadas')}</option>
+      </select>
+    </div>
+    <dialog data-sample-action aria-labelledby="sample-action-title">
+      <header class="dialog-header"><h2 id="sample-action-title"></h2></header>
+      <form class="dialog-body">
+        <strong class="sample-identifier"></strong>
+        <p data-action-hint></p>
+        <label>{t('Grupo de destino')}<select name="destination"></select></label>
+        <p role="alert" hidden></p>
+        <footer class="dialog-footer">
+          <button type="button" class="button" data-action-cancel>{t('Cancelar')}</button>
+          <button type="submit" class="button primary">{t('Confirmar')}</button>
+        </footer>
+      </form>
+    </dialog>
+    <p data-note-list-state role="status" hidden></p>
+    <div class="table-scroll"><table><thead><tr>
+      {[['title', t('Nome da amostra')], ['tag', 'TAG'], ['lin', 'LIN'], ['author', t('Autor')], ['label_date', t('Data')]].map(([key, label]) => (
+        <th scope="col"><button type="button" data-sample-sort={key}>{label}<span aria-hidden="true"></span></button></th>
+      ))}
+      <th scope="col">ID</th><th scope="col" data-expiry hidden>{t('Exclusão prevista para')}</th><th scope="col">{t('Ações')}</th></tr></thead><tbody data-note-results></tbody></table></div>
+  </div>
+</section> : <>
+  <header class="page-title">
+    <div class="sample-record-heading"><h1>{t('Ficha da amostra')}</h1><a data-original-id hidden><code></code></a><dl class="sample-record-meta" data-record-meta hidden><div><dt>TAG</dt><dd data-record-tag></dd></div><div><dt>LIN</dt><dd data-record-lin></dd></div><div><dt>{t('Data')}</dt><dd data-record-date></dd></div></dl><p class="muted" data-record-byline hidden></p></div>
+    <div class="actions">
+      <div data-note-print hidden><LabelWorkspace embedded/></div>
+      <button class="button" type="button" data-print-record disabled>{t('Imprimir ficha')}</button>
+      <button class="button primary" type="button" data-edit-record data-edit-label={t('Editar')} data-save-label={t('Salvar')} hidden>{t('Editar')}</button>
+    </div>
+  </header>
+  <div class="stack" data-sample-note data-print-title={t('Ficha da amostra')} data-copy={JSON.stringify(labels)} data-record-url={href('/samples/record')}>
+    <p data-note-status role="status"></p>
+    <p data-note-parent hidden>{t('Ficha de origem')} <a></a></p>
+    <div class="panel panel-body record-reader" data-note-reader hidden></div>
+    <form class="panel panel-body stack" data-note-form hidden>
+      <p data-note-code hidden><strong></strong></p>
+
+      <div class="fields two">
+        <label>{t('Título da amostra')}<input name="title" maxlength="160" required placeholder="XXX-YYYY-ZZZ-000"/></label>
+        <label>{t('Autor')}<input name="author" maxlength="100"/></label>
+        <label>TAG<input name="tag" maxlength="120" placeholder="TAG000"/></label>
+        <label>LIN<input name="lin" maxlength="120" placeholder="LIN000"/></label>
+        <label>{t('Data')}<input name="label_date" type="date" required/></label>
+      </div>
+      <section class="stack" aria-labelledby="sample-note-blocks">
+        <h2 id="sample-note-blocks">{t('Blocos da nota')}</h2>
+        <div class="stack" data-note-blocks></div>
+        <div data-note-empty-menu data-label={t('Adicionar bloco')} hidden></div>
+        <input type="file" accept="image/png,image/jpeg,image/webp" data-note-image hidden/>
+        <input type="file" data-note-attachment hidden/>
+      </section>
+    </form>
+    <p class="muted" data-note-print-hint>{t('Salve a ficha antes de imprimir.')}</p>
+    <template data-note-block-actions>
+      <div class="note-block-actions">
+        <button class="button icon-button note-block-handle" type="button" draggable="true" aria-label={t('Ações do bloco')} title={t('Ações do bloco')}>
+          <span aria-hidden="true">⠿</span>
+        </button>
+        <div class="note-block-popover" popover>
+          <input type="search" data-block-search aria-label={t('Filtrar ações')} placeholder={t('Filtrar ações')}/>
+          <div data-block-history>
+            <button class="button" type="button" data-block-action="undo"><Icon name="undo" size={16}/>{t('Desfazer')}</button>
+            <button class="button" type="button" data-block-action="redo"><Icon name="redo" size={16}/>{t('Refazer')}</button>
+          </div>
+          <div data-note-insert>
+            <p class="muted">{t('Adicionar bloco')}</p>
+            {Object.entries(scientificBlocks).filter(([, definition]) => definition.menuLabel).map(([type, definition]) =>
+              <button class="button" type="button" data-add-block={definition.import ? undefined : type}
+                data-import-image={definition.import === 'image' ? '' : undefined}
+                data-import-attachment={definition.import === 'attachment' ? '' : undefined}>
+                <Icon name={blockIcons[type]} size={16}/>
+                {definition.level ? definition.menuLabel : t(definition.menuLabel)}
+              </button>
+            )}
+          </div>
+          <div data-note-existing-actions>
+            <button class="button" type="button" data-block-action="select" aria-pressed="false"><Icon name="select" size={16}/>{t('Selecionar bloco')}</button>
+            <button class="button" type="button" data-block-action="first"><Icon name="move-first" size={16}/>{t('Mover para o início')}</button>
+            <button class="button" type="button" data-block-action="last"><Icon name="move-last" size={16}/>{t('Mover para o final')}</button>
+            <button class="button" type="button" data-block-action="up"><Icon name="move-up" size={16}/>{t('Mover para cima')}</button>
+            <button class="button" type="button" data-block-action="down"><Icon name="move-down" size={16}/>{t('Mover para baixo')}</button>
+            <button class="button" type="button" data-block-action="duplicate"><Icon name="copy" size={16}/>{t('Duplicar bloco')}</button>
+            <details data-block-transform>
+              <summary><span><Icon name="transform" size={16}/>{t('Transformar em')}</span></summary>
+              {['text', 'heading', 'subheading', 'minorHeading', 'code'].map(type =>
+                <button class="button" type="button" data-transform-to={type}>
+                  <Icon name={blockIcons[type]} size={16}/>
+                  {scientificBlocks[type].level ? scientificBlocks[type].menuLabel : t(scientificBlocks[type].menuLabel)}
+                </button>
+              )}
+            </details>
+            <button class="button sample-delete" type="button" data-block-action="remove"><Icon name="trash" size={16}/>{t('Remover bloco')}</button>
+          </div>
+        </div>
+      </div>
+    </template>
+    <template data-note-calculator>
+      <div class="note-calculator">
+        <NotebookGrid/>
+      </div>
+    </template>
+  </div>
+</>}
+<template data-note-actions>
+  <div class="sample-delete-actions">
+    <button class="button icon-button sample-delete-trigger" type="button" aria-label={t('Ações da amostra')} title={t('Ações da amostra')}>
+      <span aria-hidden="true">⋮</span>
+    </button>
+    <div class="sample-delete-popover" popover>
+      <button class="button sample-delete" type="button">{t('Apagar ficha')}</button>
+    </div>
+  </div>
+</template>
+<dialog data-note-delete aria-labelledby="sample-delete-title" data-list-url={href('/samples')} data-copy={JSON.stringify({
+  copied: t('ID copiado.'), copyFailed: t('Não foi possível copiar o ID.'),
+  deleted: t('Ficha apagada.'), failed: t('Não foi possível apagar a ficha.'),
+  variants: t('Esta ficha tem variações vinculadas. Apague as variações antes de apagar a ficha de origem.'),
+})}>
+  <header class="dialog-header"><h2 id="sample-delete-title">{t('Apagar ficha')}</h2></header>
+  <form class="dialog-body">
+    <p>{t('Você quer apagar esta ficha e seus blocos de anotação?')}</p>
+    <p><strong data-delete-name></strong></p>
+    <p class="note error-note">{t('Esta ação é permanente.')}</p>
+    <p id="sample-delete-instructions">
+      {t('Digite')}
+      <button class="text-button sample-delete-copy" type="button" data-copy-id title={t('Copiar ID')}>
+        <Icon name="copy" size={16}/><code data-delete-id></code>
+      </button>
+      {t('para confirmar a exclusão.')}
+    </p>
+    <input name="confirmation" aria-label={t('Digite o ID da amostra para confirmar a exclusão.')} autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus/>
+    <p role="status" data-delete-copy-status></p>
+    <p role="alert" data-delete-error></p>
+    <footer class="dialog-footer">
+      <button class="button" type="button" data-delete-cancel>{t('Cancelar')}</button>
+      <button class="button sample-delete" type="submit" disabled>{t('Apagar ficha')}</button>
+    </footer>
+  </form>
+</dialog>
+<script>
+  import { mountSampleNotebook } from '../sample-notebook';
+  document.addEventListener('astro:page-load', mountSampleNotebook);
+</script>

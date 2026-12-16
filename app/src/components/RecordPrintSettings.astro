@@ -1,0 +1,69 @@
+---
+import { getI18n } from '../i18n';
+const { t } = getI18n(Astro.url.pathname);
+---
+<section class="panel" data-record-print-settings>
+  <header class="panel-header"><h2>{t('Impressão da ficha')}</h2></header>
+  <div class="panel-body stack">
+    <p>{t('Use uma imagem PNG ou JPEG de até 1 MB. A logo fica neste navegador.')}</p>
+    <label>{t('Logo da ficha')}<input type="file" accept="image/png,image/jpeg" data-record-logo/></label>
+    <img data-logo-preview hidden alt={t('Logo da ficha')}/>
+    <div><button class="button" data-remove-logo type="button">{t('Remover logo')}</button></div>
+    <p role="status" data-logo-error hidden>{t('Não foi possível salvar a logo.')}</p>
+  </div>
+</section>
+<script>
+  import { readRecordLogo, recordLogoKey, recordLogoPattern } from '../record-print-logo';
+  document.addEventListener('astro:page-load', () => {
+    const panel = document.querySelector<HTMLElement>('[data-record-print-settings]');
+    if (!panel || panel.dataset.ready) return;
+    panel.dataset.ready = 'true';
+    const input = panel.querySelector<HTMLInputElement>('[data-record-logo]')!;
+    const preview = panel.querySelector<HTMLImageElement>('[data-logo-preview]')!;
+    const error = panel.querySelector<HTMLElement>('[data-logo-error]')!;
+    const remove = panel.querySelector<HTMLButtonElement>('[data-remove-logo]')!;
+    const refresh = () => {
+      const logo = readRecordLogo();
+      if (logo) preview.src = logo;
+      else preview.removeAttribute('src');
+      preview.hidden = remove.disabled = !logo;
+    };
+    refresh();
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      error.hidden = true;
+      if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 1024 * 1024) {
+        error.hidden = false;
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => { error.hidden = false; };
+      reader.onload = async () => {
+        try {
+          const value = String(reader.result);
+          if (!recordLogoPattern.test(value)) throw new Error('Invalid logo format');
+          const image = new Image();
+          image.src = value;
+          await image.decode();
+          if (input.files?.[0] !== file) return;
+          localStorage.setItem(recordLogoKey, value);
+          refresh();
+        } catch { error.hidden = false; }
+      };
+      reader.readAsDataURL(file);
+    });
+    remove.addEventListener('click', () => {
+      try {
+        input.value = '';
+        localStorage.removeItem(recordLogoKey);
+        error.hidden = true;
+        refresh();
+      } catch { error.hidden = false; }
+    });
+  });
+</script>
+<style>
+  img { width: min(100%, 15rem); height: 7rem; object-fit: contain; object-position: left center; }
+</style>

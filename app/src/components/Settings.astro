@@ -1,4 +1,5 @@
 ---
+import RecordPrintSettings from './RecordPrintSettings.astro';
 import { getI18n } from '../i18n';
 import { settings } from '../routes';
 import PageTitle from './PageTitle.astro';
@@ -6,13 +7,13 @@ import Dialog from './Dialog.astro';
 import Action from './Action.astro';
 import Status from './Status.astro';
 import LabelSettings from './LabelSettings.astro';
+import PubChemSettings from './PubChemSettings.astro';
 import UpdateSettings from './UpdateSettings.astro';
+import AppearancePreferences from './AppearancePreferences.astro';
+import AccountSecurity from './AccountSecurity.astro';
 const { section = 'general', renderDialogs = false } = Astro.props;
 const active = settings.find(([slug]) => slug === section) ?? settings[0];
 const descriptions: Record<string, string> = {
-  Preferências: 'Opções locais e padrões da área de trabalho.',
-  Idioma: 'Idioma da interface e formatação regional.',
-  Aparência: 'Tema claro, escuro ou vinculado ao sistema.',
   Perfil: 'Nome, identificação e preferências da conta.',
   Autenticação: 'Métodos de acesso e fatores de segurança.',
   Sessões: 'Dispositivos e revogação de sessões.',
@@ -25,13 +26,24 @@ const descriptions: Record<string, string> = {
 };
 const { t, href } = getI18n(Astro.url.pathname);
 ---
-{renderDialogs ? active[2].map((entry, index) => entry !== 'Aparência' && <Dialog id={`setting-${index}`} title={t(entry)}><p>{t(descriptions[entry])}</p></Dialog>) : <>
-  <PageTitle title={t('Configurações')} description={t('Preferências, conta e opções do laboratório.')}/>
-  <nav class="subnav" aria-label={t('Categorias de configuração')}>{settings.map(([slug, label]) => <a href={href(slug === 'general' ? '/settings' : `/settings/${slug}`)} aria-current={slug === section ? 'page' : undefined}>{t(label)}</a>)}</nav>
-  {section === 'labels' ? <LabelSettings/> : section === 'updates' ? <UpdateSettings/> : <section class="panel">
+{renderDialogs ? active[2].map((entry, index) => <Dialog id={`setting-${index}`} title={t(entry)}><p>{t(descriptions[entry])}</p></Dialog>) : <>
+  <PageTitle title={t('Configurações')} description={t('Preferências, conta e opções do laboratório.')}
+    helpHref={section === 'account' ? href('/guide/account-security') : undefined}
+    helpLabel={section === 'account' ? t('Segurança da conta') : undefined}/>
+  <nav class="subnav" aria-label={t('Categorias de configuração')}>{settings.filter(([slug]) => slug !== 'labels' && slug !== 'pubchem').map(([slug, label]) => <a href={href(slug === 'general' ? '/settings' : `/settings/${slug}`)} aria-current={slug === section ? 'page' : undefined}>{t(label)}</a>)}</nav>
+  <div class:list={["settings-grid", { "settings-flow": section === "general" }]}>
+  {section === 'record-print' ? <RecordPrintSettings/> : section === 'account' ? <AccountSecurity/> : section === 'labels' ? <LabelSettings/> : section === 'updates' ? <UpdateSettings/> : section === 'pubchem' ? <PubChemSettings/> : active[2].length > 0 && <section class="panel settings-options">
     <header class="panel-header"><h2>{t(active[1])}</h2></header>
     <div class="table-scroll"><table><thead><tr><th scope="col">{t('Opção')}</th><th scope="col">{t('Descrição')}</th><th scope="col">{t('Ação')}</th></tr></thead><tbody>
-      {active[2].map((entry, index) => <tr><th scope="row">{t(entry)}</th><td>{t(descriptions[entry])}</td><td>{entry === 'Aparência' ? <div class="actions"><button class="button" data-theme-value="system" aria-pressed="true">{t('Sistema')}</button><button class="button" data-theme-value="light" aria-pressed="false">{t('Claro')}</button><button class="button" data-theme-value="dark" aria-pressed="false">{t('Escuro')}</button></div> : <div class="actions"><Status/><Action dialog={`setting-${index}`}>{t('Abrir')}</Action></div>}</td></tr>)}
+      {active[2].map((entry, index) => <tr><th scope="row">{t(entry)}</th><td>{t(descriptions[entry])}</td><td><div class="actions"><Status/><Action dialog={`setting-${index}`}>{t('Abrir')}</Action></div></td></tr>)}
     </tbody></table></div>
   </section>}
+  {section === 'users' && <section class="panel settings-options">
+    <header class="panel-header"><h2>{t('Usuários')}</h2><Status/></header>
+    <p class="panel-body muted">{t('O gerenciamento de contas está em desenvolvimento.')}</p>
+  </section>}
+  {section === 'general' && <><AppearancePreferences/>
+    <LabelSettings/>
+    <PubChemSettings/></>}
+  </div>
 </>}

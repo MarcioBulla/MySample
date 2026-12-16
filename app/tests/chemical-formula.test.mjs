@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateMolarMass } from '../src/chemical-formula.mjs';
+import { calculateMolarMass, parseFormulaComposition } from '../src/chemical-formula.mjs';
 
 test('calculates molar mass for element counts and nested groups', () => {
   assert.ok(Math.abs(calculateMolarMass('H2O') - 18.015) < 1e-9);
@@ -53,4 +53,17 @@ test('accepts interchangeable hydrate separators and component-local coefficient
   for (const formula of ['*H2O', 'H2O*', 'H2O**NaCl', 'H2O*2', 'H2O*9Xx', '2*3', '(Na*Cl)']) {
     assert.equal(calculateMolarMass(formula), null, formula);
   }
+});
+
+test('expands elemental composition while preserving explicit hydrate count', () => {
+  const hydrated = parseFormulaComposition('Fe(NO3)3*9H2O');
+  assert.deepEqual(hydrated, {
+    elements: { Fe: 1, N: 3, O: 18, H: 18 },
+    hydrationWater: 9,
+    molecularFormula: 'FeH18N3O18',
+  });
+  assert.equal(parseFormulaComposition('Fe(NO3)3·9H2O').molecularFormula, hydrated.molecularFormula);
+  assert.equal(parseFormulaComposition('FeH18N3O18').hydrationWater, 0);
+  assert.equal(parseFormulaComposition('K4[Fe(CN)6]').molecularFormula, 'C6FeK4N6');
+  assert.equal(parseFormulaComposition('Fe(NO3)3·9Xx'), null);
 });

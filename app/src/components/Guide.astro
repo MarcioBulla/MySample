@@ -4,11 +4,97 @@ import PageTitle from './PageTitle.astro';
 import Action from './Action.astro';
 
 const { topic } = Astro.props;
-const { t, href } = getI18n(Astro.url.pathname);
+const { locale, t, href } = getI18n(Astro.url.pathname);
 const topics = [
+  ['groups-samples', 'Grupos e amostras'],
   ['calculations', 'Calculadora'],
   ['label-studio', 'Etiqueta'],
+  ['account-security', 'Segurança da conta'],
 ] as const;
+
+const sampleGuide = {
+  'pt-BR': {
+    subtitle: 'Registros no espaço de trabalho',
+    sections: [
+      {
+        title: 'Criar um registro na lista de amostras',
+        paragraphs: [
+          'Em Amostras, selecione Nova ficha para criar um registro e escolha um grupo e, se disponível, um modelo. Edite a ficha em blocos de nota e salve para persistir os metadados e o conteúdo. Na lista, abra uma ficha para consultar ou editar seus dados; os grupos organizam as fichas e podem fornecer um modelo padrão.',
+          'A data e a autoria serão preenchidas automaticamente. Os campos TAG e LIN poderão ser editados.',
+          'A lista e as fichas agora usam o serviço de registros do aplicativo. Sample01 continua sendo um exemplo fictício para navegação.',
+        ],
+      },
+      {
+        title: 'Criar uma amostra filha',
+        paragraphs: [
+          'Ao criar uma amostra filha a partir do registro de origem, copie a planilha da Calculadora para o registro da filha. Inclua um link da filha para a amostra de origem e um link da origem para a filha.',
+          'Ao criar uma ficha filha a partir de uma ficha de origem, copie a planilha da Calculadora e mantenha links entre as duas fichas. O salvamento da ficha e da planilha preserva esse conteúdo.',
+        ],
+      },
+      {
+        title: 'Conferir e imprimir a etiqueta',
+        paragraphs: [
+          'Abra a Simulação de Etiqueta, confira a prévia na visão plana e no tubo e selecione Baixar PDF. Para imprimir diretamente, conecte a NIIMBOT D11-H por Bluetooth e selecione Imprimir. A impressão na impressora física ainda precisa ser validada.',
+          'O simulador atual usa uma amostra fictícia. O preenchimento da etiqueta com os dados de um registro está previsto.',
+        ],
+      },
+    ],
+  },
+  en: {
+    subtitle: 'Records in the workspace',
+    sections: [
+      {
+        title: 'Create a record in the sample list',
+        paragraphs: [
+          'In Samples, select New record to create an entry, then choose a group and, when available, a template. Edit the record in note blocks and save to persist its metadata and content. Open a record from the list to view or edit it; groups organize records and can provide a default template.',
+          'The date and author will be filled in automatically. TAG and LIN will be editable.',
+          'The list and records now use the application’s record service. Sample01 remains a fictional navigation example.',
+        ],
+      },
+      {
+        title: 'Create a child sample',
+        paragraphs: [
+          'When creating a child sample from the parent record, copy the Calculator worksheet into the child record. Add a link from the child to the parent and another from the parent to the child.',
+          'When creating a child record from a source record, copy the Calculator worksheet and keep links between the two records. Saving the record and worksheet preserves that content.',
+        ],
+      },
+      {
+        title: 'Preview and print the label',
+        paragraphs: [
+          'Open the Label Simulation, check the flat and tube previews, and select Download PDF. To print directly, connect the NIIMBOT D11-H via Bluetooth and select Print. Printing on the physical printer still needs validation.',
+          'The current simulator uses a fictional sample. Filling the label with record data is planned.',
+        ],
+      },
+    ],
+  },
+  es: {
+    subtitle: 'Registros en el espacio de trabajo',
+    sections: [
+      {
+        title: 'Crear un registro en la lista de muestras',
+        paragraphs: [
+          'En Muestras, seleccioná Nueva ficha para crear un registro y elegí un grupo y, si está disponible, una plantilla. Editá la ficha en bloques de nota y guardala para conservar sus metadatos y contenido. Abrí una ficha desde la lista para consultarla o editarla; los grupos organizan las fichas y pueden ofrecer una plantilla predeterminada.',
+          'La fecha y la autoría se completarán automáticamente. Los campos TAG y LIN se podrán editar.',
+          'La lista y las fichas ahora usan el servicio de registros de la aplicación. Sample01 sigue siendo un ejemplo ficticio para navegar.',
+        ],
+      },
+      {
+        title: 'Crear una muestra hija',
+        paragraphs: [
+          'Al crear una muestra hija desde el registro de origen, copiá la planilla de la Calculadora al registro de la hija. Agregá un enlace de la hija a la muestra de origen y otro de la muestra de origen a la hija.',
+          'Al crear una ficha hija desde una ficha de origen, copiá la planilla de la Calculadora y mantené enlaces entre ambas fichas. Al guardar la ficha y la planilla, se conserva ese contenido.',
+        ],
+      },
+      {
+        title: 'Revisar e imprimir la etiqueta',
+        paragraphs: [
+          'Abrí la Simulación de Etiqueta, revisá las vistas previas de la etiqueta plana y sobre el tubo, y seleccioná Descargar PDF. Para imprimir directamente, conectá la NIIMBOT D11-H por Bluetooth y seleccioná Imprimir. Todavía falta validar la impresión en la impresora física.',
+          'El simulador actual usa una muestra ficticia. Está previsto completar la etiqueta con datos de un registro.',
+        ],
+      },
+    ],
+  },
+}[locale];
 
 const contents: Record<string, {
   subtitle: string;
@@ -16,9 +102,24 @@ const contents: Record<string, {
   sections: Array<{
     title: string;
     paragraphs: string[];
+    localized?: boolean;
+    link?: { path: string; label: string };
     callout?: { title: string; text: string; examples?: string[] };
   }>;
 }> = {
+  'groups-samples': {
+    subtitle: sampleGuide.subtitle,
+    path: '/samples',
+    sections: sampleGuide.sections.map((section, index) => ({
+      ...section,
+      localized: true,
+      link: [
+        undefined,
+        { path: '/calculations', label: 'Calculadora' },
+        { path: '/labels', label: 'Simulação de Etiqueta' },
+      ][index],
+    })),
+  },
   calculations: {
     subtitle: 'Planilhas científicas',
     path: '/calculations',
@@ -37,11 +138,11 @@ const contents: Record<string, {
       {
         title: 'Buscar um reagente',
         paragraphs: [
-          'No campo Reagente, comece a digitar para ver sugestões do catálogo local. Ao escolher uma correspondência única, a calculadora preenche a fórmula; você também pode usar ou editar um nome livre.',
+          'Nos campos Reagente ou Fórmula, digite pelo menos 3 caracteres para buscar correspondências nos dois sentidos: nome ↔ fórmula. Os cartões de sugestão aparecem logo abaixo da tabela de reagentes e só alteram a linha quando você confirma Usar esta sugestão. Você pode continuar editando o nome e a fórmula manualmente. O serviço de busca roda localmente e pode usar o catálogo verificado e resultados em cache SQLite sem conexão; consultas sem resultado local precisam de provedores externos.',
         ],
         callout: {
           title: 'Pesquisa no PubChem',
-          text: 'Quando uma fórmula válida não estiver no catálogo local, aparece um link opcional de pesquisa. Confira os resultados e escolha o composto correto no PubChem; o MySample não importa o nome automaticamente.',
+          text: 'Cada sugestão pode mostrar fórmula de síntese e fórmula molecular (quando diferem), CAS ou CID e a evidência da correspondência: identificador, nome/sinônimo ou apenas composição elementar. A fórmula de síntese pode representar a forma hidratada do reagente, enquanto a fórmula molecular resume sua composição. Confira os dados antes de confirmar: os níveis de evidência ajudam a avaliar a correspondência, mas não garantem por si só a identidade da substância.',
         },
       },
       {
@@ -82,6 +183,34 @@ const contents: Record<string, {
       },
     ],
   },
+  'account-security': {
+    subtitle: 'Acesso e fatores de segurança',
+    path: '/settings/account',
+    sections: [
+      {
+        title: 'Chaves de acesso',
+        paragraphs: [
+          'Em Configurações → Conta, informe um nome para cadastrar uma chave. Se já houver uma passkey, você pode autorizar com ela; se o TOTP estiver ativado, também pode escolher senha atual + código TOTP. No primeiro cadastro, use a senha atual e, se o TOTP já estiver ativado, informe também o código; senha sozinha é suficiente somente quando ainda não há passkey nem TOTP. Em seguida, o navegador solicita a confirmação WebAuthn para a nova chave, usando biometria, PIN ou uma chave de segurança compatível. Para remover uma chave, use Remover e informe a senha atual; se o TOTP estiver ativado, informe também o código de seis dígitos.',
+        ],
+      },
+      {
+        title: 'Aplicativo autenticador (TOTP)',
+        paragraphs: [
+          'Para ativar o TOTP, confirme sua identidade com uma passkey já cadastrada; se ainda não houver uma, informe a senha atual. Escaneie o QR code com um aplicativo autenticador compatível ou copie a chave de configuração manualmente; depois, informe o código atual de seis dígitos para concluir a ativação. Para desativar o TOTP, informe a senha atual; não é necessário fornecer um código TOTP. Se perdeu acesso ao autenticador, use a senha atual para desativar o fator e depois configure-o novamente com o novo QR code ou chave manual.',
+        ],
+      },
+      {
+        title: 'Alterar senha',
+        paragraphs: [
+          'Escolha um método disponível para autorizar a alteração: uma passkey cadastrada ou, quando o TOTP estiver ativado, a senha atual junto com o código TOTP. Informe a nova senha e a confirmação; elas devem coincidir e ter pelo menos 12 caracteres. Se a conta não tiver passkey nem TOTP ativo, cadastre uma passkey antes de alterar a senha.',
+        ],
+        callout: {
+          title: 'Limites atuais',
+          text: 'Antes de cadastrar fatores, basta entrar com usuário e senha. Depois, você pode entrar informando o usuário e confirmando com uma passkey pelo WebAuthn, sem usar senha, ou informando usuário, senha e o código TOTP de seis dígitos quando o TOTP estiver ativado. Não há um fluxo de códigos de recuperação. O uso de passkeys depende do suporte WebAuthn do navegador e do dispositivo.',
+        },
+      },
+    ],
+  },
 };
 
 const current = topics.find(([slug]) => slug === topic);
@@ -104,12 +233,13 @@ const visibleTopics = current ? [current] : topics;
       const content = contents[slug];
       return <section class="guide-topic" aria-labelledby={`help-${slug}`}>
         <h2 id={`help-${slug}`}>{t(label)}</h2>
-        <p class="muted guide-subtitle">{t(content.subtitle)}</p>
+        <p class="muted guide-subtitle">{slug === 'groups-samples' ? content.subtitle : t(content.subtitle)}</p>
         <h3>{t('Como funciona')}</h3>
         <div class="guide-sections">
           {content.sections.map(section => <section class="guide-section">
-            <h4>{t(section.title)}</h4>
-            {section.paragraphs.map(paragraph => <p>{t(paragraph)}</p>)}
+            <h4>{section.localized ? section.title : t(section.title)}</h4>
+            {section.paragraphs.map(paragraph => <p>{section.localized ? paragraph : t(paragraph)}</p>)}
+            {section.link && <p><a href={href(section.link.path)}>{t(section.link.label)}</a></p>}
             {section.callout && <aside class="guide-callout" aria-label={t(section.callout.title)}>
               <span class="guide-callout-icon" aria-hidden="true">i</span>
               <div>

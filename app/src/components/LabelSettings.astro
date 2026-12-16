@@ -38,10 +38,10 @@ const { t } = getI18n(Astro.url.pathname);
     <div class="actions"><button class="button primary" type="submit">{t('Salvar alterações')}</button></div>
     <p role="status" data-label-settings-status data-saved={t('Preferências salvas.')} data-error={t('Não foi possível salvar as preferências neste navegador.')} hidden></p>
   </form>
-</section>
-<section class="panel" aria-labelledby="bluetooth-debug-title">
-  <header class="panel-header"><h2 id="bluetooth-debug-title">{t('Debug Bluetooth')}</h2></header>
-  <div class="panel-body"><pre class="printer-debug" data-printer-debug tabindex="0"></pre></div>
+  <section class="panel-body stack printer-debug-section" aria-labelledby="bluetooth-debug-title">
+    <h3 id="bluetooth-debug-title">{t('Debug Bluetooth')}</h3>
+    <pre class="printer-debug" data-printer-debug tabindex="0"></pre>
+  </section>
 </section>
 <script>
   import { readLabelPreferences, saveLabelPreferences, printProfiles } from '../label-preferences';
@@ -86,6 +86,7 @@ const { t } = getI18n(Astro.url.pathname);
 </script>
 
 <style>
+  .printer-debug-section { border-top: 1px solid var(--line); }
   .printer-debug { max-height: 12rem; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   .label-settings-grid {
     display: grid;

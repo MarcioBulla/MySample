@@ -1,4 +1,6 @@
 ---
+import SampleNotebook from '../components/SampleNotebook.astro';
+import FurnaceRamp from '../components/FurnaceRamp.astro';
 import Shell from '../layouts/Shell.astro';
 import PageTitle from '../components/PageTitle.astro';
 import Action from '../components/Action.astro';
@@ -7,7 +9,6 @@ import Dialog from '../components/Dialog.astro';
 import Empty from '../components/Empty.astro';
 import FixtureTable from '../components/FixtureTable.astro';
 import Filters from '../components/Filters.astro';
-import Visibility from '../components/Visibility.astro';
 import SampleRecord from '../components/SampleRecord.astro';
 import Bench from '../components/Bench.astro';
 import Settings from '../components/Settings.astro';
@@ -18,12 +19,11 @@ import { fixture, guide, settings } from '../routes';
 
 export function getStaticPaths() {
   const titles: Record<string, string> = {
-    samples: 'Amostras', groups: 'Grupos', 'groups/test': 'Test',
+    samples: 'Amostras', 'samples/record': 'Ficha da amostra', 'furnace-ramp': 'Rampa de forno', groups: 'Grupos', 'groups/test': 'Test',
     'samples/sample01': 'Sample01', 'samples/sample01/characterizations': 'Caracterizações',
     'samples/sample01/files': 'Arquivos científicos', templates: 'Biblioteca de modelos',
     calculations: 'Calculadora', labels: 'Simulação de Etiqueta', print: 'Simulação de Etiqueta',
-    genealogy: 'Genealogia', catalog: 'Catálogo público',
-    'catalog/sample-preview': 'Prévia de ficha pública', guide: 'Ajuda', settings: 'Configurações',
+    genealogy: 'Genealogia', guide: 'Ajuda', settings: 'Configurações',
     login: 'Entrar', 'auth-required': 'Sessão necessária', 'access-denied': 'Acesso negado',
   };
   const routes = Object.entries(titles);
@@ -46,17 +46,20 @@ const related = files || route === 'samples/sample01/characterizations';
 const bench = ['templates', 'calculations', 'labels', 'print', 'genealogy'].includes(route);
 const documentation = route === 'guide' || route.startsWith('guide/');
 const preferences = route === 'settings' || route.startsWith('settings/');
-const publicView = route === 'catalog' || route.startsWith('catalog/');
 const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
 ---
-<Shell title={title} publicView={publicView} standalone={standalone}>
+<Shell title={title} standalone={standalone}>
+  {route === 'samples/record' && <SampleNotebook/>}
+  {route === 'furnace-ramp' && <FurnaceRamp/>}
   {listing && <>
     {groupDetail && <nav class="breadcrumbs" aria-label={t('Localização')}><a href={href('/groups')}>{t('Grupos')}</a><span>/</span><span aria-current="page">Test</span></nav>}
     <PageTitle title={displayTitle} description={t(groupDetail ? 'Grupo fictício para navegar pelos formulários e pela ficha científica.' : route === 'groups' ? 'Organize as amostras do acervo em grupos.' : 'Consulte e filtre as fichas científicas.')}>
-      {groupDetail && <><Status state="private"/><Status state="test"/><Action dialog="edit-group">{t('Editar grupo')}</Action></>}
+      {groupDetail && <><Status state="test"/><Action dialog="edit-group">{t('Editar grupo')}</Action></>}
       <Action dialog={route === 'groups' ? 'new-group' : 'new-sample'} icon={route === 'groups' ? 'folder-plus' : 'plus'} primary>{t(route === 'groups' ? 'Novo grupo' : 'Nova amostra')}</Action>
     </PageTitle>
-    <section class="panel" aria-label={t(route === 'groups' ? 'Lista de grupos' : 'Lista de amostras')}><Filters/><FixtureTable groups={route === 'groups'}/></section>
+    {route !== 'groups' && <SampleNotebook listing group={groupDetail ? 'test' : undefined}/>}
+    {route === 'groups' && <section class="panel" data-group-list hidden></section>}
+    <section class="panel" data-sample-fixture={route === 'groups' ? undefined : ''} aria-label={t(route === 'groups' ? 'Lista de grupos' : 'Lista de amostras')}><Filters/><FixtureTable groups={route === 'groups'}/></section>
   </>}
   {record && <SampleRecord/>}
   {related && <>
@@ -67,15 +70,6 @@ const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
   {bench && <Bench route={route}/>}
   {documentation && <Guide topic={route.split('/')[1]}/>}
   {preferences && <Settings section={route.split('/')[1]}/>}
-  {route === 'catalog' && <>
-    <section class="public-hero"><Status/><h1>{t('Catálogo científico público')}</h1><p>{t('Área de consulta para fichas e dados autorizados para publicação.')}</p></section>
-    <section class="panel" aria-label={t('Busca no catálogo')}><div class="filter-bar"><label>{t('Buscar no catálogo')}<input type="search" placeholder={t('Nome ou código')} disabled/></label><label>{t('Tipo de registro')}<select disabled><option>{t('Todos')}</option></select></label></div><Empty icon="globe" title={t('Nenhuma ficha publicada')} description={t('Registros publicados terão busca, visualização científica e acesso aos arquivos autorizados.')}><Action href={href('/catalog/sample-preview')}>{t('Ver layout de ficha pública')}</Action></Empty></section>
-  </>}
-  {route === 'catalog/sample-preview' && <>
-    <nav class="breadcrumbs" aria-label={t('Localização')}><a href={href('/catalog')}>{t('Catálogo')}</a><span>/</span><span aria-current="page">{t('Prévia de ficha')}</span></nav>
-    <PageTitle title={t('Prévia de ficha pública')} description={t('Exemplo estrutural sem dados científicos publicados.')} preview><Status state="public"/></PageTitle>
-    <div class="split"><section class="panel"><div class="panel-header"><h2>{t('Visualização científica')}</h2></div><Empty title={t('Sem dados disponíveis')} description={t('Figuras e dados selecionados para publicação terão espaço aqui.')}/></section><section class="panel"><div class="panel-header"><h2>{t('Arquivos autorizados')}</h2></div><Empty title={t('Sem arquivos publicados')}><Action disabled>{t('Baixar arquivo')}</Action></Empty></section></div>
-  </>}
   {standalone && <section class="panel login-panel">
     <div class="panel-body">{route !== 'login' && <Status/>}<h1>{t(title)}</h1>
       {route === 'login' ? <LoginForm/> : <>
@@ -85,7 +79,7 @@ const standalone = ['login', 'auth-required', 'access-denied'].includes(route);
     </div>
   </section>}
   <Fragment slot="dialogs">
-    {groupDetail && <Dialog id="edit-group" title={t('Editar grupo')}><div class="fields"><label>{t('Nome do grupo')}<input value="Test"/></label><label>{t('Descrição')}<textarea rows="3">{t('Grupo fictício para revisão da interface.')}</textarea></label><label>{t('Grupo pai')}<select><option>{t('Nenhum')}</option></select></label><Visibility/></div><div class="dialog-footer"><Action disabled primary>{t('Salvar alterações')}</Action></div></Dialog>}
+    {groupDetail && <Dialog id="edit-group" title={t('Editar grupo')}><div class="fields"><label>{t('Nome do grupo')}<input value="Test"/></label><label>{t('Descrição')}<textarea rows="3">{t('Grupo fictício para revisão da interface.')}</textarea></label><label>{t('Grupo pai')}<select><option>{t('Nenhum')}</option></select></label></div><div class="dialog-footer"><Action disabled primary>{t('Salvar alterações')}</Action></div></Dialog>}
     {(record || related) && <SampleRecord renderDialogs/>}
     {bench && <Bench route={route} renderDialogs/>}
     {preferences && <Settings section={route.split('/')[1]} renderDialogs/>}

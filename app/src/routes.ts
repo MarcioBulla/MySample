@@ -5,14 +5,9 @@ export const sections = [
     ['/guide', 'Ajuda', 'book'],
   ] },
   { name: 'Ferramentas', items: [
-    ['/calculations', 'Calculadora', 'grid'], ['/labels', 'Etiqueta', 'tag'],
+    ['/calculations', 'Calculadora', 'grid'], ['/furnace-ramp', 'Rampa de forno', 'ramp-chart'], ['/labels', 'Etiqueta', 'tag'],
     ['/genealogy', 'Genealogia', 'tree'],
   ] },
-] as const;
-
-export const secondarySearchItems = [
-  ['/catalog', 'Catálogo público', 'globe'],
-  ['/settings', 'Configurações', 'settings'],
 ] as const;
 
 export const guide = [
@@ -20,15 +15,19 @@ export const guide = [
   ['architecture', 'Arquitetura'], ['groups-samples', 'Grupos e amostras'],
   ['editor', 'Editor científico'], ['templates', 'Modelos'], ['calculations', 'Calculadora'],
   ['characterizations', 'Caracterizações'], ['genealogy', 'Genealogia'],
+  ['account-security', 'Segurança da conta'],
   ['label-studio', 'Simulação de Etiqueta'], ['scanner', 'Scanner'],
   ['updates', 'Atualizações do sistema'], ['privacy', 'Privacidade'], ['files', 'Arquivos científicos'], ['troubleshooting', 'Solução de problemas'],
 ];
 
 export const settings = [
-  ['general', 'Geral', ['Preferências', 'Idioma', 'Aparência']],
-  ['account', 'Conta', ['Perfil', 'Autenticação', 'Sessões']],
+  ['general', 'Geral', []],
+  ['record-print', 'Impressão da ficha', []],
+  ['account', 'Conta e segurança', ['Perfil', 'Autenticação', 'Sessões']],
+  ['users', 'Usuários', []],
   ['laboratory', 'Laboratório', ['Identificação de amostras', 'Scanner']],
   ['labels', 'Etiquetas', []],
+  ['pubchem', 'PubChem', []],
   ['updates', 'Atualizações', []],
   ['data', 'Dados', ['Armazenamento', 'Backup', 'Exportação', 'Recuperação']],
 ] as const;

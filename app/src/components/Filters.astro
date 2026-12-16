@@ -4,5 +4,4 @@ const { t } = getI18n(Astro.url.pathname);
 ---
 <div class="filter-bar">
   <label>{t('Buscar')} <input data-filter type="search" placeholder={t('Nome ou código')}/></label>
-  <label>{t('Visibilidade')} <select data-visibility-filter><option value="">{t('Todas')}</option><option value="private">{t('Privado')}</option><option value="public">{t('Público')}</option></select></label>
 </div>
