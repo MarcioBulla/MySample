@@ -11,9 +11,17 @@
   },
   "dependencies": {
     "@mmote/niimbluelib": "0.49.1",
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.1.0",
     "astro": "7.4.10",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-mdx": "3.0.0",
+    "mdast-util-to-markdown": "2.2.6",
     "mermaid": "12.4.0",
-    "tabulator-tables": "6.7.1"
+    "micromark-extension-mdxjs": "3.0.0",
+    "qrcode": "1.5.4",
+    "tabulator-tables": "6.7.1",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/tabulator-tables": "6.3.6",
