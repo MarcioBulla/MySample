@@ -150,6 +150,13 @@
 }
 .sample-record-meta > div:not([hidden]) { display: flex; gap: .45rem; }
 .sample-record-meta dt { font-weight: 600; }
+:is(.sample-tag, .sample-lin, [data-record-tag], [data-record-lin]),
+.sample-record-meta dt, .sample-portion-fields label,
+[data-note-form] input:is([name="tag"], [name="lin"]),
+[data-note-form] label:has(input[name="tag"], input[name="lin"]),
+[data-sample-sort="tag"], [data-sample-sort="lin"] {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
 .sample-record-meta dd { margin: 0; }
 .record-print-header h1 {
   font-family: "JetBrains Mono", monospace;
