@@ -57,7 +57,7 @@ async function screenshot(page, name, fullPage = true) {
 }
 
 test('Astro startup and every built route', () => usePage(async page => {
-  assert.equal(routes.length, 126);
+  assert.equal(routes.length, 120);
   for (const route of routes) {
     await visit(page, route);
     assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, route);

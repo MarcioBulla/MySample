@@ -10,7 +10,7 @@ import ReagentGrid from './ReagentGrid.astro';
 import LabelWorkspace from './LabelWorkspace.astro';
 import { fixture, templates } from '../routes';
 const { route, renderDialogs = false } = Astro.props;
-const benchRoutes = ['calculations', 'labels', 'print', 'genealogy'];
+const benchRoutes = ['calculations', 'labels', 'print'];
 const { t, href } = getI18n(Astro.url.pathname);
 ---
 {renderDialogs ? <>
@@ -30,9 +30,4 @@ const { t, href } = getI18n(Astro.url.pathname);
     <ReagentGrid/>
   </>}
   {(route === 'labels' || route === 'print') && <LabelWorkspace/>}
-  {route === 'genealogy' && <>
-    <PageTitle title={t('Genealogia')} description={t('Rastreabilidade entre porções físicas e suas origens.')} preview><Action href={href(fixture.sampleUrl)} icon="flask">{t('Abrir amostra de demonstração')}</Action></PageTitle>
-    <section class="panel"><div class="panel-header"><h2>{t('Diagrama de relações')}</h2></div><Empty icon="tree" title={t('Nenhuma relação cadastrada')} description={t('Área reservada ao diagrama Mermaid ou a uma visualização interativa.')}/></section>
-    <div class="fields two" style="margin-top:1rem"><section class="panel"><div class="panel-header"><h2>{t('Amostras pais')}</h2></div><Empty title={t('Sem amostras pais')}/></section><section class="panel"><div class="panel-header"><h2>{t('Amostras derivadas')}</h2></div><Empty title={t('Sem amostras derivadas')}/></section></div>
-  </>}
 </>}

@@ -6,7 +6,6 @@ export const sections = [
   ] },
   { name: 'Ferramentas', items: [
     ['/calculations', 'Calculadora', 'grid'], ['/furnace-ramp', 'Rampa de forno', 'ramp-chart'], ['/labels', 'Etiqueta', 'tag'],
-    ['/genealogy', 'Genealogia', 'tree'],
   ] },
 ] as const;
 
@@ -14,7 +13,7 @@ export const guide = [
   ['introduction', 'Introdução'], ['getting-started', 'Primeiros passos'],
   ['architecture', 'Arquitetura'], ['groups-samples', 'Grupos e amostras'],
   ['editor', 'Editor científico'], ['templates', 'Modelos'], ['calculations', 'Calculadora'],
-  ['characterizations', 'Caracterizações'], ['genealogy', 'Genealogia'],
+  ['characterizations', 'Caracterizações'],
   ['account-security', 'Segurança da conta'],
   ['label-studio', 'Simulação de Etiqueta'], ['scanner', 'Scanner'],
   ['updates', 'Atualizações do sistema'], ['privacy', 'Privacidade'], ['files', 'Arquivos científicos'], ['troubleshooting', 'Solução de problemas'],

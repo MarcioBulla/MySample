@@ -40,7 +40,7 @@ Os protótipos de integração e editoriais anteriores estão **abandonados**. O
 - **Placeholder de interface** — Criar e editar amostras. O formulário de criação exige a seleção de um grupo antes de habilitar os campos, mas o envio está desativado e o backend não tem um endpoint para validar grupos.
 - **Planejado** — Administradores poderão adicionar novos registros de amostras científicas. Usuários comuns terão acesso somente para leitura aos registros que estiverem autorizados a consultar. As regras por papel para essas ações ainda não estão implementadas.
 - **Placeholder de interface** — Metadados, autor, data, código legível por pessoas e UID são demonstrados em um dado estático. Não é emitida uma identidade permanente e não há gerenciamento de autoria ou datas.
-- **Parcialmente implementado** — Filtragem local dos dados de exemplo e links contextuais para cálculos, etiquetas, genealogia, caracterizações e arquivos. A busca entre registros salvos e o contexto de registros reais estão pendentes.
+- **Parcialmente implementado** — Filtragem local dos dados de exemplo e links contextuais para cálculos, etiquetas, caracterizações e arquivos. A busca entre registros salvos e o contexto de registros reais estão pendentes.
 - **Planejado** — Persistir documentação e metadados científicos. Adicionar identidade permanente transacional, identidades independentes para duplicatas, histórico de revisões e arquivamento.
 - **Planejado** — Começar com um índice de amostras em SQLite que contenha apenas um subconjunto pesquisável de metadados, como NanoID, nome da amostra e campos de busca selecionados. Manter o índice separado dos registros científicos completos e dos anexos.
 
@@ -61,7 +61,7 @@ Os protótipos de integração e editoriais anteriores estão **abandonados**. O
 - **Planejado** — Ampliar os cálculos com unidades científicas e avaliação mais abrangente de fórmulas, reaproveitar a planilha da Calculadora em modelos de fichas de amostra.
 - **Implementado, validação pendente** — Validar descoberta, firmware, erros de transporte, ajuste e alinhamento de impressão em uma NIIMBOT D11-H física.
 - **Placeholder de interface** — A opção Escanear abre o diálogo de câmera/arquivo/UID. Os controles de câmera e arquivo estão desativados e a consulta de UID não tem backend.
-- **Placeholder de interface** — Telas de caracterização, genealogia, amostras derivadas e arquivos científicos. A criação, a validação de relações e o acesso a arquivos dependem da persistência científica.
+- **Placeholder de interface** — Telas de caracterização, amostras derivadas e arquivos científicos. A criação, a validação de relações e o acesso a arquivos dependem da persistência científica.
 
 ## Saída — Catálogo e operações
 

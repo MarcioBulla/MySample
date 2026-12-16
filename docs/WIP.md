@@ -40,7 +40,7 @@ Prior integration and editorial prototypes are **abandoned**. The two environmen
 - **Interface placeholder** — Create and edit samples. The creation form requires selecting a group before enabling its fields, but submit is disabled and the backend has no group validation endpoint.
 - **Planned** — Let administrators add scientific sample records. Regular users may only view records authorized for them; enforce these permissions in backend operations.
 - **Interface placeholder** — Metadata, author, date, human-readable code and UID are demonstrated on a static fixture. No permanent identity is issued and there is no author/date management.
-- **Partially implemented** — Local fixture filtering and contextual links to calculations, labels, genealogy, characterizations and files. Search across saved records and real record context are pending.
+- **Partially implemented** — Local fixture filtering and contextual links to calculations, labels, characterizations and files. Search across saved records and real record context are pending.
 - **Planned** — Persist scientific documentation and metadata. Add transactional permanent identity, independent identities for duplicates, revision history and archival.
 - **Planned** — Start with a SQLite sample index containing only a searchable metadata subset, such as NanoID, sample name and selected search fields. Keep the index separate from full scientific records and attachments.
 
@@ -61,7 +61,7 @@ Prior integration and editorial prototypes are **abandoned**. The two environmen
 - **Planned** — Extend calculations with scientific units and broader formula evaluation, reuse the calculator worksheet in sample record templates.
 - **Implemented with validation pending** — Verify discovery, firmware, transport errors, fit and print alignment on a physical NIIMBOT D11-H.
 - **Interface placeholder** — Scan opens the camera/file/UID dialog. Camera and file controls are disabled and UID lookup has no backend.
-- **Interface placeholder** — Characterization, genealogy, derived-sample and scientific file screens. Creation, relationship validation and file access require scientific persistence.
+- **Interface placeholder** — Characterization, derived-sample and scientific file screens. Creation, relationship validation and file access require scientific persistence.
 
 ## Output — Catalog and operations
 

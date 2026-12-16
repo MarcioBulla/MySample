@@ -75,6 +75,6 @@ Na arquitetura pretendida, administradores poderão adicionar novos registros ci
 
 O primeiro passo planejado de persistência é um índice de amostras em SQLite com apenas um subconjunto pesquisável dos metadados, como NanoID, nome e campos selecionados para busca. Mantenha esse índice separado do registro científico completo e de seus anexos. Esse índice ainda não faz parte da implementação atual.
 
-A ficha genérica começa mínima e recebe seções conforme a necessidade. Separe os códigos legíveis dos UIDs físicos imutáveis. Emita UIDs únicos de 16 caracteres Crockford Base32 em transação, preserve a identidade nas edições e emita uma nova para duplicatas ou porções físicas separadas. O Data Matrix carrega apenas o UID. Vincule caracterizações à amostra de origem e impeça ciclos na genealogia. A escolha de banco e armazenamento de anexos depende dos requisitos de concorrência, backup e recuperação.
+A ficha genérica começa mínima e recebe seções conforme a necessidade. Separe os códigos legíveis dos UIDs físicos imutáveis. Emita UIDs únicos de 16 caracteres Crockford Base32 em transação, preserve a identidade nas edições e emita uma nova para duplicatas ou porções físicas separadas. O Data Matrix carrega apenas o UID. Vincule caracterizações à amostra de origem. A escolha de banco e armazenamento de anexos depende dos requisitos de concorrência, backup e recuperação.
 
 [Recursos](FEATURES.md) · [Trabalho em andamento](WIP.md) · [Roteiro](ROADMAP.md) · [Verificação](TESTING.md)
