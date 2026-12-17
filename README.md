@@ -1,22 +1,28 @@
 # 🧪 MySample
 
-MySample is a standalone Astro application for scientific records. **Input** is the authenticated workspace for organizing records. **Output** is the public catalog for presenting authorized information. Both belong to the same application and Node server. External browser access will use HTTPS through the existing reverse proxy, which forwards to the Node HTTP listener on loopback. The current sample screens use fictional fixtures, and the catalog has no published records.
+MySample is a standalone Astro application for scientific records. **Input** is the authenticated workspace for organizing records. **Output** provides printable scientific sheets for saved records and their portions. Both belong to the same application and Node server. External browser access will use HTTPS through the existing reverse proxy, which forwards to the Node HTTP listener on loopback.
 
 ## ✨ Features
 
-- 🌐 Responsive interface with pt-BR, English and es-AR routes, themes, keyboard-accessible dialogs and contextual Help.
-- 🔐 First-administrator setup, sign-in and sign-out, SQLite-backed sessions and protected workspace routes.
-- 🧪 The reagent calculator parses formulas for molar mass. Manual molar-mass overrides and batch scaling calculate reagent mass from stoichiometry and purity on a 1 mol, 100% purity basis. Results and worksheets are not saved. Label previews, UID-only Data Matrix and PDF export are also available.
+- 🌐 Responsive interface with pt-BR, English and es-AR routes, themes, keyboard-accessible dialogs and contextual Help. Theme colors and date/time preferences are stored per browser.
+- 🔐 First-administrator setup, SQLite-backed sessions and protected workspace routes. Sign in with username and passkey without a password, or username and password; the password route also requires TOTP when TOTP is enrolled. Before enrolling a factor, username and password are sufficient. WebAuthn requires HTTPS or localhost.
+- 🧪 Scientific sample metadata is indexed in SQLite and each record document is persisted as MDX. Printable sheets include an optional browser-stored logo and an authenticated link to the record. PDF validation covered test records with 0, 2 and 24 portions, logo and long-title layout; generated vector codes were digitally decoded at 300 dpi. The reagent calculator prioritizes a bundled, versioned catalog, then cross-references PubChem and NCI/CADD for name or formula lookups. SQLite persists resolved reagent data and lookup caches. Suggestions are applied only after selection; a formula match alone provides composition evidence, not chemical identity. Manual molar-mass overrides and batch scaling calculate mass from stoichiometry and purity on a 1 mol, 100% purity basis. Calculated masses and calculator worksheets are not saved. Label previews, UID-only Data Matrix and PDF export are also available.
 - 🖨️ Bluetooth printing code for the NIIMBOT D11-H, pending validation on a physical printer.
 - 📦 Local rootless Podman Quadlet package and signed GitHub release `v0.1.0`.
 
 See [Features](docs/FEATURES.md) for the full inventory and [Work in progress](docs/WIP.md) for detailed implementation gaps. Both documents are also available in [Brazilian Portuguese](docs/pt-BR/FEATURES.md) and [Argentine Spanish](docs/es/FEATURES.md), with corresponding [pt-BR WIP](docs/pt-BR/WIP.md) and [es-AR WIP](docs/es/WIP.md) lists. Read the [architecture](docs/ARCHITECTURE.md), [development roadmap](docs/ROADMAP.md) and [verification evidence](docs/TESTING.md) for system boundaries and audit limits.
 
+### Sample sheets
+
+Open a saved record and select **Export PDF**. Set an optional PNG or JPEG in **Settings → Record printing** in the same browser. Every A4 page repeats the instance address, a clickable QR link to the main record, the main Data Matrix and the page count. Open the application through its shared HTTPS address before exporting a document intended for other devices. The QR uses the current browser origin and locale. Opening it requires a valid session.
+
+Portions use their existing IDs and keep their own notes until the next portion. The linked record list opens each portion directly. Ramps remain vector charts. Attachments are downloadable in the authenticated reader and listed by filename in the PDF. Unknown MDX components are preserved as inert source. The existing 2 MB MDX size limit applies to the complete record.
+
 ## 🚧 Work in progress
 
-1. 🔐 Add account management and backend-enforced roles: administrators can add sample records, while regular users can only view records they are authorized to access.
-2. 💾 Persist groups, samples, scientific documents, files, templates and revisions.
-3. 🔎 Implement scanner lookup, catalog publication, scientific search and authorized downloads.
+1. 🔐 Add multi-user account management and backend-enforced roles: administrators can add sample records, while regular users can only view records they are authorized to access.
+2. 💾 Expand persistence to scientific files, templates, revisions and richer record data.
+3. 🔎 Implement scanner lookup, publication of authorized records and downloads.
 4. 🖨️ Validate discovery, transport, fit and print alignment on a physical NIIMBOT D11-H.
 5. 🚀 Verify update, backup and recovery on the intended host, then complete the ColdLab deployment and HTTPS routing after approval.
 
@@ -38,19 +44,24 @@ flowchart LR
     Node["Node HTTP listener<br/>loopback"]
     Session{"Administrator session?"}
     SignIn(["Sign-in and setup"])
-    Input["Input · private workspace<br/>fictional sample records"]
-    Output["Output · public catalog<br/>empty catalog<br/>generic preview"]
+    Input["Input · authenticated workspace<br/>MDX sample records"]
+    Output["Output · printable record sheets<br/>record and portion views"]
 
     Node --> Session
     Session -->|Valid| Input
     Session -->|Missing| SignIn
-    Node --> Output
+    Input -->|Export PDF| Output
   end
 
-  SQLite[("SQLite<br/>Current: admin + sessions<br/>Planned index:<br/>NanoID · name · search<br/>fields")]
+  SQLite[("SQLite<br/>Current: admin, sessions,<br/>versioned reagent catalog/cache<br/>sample and portion index")]
+  Node <--> Documents[("MDX documents")]
+  Catalog["Bundled reagent catalog<br/>version 1"]
   Browser -->|"HTTPS"| Proxy
   Proxy -->|"HTTP · loopback"| Node
-  Node <-->|"account/session state"| SQLite
+  Node <-->|"account/session + reagent state"| SQLite
+  Node <-->|"HTTPS · name/formula lookup"| PubChem["PubChem<br/>Autocomplete + PUG REST"]
+  Node <-->|"HTTPS · name/formula resolution"| NCICADD["NCI/CADD<br/>Chemical Identifier Resolver"]
+  Catalog -->|"seed and update"| SQLite
 
   classDef browser fill:#e0f2fe,stroke:#0284c7,color:#082f49,stroke-width:2px;
   classDef application fill:#ede9fc,stroke:#7c3aed,color:#2e1065,stroke-width:2px;
@@ -58,6 +69,7 @@ flowchart LR
   classDef environment fill:#dcfce7,stroke:#16a34a,color:#052e16,stroke-width:2px;
   classDef storage fill:#ffedd5,stroke:#ea5808,color:#431407,stroke-width:2px;
   classDef hardware fill:#f1f5f9,stroke:#475569,color:#0f172a,stroke-width:2px;
+  classDef provider fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-width:2px;
 
   class Browser browser;
   classDef proxy fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-width:2px,stroke-dasharray:5 5;
@@ -65,13 +77,16 @@ flowchart LR
   class Node application;
   class SignIn,Session authentication;
   class Input,Output environment;
-  class SQLite storage;
+  class SQLite,Documents storage;
   class Printer hardware;
+  class PubChem provider;
+  class NCICADD provider;
+  class Catalog provider;
   style Clients fill:transparent,stroke:#64748b,stroke-width:2px;
   style App fill:transparent,stroke:#64748b,stroke-width:2px;
 ```
 
-The `/catalog` route is public, but the sign-in screen does not link to the catalog or workspace. Distinct administrator and regular-user roles, record authorization and persistent scientific records are not implemented. The planned SQLite sample index will store a NanoID, sample name and selected searchable fields; this is not implemented yet.
+The authenticated workspace reads saved MDX documents using the sample and portion index in SQLite. A sheet can include linked portion records, an optional logo saved in the browser, and an authenticated QR link to the record. PDF export was tested with records containing 0, 2 and 24 portions, a long title and the logo; vector codes were digitally decoded at 300 dpi. Multi-user roles and record-level authorization are not implemented, and there is no public catalog route. Account settings let users register/remove passkeys and configure or disable TOTP. Sign in with username and a passkey without entering a password. Username/password sign-in is also available while TOTP is not enabled; when TOTP is enabled, that route requires a current six-digit code. Before enrolling any factor, username and password are sufficient. WebAuthn requires HTTPS or localhost. Registering the first passkey requires the current password; if TOTP is enabled, it also requires a current six-digit TOTP code. For additional passkeys, users can authorize registration with an existing passkey, or with the current password and a current TOTP code when TOTP is enabled. Every registration requires WebAuthn user verification. To enroll TOTP, users with a registered passkey must verify with that passkey; users without a passkey must enter the current password. Both paths require confirmation with a current six-digit code. Changing a password can be authorized with a registered passkey, or with the current password and a current TOTP code when TOTP is enabled. Removing a passkey requires the current password and, when TOTP is enabled, a current six-digit TOTP code. Disabling TOTP requires the current password alone after sign-in; if TOTP is the only enrolled factor and is lost, there is no recovery-code flow. Passkey challenges are single-use, expire after five minutes, and are bound to the signed-in session, origin and relying-party ID. SQLite stores passkey and TOTP data; TOTP secrets are encrypted with AES-256-GCM using a key file in the same persistent data volume. Theme colors and time-zone/date preferences are stored in each browser. Reagent identification prioritizes a bundled versioned catalog and cross-references PubChem/NCI-CADD for other queries; SQLite stores resolved reagent data and lookup caches with a 7-day default TTL, adjustable in **Settings → PubChem**. Results are applied to a calculator row only after selection, and a molecular-formula match alone is evidence of composition, not identity.
 
 See [Architecture](docs/ARCHITECTURE.md) for runtime boundaries, the target design and audit limits.
 
@@ -112,7 +127,7 @@ cd ..
 python3 -B -m unittest discover -s scripts
 ```
 
-The latest local validation passed the Astro build, all 22 browser tests and 3 updater tests, and generated 114 pages. The Quadlet definitions passed a generator dry run. The local Podman service returns HTTP 200 for sign-in; the v0.1.0 manifest signature verified against the tracked public key. Physical printer output, live update rollback recovery and ColdLab deployment remain untested. See [Testing](docs/TESTING.md) for details.
+The Astro build generates 120 localized pages. Run the browser suite above to check saved sample sheets and the other application workflows. The Quadlet definitions passed a generator dry run. The local Podman service returns HTTP 200 for sign-in; the v0.1.0 manifest signature verified against the tracked public key. In the local container, PUG REST returned data for Titanium isopropoxide and CID 16211566 for formula `FeH18N3O18`. NCI/CADD timed out from the host and container; provider integration and fallback behavior are covered by fixture-based tests, but live NCI/CADD egress remains unverified. Physical printer output, live update rollback recovery and ColdLab deployment remain untested. See [Testing](docs/TESTING.md) for details.
 
 ## 🏷️ Release
 
