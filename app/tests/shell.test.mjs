@@ -291,6 +291,10 @@ test('desktop sidebar collapse and persistent theme selection', () => usePage(as
   await page.reload();
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
   await page.getByRole('button', { name: 'Expandir barra lateral' }).click();
+  await page.setViewportSize({width:960,height:800});
+  await page.waitForSelector('html[data-sidebar="compact"]');
+  await page.setViewportSize({width:1366,height:850});
+  await page.waitForSelector('html[data-sidebar="expanded"]');
   await screenshot(page, 'overview-dark');
   await page.getByLabel('Tema', { exact: true }).click();
   await page.getByRole('button', { name: 'Sistema', exact: true }).click();
@@ -802,3 +806,52 @@ test('localized static routes set the document language and preserve the current
 }));
 
 test('saved sheets export authenticated A4 documents across locales and portions', () => checkSampleSheet(browser));
+
+test('mobile scanner reads camera, pasted Data Matrix and uploaded QR, then opens a local record', () => usePage(async page => {
+  const {default: QRCode} = await import('qrcode');
+  const {encodeLabelUid} = await import('../src/label-data-matrix.ts');
+  const uid = 'ADWB6PS3ZQSTDXX1';
+  await page.setViewportSize({width:390,height:844});
+  await visit(page,'/en/');
+  await page.locator('[data-dialog=scan]').first().click();
+  const field=page.locator('#scan input[name=id]');
+  const submit=page.locator('#scan button[type=submit]');
+  const waitForCode=()=>page.waitForFunction(code=>document.querySelector('#scan input[name=id]').value===code,uid);
+  await field.fill('invalid');
+  await submit.click();
+  assert.ok(await page.locator('#scan[open]').count());
+  await page.evaluate(async modules=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=(modules.length+6)*10;
+    const ctx=canvas.getContext('2d');
+    function draw(){
+      ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='black';
+      modules.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+3)*10,(y+3)*10,10,10);}));
+    }
+    draw();
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([await new Promise(resolve=>canvas.toBlob(resolve))],'dm.png',{type:'image/png'}));
+    document.querySelector('#scan').dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,bubbles:true}));
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const stream=canvas.captureStream(5);
+      window.cameraTrack=stream.getVideoTracks()[0];
+      setTimeout(draw,100);
+      return stream;
+    };
+  },encodeLabelUid(uid));
+  await waitForCode();
+  await page.locator('#scan [data-camera]').click();
+  await waitForCode();
+  assert.equal(await page.evaluate(()=>window.cameraTrack.readyState),'ended');
+  await field.fill('');
+  await page.locator('#scan input[type=file]').setInputFiles({name:'qr.png',mimeType:'image/png',buffer:await QRCode.toBuffer('https://example.org/samples/record?id='+uid,{width:400})});
+  await waitForCode();
+  assert.ok(await page.locator('#scan').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await submit.click();
+  await page.waitForURL(origin+'/en/samples/record?id='+uid);
+  await page.locator('[data-dialog=scan]').first().click();
+  await field.fill(uid.toLowerCase());
+  await submit.click();
+  await page.waitForSelector('#scan[open]',{state:'hidden'});
+}));

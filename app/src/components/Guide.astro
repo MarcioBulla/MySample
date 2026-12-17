@@ -25,6 +25,10 @@ const sampleGuide = {
         ],
       },
       {
+        title: 'Escanear uma amostra',
+        paragraphs: ['Abra Escanear na barra superior. No celular, permita o acesso à câmera usando HTTPS ou localhost. Você também pode escolher uma imagem salva ou colá-la com Ctrl+V no diálogo. Escaneie o QR de uma ficha ou o Data Matrix de uma amostra ou porção, ou informe manualmente seu UID de 16 caracteres. Confira o código reconhecido e selecione Consultar para abrir a ficha.'],
+      },
+      {
         title: 'Exportar a ficha em PDF',
         paragraphs: [
           'Salve a ficha e selecione Exportar PDF. O documento usa papel A4 e inclui os dados da ficha e das porções vinculadas, com um código QR autenticado para abrir o registro conforme o acesso da conta.',
@@ -52,6 +56,10 @@ const sampleGuide = {
         ],
       },
       {
+        title: 'Scan a sample',
+        paragraphs: ['Open Scan from the top bar. On a phone, allow camera access over HTTPS or localhost. You can also choose a saved image or paste one with Ctrl+V in the scan dialog. Scan a record QR code or a sample/portion Data Matrix, or enter its 16-character UID manually. Check the recognized code and select Look up to open the record.'],
+      },
+      {
         title: 'Export the record as PDF',
         paragraphs: [
           'Save the record and select Export PDF. The document uses A4 paper and includes the record details and linked portions, with an authenticated QR code to open the record according to the account’s access.',
@@ -77,6 +85,10 @@ const sampleGuide = {
           'La fecha y la autoría se completarán automáticamente. Los campos TAG y LIN se podrán editar.',
           'La lista y las fichas ahora usan el servicio de registros de la aplicación. Sample01 sigue siendo un ejemplo ficticio para navegar.',
         ],
+      },
+      {
+        title: 'Escanear una muestra',
+        paragraphs: ['Abra Escanear en la barra superior. En un celular, permita el acceso a la cámara mediante HTTPS o localhost. También puede elegir una imagen guardada o pegarla con Ctrl+V en el diálogo. Escanee el QR de una ficha o el Data Matrix de una muestra o porción, o escriba manualmente su UID de 16 caracteres. Revise el código reconocido y seleccione Consultar para abrir la ficha.'],
       },
       {
         title: 'Exportar la ficha en PDF',
@@ -114,6 +126,7 @@ const contents: Record<string, {
       ...section,
       localized: true,
       link: [
+        undefined,
         undefined,
         { path: '/calculations', label: 'Calculadora' },
         { path: '/labels', label: 'Simulação de Etiqueta' },

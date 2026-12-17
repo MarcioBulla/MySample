@@ -27,6 +27,7 @@
     "@okathira/ghostpdl-wasm": "^1.1.0",
     "@types/markdown-it": "^14.2.0",
     "@types/tabulator-tables": "6.3.6",
+    "@zxing/library": "^0.23.0",
     "axe-core": "4.11.1",
     "dompurify": "^3.5.1",
     "html-to-image": "^1.11.13",

@@ -4,9 +4,10 @@ MySample is a standalone Astro application for scientific records. **Input** is 
 
 ## ✨ Features
 
-- 🌐 Responsive interface with pt-BR, English and es-AR routes, themes, keyboard-accessible dialogs and contextual Help. Theme colors and date/time preferences are stored per browser.
+- 🌐 Responsive interface with pt-BR, English and es-AR routes, themes, keyboard-accessible dialogs and contextual Help. Theme colors and date/time preferences are stored per browser. The sidebar opens by default on wide screens. Use the arrow below the logo to toggle it. It collapses at 1100 px and switches to a drawer at 800 px.
 - 🔐 First-administrator setup, SQLite-backed sessions and protected workspace routes. Sign in with username and passkey without a password, or username and password; the password route also requires TOTP when TOTP is enrolled. Before enrolling a factor, username and password are sufficient. WebAuthn requires HTTPS or localhost.
 - 🧪 Scientific sample metadata is indexed in SQLite and each record document is persisted as MDX. Printable sheets include an optional browser-stored logo and an authenticated link to the record. PDF validation covered test records with 0, 2 and 24 portions, logo and long-title layout; generated vector codes were digitally decoded at 300 dpi. The reagent calculator prioritizes a bundled, versioned catalog, then cross-references PubChem and NCI/CADD for name or formula lookups. SQLite persists resolved reagent data and lookup caches. Suggestions are applied only after selection; a formula match alone provides composition evidence, not chemical identity. Manual molar-mass overrides and batch scaling calculate mass from stoichiometry and purity on a 1 mol, 100% purity basis. Calculated masses and calculator worksheets are not saved. Label previews, UID-only Data Matrix and PDF export are also available.
+- 📷 Mobile scanner supports camera access, pasted images, image uploads, QR record links, Data Matrix sample IDs and manual IDs. Camera access requires HTTPS or localhost. The physical camera has not been validated on a phone. Select **Look up** to open the record in the current language.
 - 🖨️ Bluetooth printing code for the NIIMBOT D11-H, pending validation on a physical printer.
 - 📦 Local rootless Podman Quadlet package and signed GitHub release `v0.1.0`.
 
@@ -24,7 +25,7 @@ Portions use their existing IDs and keep their own notes until the next portion.
 
 1. 🔐 Add multi-user account management and backend-enforced roles: administrators can add sample records, while regular users can only view records they are authorized to access.
 2. 💾 Expand persistence to scientific files, templates, revisions and richer record data.
-3. 🔎 Implement scanner lookup, publication of authorized records and downloads.
+3. 🔎 Validate camera scanning on physical phones and complete publication of authorized records and downloads.
 4. 🖨️ Validate discovery, transport, fit and print alignment on a physical NIIMBOT D11-H.
 5. 🚀 Verify update, backup and recovery on the intended host, then complete the ColdLab deployment and HTTPS routing after approval.
 

@@ -6,19 +6,35 @@ import Action from './Action.astro';
 import { fixture, sections } from '../routes';
 const { t, href } = getI18n(Astro.url.pathname);
 ---
-<Dialog id="scan" title={t('Escanear amostra')}>
-  <div class="scanner-preview"><Icon name="scan" size={52}/><span>{t('Área reservada à câmera')}</span></div>
-  <p class="muted">{t('Decodificação de Data Matrix e QR Code prevista para a integração do scanner.')}</p>
-  <div class="fields two">
-    <label>{t('Câmera')}<select disabled><option>{t('Seleção indisponível')}</option></select></label>
-    <label>{t('Imagem para leitura')}<input type="file" accept="image/*" disabled/></label>
-  </div>
-  <label>{t('UID manual')}<input maxlength="16" placeholder={t('16 caracteres Crockford Base32')} autocapitalize="characters"/></label>
-  <div class="dialog-footer"><Action dialog="scan-lookup" primary>{t('Consultar UID')}</Action></div>
+<Dialog id="scan" title={t('Escanear amostra')} preview={false}>
+  <form class="fields" data-scanner action={href('/samples/record')} method="get"
+    data-invalid={t('Nenhum código de amostra válido encontrado.')}
+    data-denied={t('Não foi possível abrir a câmera. Use HTTPS ou selecione uma imagem.')}
+    data-reading={t('Lendo imagem…')}
+    data-success={t('Código reconhecido. Confira e clique em Consultar.')}>
+    <div class="scanner-preview">
+      <video playsinline muted hidden aria-label={t('Câmera')}></video>
+      <img hidden alt={t('Imagem para leitura')}/>
+      <Icon name="scan" size={42}/>
+      <span>{t('Cole uma imagem aqui (Ctrl+V) ou selecione um arquivo.')}</span>
+    </div>
+    <button class="button" type="button" data-camera data-start={t('Abrir câmera')} data-stop={t('Fechar câmera')}>{t('Abrir câmera')}</button>
+    <label>{t('Imagem para leitura')}<input type="file" accept="image/*"/></label>
+    <label>{t('Código da amostra')}<input name="id" required placeholder={t('16 caracteres Crockford Base32')} autocapitalize="characters" autocomplete="off" spellcheck="false"/></label>
+    <span role="status" aria-live="polite"></span>
+    <div class="dialog-footer"><button class="button primary" type="submit">{t('Consultar')}</button></div>
+  </form>
 </Dialog>
-<Dialog id="scan-lookup" title={t('Consulta de UID')}>
-  <p>{t('A consulta será disponibilizada com o cadastro de amostras.')}</p>
-</Dialog>
+<style>
+  [data-scanner], [data-scanner] label, [data-scanner] input { min-width: 0; max-width: 100%; }
+  .scanner-preview { padding: .75rem; grid-template-columns: minmax(0, 1fr); }
+  .scanner-preview :is(img,video) { width: 100%; max-height: 32dvh; object-fit: contain; }
+  .scanner-preview :is(img,video)[hidden], .scanner-preview:has(:is(img,video):not([hidden])) :global(svg) { display:none; }
+</style>
+<script>
+  import { setupScanner } from '../scanner';
+  document.addEventListener('astro:page-load', setupScanner);
+</script>
 <Dialog id="new-group" title={t('Novo grupo')} preview={false}>
   <form class="fields" data-group-form data-library-url={href('/templates')} data-samples={href('/samples')} data-edit={t('Configurar grupo')} data-save={t('Salvar')} data-model={t('Modelo do grupo')}>
     <label>{t('Nome do grupo')}<input name="name" required maxlength="100"/></label>

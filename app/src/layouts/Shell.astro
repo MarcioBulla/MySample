@@ -45,6 +45,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
     <a href="#main" class="skip-link">{t('Pular para o conteúdo')}</a>
     {!standalone && <aside id="workspace-sidebar" class="sidebar" aria-label={t('Área de trabalho')}>
       <a class="brand" href={href('/')} aria-label={`MySample, ${t('Visão geral').toLocaleLowerCase(locale)}`}><img class="brand-mark" src="/mysample-mark.svg" width="40" height="40" alt=""/><span class="brand-copy"><strong>MySample</strong><small>{t('Estação científica')}</small></span></a>
+      <button type="button" class="icon-button" id="compact-sidebar" data-label-expanded={t('Recolher barra lateral')} data-label-collapsed={t('Expandir barra lateral')} aria-label={t('Recolher barra lateral')} aria-pressed="false" title={t('Recolher barra lateral')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg></button>
       <nav aria-label={t('Navegação principal')}>
         {sections.map(section => <div class="nav-section">
           <p>{t(section.name)}</p>
@@ -55,7 +56,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
           })}
         </div>)}
       </nav>
-      <div class="sidebar-footer"><a class="repository-link" href="https://github.com/MarcioBulla/MySample" target="_blank" rel="noopener noreferrer" aria-label={t('Repositório do MySample no GitHub')} title={t('Repositório do MySample no GitHub')}><Icon name="github" size={17}/><span>{t('Repositório no GitHub')}</span></a><button type="button" class="icon-button" id="compact-sidebar" data-label-expanded={t('Recolher barra lateral')} data-label-collapsed={t('Expandir barra lateral')} aria-label={t('Recolher barra lateral')} aria-pressed="false" title={t('Recolher barra lateral')}><Icon name="panel" size={18}/></button></div>
+      <div class="sidebar-footer"><a class="repository-link" href="https://github.com/MarcioBulla/MySample" target="_blank" rel="noopener noreferrer" aria-label={t('Repositório do MySample no GitHub')} title={t('Repositório do MySample no GitHub')}><Icon name="github" size={17}/><span>{t('Repositório no GitHub')}</span></a></div>
     </aside>}
     {!standalone && <button class="drawer-scrim" id="drawer-scrim" aria-label={t('Fechar navegação')} tabindex="-1" hidden></button>}
     <div class="app-frame">
@@ -165,7 +166,7 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
         syncSidebar();
         compact?.addEventListener('click', () => {
           root.dataset.sidebar = root.dataset.sidebar === 'compact' ? 'expanded' : 'compact';
-          store('mysample-sidebar', root.dataset.sidebar);
+          if (!narrowDesktop.matches) store('mysample-sidebar', root.dataset.sidebar);
           syncSidebar();
         });
         const navigation = document.querySelector<HTMLButtonElement>('#open-navigation');

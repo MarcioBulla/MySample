@@ -1,0 +1,181 @@
+function sampleId(value: string) {
+  let code = value.trim();
+  try {
+    const url = new URL(code, location.origin);
+    if (/^https?:$/.test(url.protocol) && /^\/(?:en\/|es\/)?samples\/record\/?$/.test(url.pathname)) {
+      code = url.searchParams.get('id') ?? '';
+    }
+  } catch {
+    return '';
+  }
+  return /^[0-9A-HJKMNP-TV-Z]{16}$/i.test(code) ? code.toUpperCase() : '';
+}
+
+async function decoder() {
+  const { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatReader, RGBLuminanceSource } =
+    await import('@zxing/library');
+  const reader = new MultiFormatReader();
+  reader.setHints(
+    new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.DATA_MATRIX, BarcodeFormat.QR_CODE]]]),
+  );
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  return (source: HTMLImageElement | HTMLVideoElement) => {
+    const w = source instanceof HTMLImageElement ? source.naturalWidth : source.videoWidth;
+    const h = source instanceof HTMLImageElement ? source.naturalHeight : source.videoHeight;
+    if (!w || !h) return '';
+    const scale = Math.min(1, 1920 / Math.max(w, h));
+    const width = (canvas.width = Math.max(1, Math.round(w * scale)));
+    const height = (canvas.height = Math.max(1, Math.round(h * scale)));
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(source, 0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const gray = new Uint8ClampedArray(width * height);
+    for (let i = 0; i < gray.length; i++) {
+      const j = i * 4;
+      gray[i] = (pixels[j] + 2 * pixels[j + 1] + pixels[j + 2]) >> 2;
+    }
+    const bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(gray, width, height)));
+    try {
+      return sampleId(reader.decodeWithState(bitmap).getText());
+    } catch {
+      return '';
+    } finally {
+      reader.reset();
+    }
+  };
+}
+
+export function setupScanner() {
+  const dialog = document.querySelector<HTMLDialogElement>('#scan');
+  const form = dialog?.querySelector<HTMLFormElement>('[data-scanner]');
+  if (!dialog || !form || form.dataset.ready) return;
+  form.dataset.ready = 'true';
+  const input = form.querySelector<HTMLInputElement>('[name=id]')!;
+  const file = form.querySelector<HTMLInputElement>('[type=file]')!;
+  const status = form.querySelector<HTMLElement>('[role=status]')!;
+  const camera = form.querySelector<HTMLButtonElement>('[data-camera]')!;
+  const video = form.querySelector('video')!;
+  const image = form.querySelector('img')!;
+  const copy = form.dataset;
+  let generation = 0,
+    timer = 0,
+    url = '';
+  let stream: MediaStream | undefined;
+  function stop() {
+    generation++;
+    clearTimeout(timer);
+    stream?.getTracks().forEach((track) => track.stop());
+    stream = undefined;
+    video.srcObject = null;
+    video.hidden = true;
+    camera.textContent = camera.dataset.start!;
+    if (url) URL.revokeObjectURL(url);
+    url = '';
+    image.removeAttribute('src');
+    image.hidden = true;
+    file.value = '';
+    status.textContent = '';
+  }
+  function accept(id: string) {
+    input.value = id;
+    status.textContent = id ? copy.success! : copy.invalid!;
+  }
+  async function scanFile(blob: File) {
+    stop();
+    const run = generation;
+    input.value = '';
+    status.textContent = copy.reading!;
+    image.src = url = URL.createObjectURL(blob);
+    try {
+      const [read] = await Promise.all([decoder(), image.decode()]);
+      if (run !== generation) return;
+      image.hidden = false;
+      accept(read(image));
+    } catch {
+      if (run === generation) accept('');
+    }
+  }
+  file.onchange = () => {
+    if (file.files?.[0]) void scanFile(file.files[0]);
+  };
+  dialog.addEventListener('paste', (event) => {
+    const blob = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith('image/'));
+    if (blob) {
+      event.preventDefault();
+      void scanFile(blob);
+    }
+  });
+  camera.onclick = async () => {
+    const active = !video.hidden;
+    stop();
+    if (active) return;
+    input.value = '';
+    const run = generation;
+    camera.textContent = camera.dataset.stop!;
+    video.hidden = false;
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+        audio: false,
+      });
+      if (run !== generation) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream = media;
+      video.srcObject = media;
+      const [read] = await Promise.all([decoder(), video.play()]);
+      const frame = () => {
+        if (run !== generation) return;
+        const id = read(video);
+        if (id) {
+          stop();
+          accept(id);
+        } else timer = window.setTimeout(frame, 240);
+      };
+      frame();
+    } catch {
+      if (run === generation) {
+        stop();
+        status.textContent = copy.denied!;
+      }
+    }
+  };
+  input.oninput = stop;
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const id = sampleId(input.value);
+    if (!id) {
+      status.textContent = copy.invalid!;
+      input.focus();
+      return;
+    }
+    stop();
+    const target = new URL(form.action);
+    target.searchParams.set('id', id);
+    location.assign(target.href);
+  };
+  dialog.addEventListener('close', () => {
+    stop();
+    form.reset();
+  });
+  const lifecycle = new AbortController();
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden && !video.hidden) stop();
+    },
+    { signal: lifecycle.signal },
+  );
+  window.addEventListener('pagehide', stop, { signal: lifecycle.signal });
+  document.addEventListener(
+    'astro:before-swap',
+    () => {
+      stop();
+      lifecycle.abort();
+    },
+    { once: true },
+  );
+}
