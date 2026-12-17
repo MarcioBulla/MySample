@@ -1,3 +1,9 @@
+.reagent-grid-actions,
+.reagent-grid-actions label { display: flex; align-items: center; gap: .55rem; }
+.reagent-grid-actions { flex-wrap: wrap; max-width: 100%; }
+.reagent-grid-actions [data-batch-scale] { width: 6rem; min-width: 0; }
+.reagent-grid-actions .button { white-space: nowrap; }
+
 .reagent-grid .grid-status { padding: 1rem; }
 .recipe-scale { display: grid; grid-template-columns: minmax(10rem, max-content) minmax(7rem, 10rem) 1fr; align-items: center; gap: .5rem .8rem; }
 .recipe-scale label { font-weight: 650; }

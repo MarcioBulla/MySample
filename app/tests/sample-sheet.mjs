@@ -208,6 +208,20 @@ export async function checkSampleSheet(browser) {
         if (process.env.SHEET_OUTPUT)
           await pdf.saveAs(join(process.env.SHEET_OUTPUT, sample.title.slice(0, 34) + '.pdf'));
       }
+      await page.setViewportSize({ width: 1366, height: 800 });
+      await page.locator('[data-edit-record]').click();
+      const controls = page.locator('.reagent-grid-actions:visible');
+      await controls.waitFor();
+      const centers = await controls.evaluate(el =>
+        [...el.querySelectorAll('label, input, button')].map(item => {
+          const rect = item.getBoundingClientRect();
+          return rect.y + rect.height / 2;
+        }),
+      );
+      assert.equal(centers.length, 3);
+      assert.ok(Math.max(...centers) - Math.min(...centers) < 1);
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert.ok(await controls.evaluate(el => el.scrollWidth <= el.clientWidth));
       const { PDFDocument, rgb } = await import('pdf-lib');
       const logoPdf = await PDFDocument.create();
       for (const color of [rgb(0, 0, 1), rgb(0, 1, 0)])
