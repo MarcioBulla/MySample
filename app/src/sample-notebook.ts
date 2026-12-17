@@ -99,7 +99,7 @@ export function mountSampleNotebook() {
     const cancel = modal.querySelector<HTMLButtonElement>('[data-action-cancel]')!;
     cancel.onclick = () => modal.close();
     modal.oncancel = event => { if (cancel.disabled) event.preventDefault(); };
-    let samples: Sample[] = [];
+    let samples: (Sample & { group_name: string })[] = [];
     let generation = 0;
     const refresh = async () => {
       const request = ++generation;
@@ -166,7 +166,7 @@ export function mountSampleNotebook() {
         }
       };
     };
-    type SortKey = 'portions' | 'title' | 'tag' | 'lin' | 'author' | 'label_date';
+    type SortKey = 'group_name' | 'title' | 'tag' | 'lin' | 'author' | 'label_date';
     const collator = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: 'base' });
     let sortKey: SortKey | undefined;
     let direction = 1;
@@ -181,12 +181,11 @@ export function mountSampleNotebook() {
             label_date: part.label_date ?? sample.label_date, portions: undefined,
           })),
         ])
-        .filter(item => [item.title, item.code, item.uid, item.tag, item.lin, item.author, item.label_date]
+        .filter(item => [item.title, item.group_name, item.code, item.uid, item.tag, item.lin, item.author, item.label_date]
           .some(value => value.toLocaleLowerCase().includes(query)));
       if (sortKey) {
         const key = sortKey;
         items.sort((a, b) => {
-          if (key === 'portions') return direction * ((a.portions?.length ?? 0) - (b.portions?.length ?? 0));
           const left = a[key].trim();
           const right = b[key].trim();
           if (!left || !right) return Number(!left) - Number(!right);
@@ -199,6 +198,7 @@ export function mountSampleNotebook() {
         if (isPortion) row.className = 'portion-row';
         const recordLink = link(base, sample.uid, sample.title);
         row.insertCell().append(sample.delete_at ? sample.title : recordLink);
+        row.insertCell().textContent = sample.group_name || copy.noGroup;
         for (const key of ['tag', 'lin'] as const) {
           const cell = row.insertCell();
           if (sample[key]) {
@@ -209,7 +209,6 @@ export function mountSampleNotebook() {
           }
           cell.className = 'sample-identifier';
         }
-        row.insertCell().textContent = isPortion ? '—' : String(1 + (sample.portions?.length ?? 0));
         const author = row.insertCell();
         author.textContent = sample.author;
         const date = row.insertCell();

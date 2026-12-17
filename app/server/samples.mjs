@@ -199,7 +199,9 @@ export function openSamples(directory) {
     FROM samples WHERE uid = ?`);
   const parentTitle = db.prepare('SELECT title FROM samples WHERE uid = ?');
   const variants = db.prepare('SELECT uid, title FROM samples WHERE parent_uid = ? AND delete_at IS NULL ORDER BY created_at');
-  const list = db.prepare(`SELECT ${metadata} FROM samples WHERE (delete_at IS NOT NULL) = ? ORDER BY updated_at DESC`);
+  const list = db.prepare(`SELECT ${metadata},
+    COALESCE((SELECT name FROM sample_groups WHERE key=samples.group_key), group_key, '') AS group_name
+    FROM samples WHERE (delete_at IS NOT NULL) = ? ORDER BY updated_at DESC`);
   const create = db.prepare(`INSERT OR IGNORE INTO samples
     (uid, title, tag, lin, author, label_date, created_at, updated_at, parent_uid, blocks, group_key, code)
     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? || '-' ||

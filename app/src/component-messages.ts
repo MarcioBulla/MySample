@@ -222,7 +222,6 @@ export const componentMessages: Record<string, readonly [string, string]> = {
   "Buscar correspondências químicas…": ["Searching for chemical matches…", "Buscando coincidencias químicas…"],
   "Digite ao menos três caracteres para buscar.": ["Enter at least three characters to search.", "Ingresá al menos tres caracteres para buscar."],
   "Nenhuma correspondência encontrada. Você pode continuar editando os campos manualmente.": ["No matches found. You can continue editing the fields manually.", "No se encontraron coincidencias. Podés seguir editando los campos manualmente."],
-  "Porções": ["Portions", "Porciones"],
   "Buscar amostra ou porção": ["Search samples or portions", "Buscar muestras o porciones"],
   "ID, nome, TAG ou LIN": ["ID, name, TAG, or LIN", "ID, nombre, TAG o LIN"],
   "Nenhuma sugestão encontrada.": ["No suggestions found.", "No se encontraron sugerencias."],

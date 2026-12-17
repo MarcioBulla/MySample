@@ -40,12 +40,13 @@ export async function checkSampleSheet(browser) {
     page.on('pageerror', (error) => errors.push(error.message));
 
     try {
-      const create = async (title, blocks) => {
+      const create = async (title, blocks, groupKey = null) => {
         const response = await fetch(origin + '/api/samples', {
           method: 'POST',
           headers: { origin, cookie, 'content-type': 'application/json' },
           body: JSON.stringify({
             title,
+            group_key: groupKey,
             tag: 'SAXS',
             lin: 'LIN001',
             author: 'Test',
@@ -117,7 +118,7 @@ export async function checkSampleSheet(browser) {
         { type: 'text', value: 'Independent note B.' },
         { type: 'text', value: '| Time | Value |\n| --- | --- |\n| 12 | 17 |\n\n$$E=mc^2$$' },
         { type: 'image', value: logo },
-      ]);
+      ], 'test');
       const long = await create('LONG-' + 'A'.repeat(133), [
         { type: 'text', value: '- First\n- Second' },
         {
@@ -276,13 +277,12 @@ showpage
       await page.locator('[data-remove-logo]').click();
       await page.locator('[data-logo-preview]').waitFor({ state: 'hidden' });
       await page.goto(origin + '/samples');
-      for (const [sample, total] of [[empty, 1], [example, 3], [many, 25]]) {
-        const row = page.locator('[data-note-results] tr').filter({hasText:sample.uid});
-        assert.equal(await row.locator('td').nth(3).innerText(), String(total));
-      }
+      assert.equal(await page.locator('[data-sample-sort="portions"]').count(), 0);
+      const original = page.locator('[data-note-results] tr').filter({hasText:example.uid});
+      assert.equal(await original.locator('td').nth(1).innerText(), 'Test');
       const partRow = page.locator('[data-note-results] tr.portion-row').filter({hasText:'STF50-asdf · SANS'});
       const cells = await partRow.locator('td').allTextContents();
-      assert.deepEqual(cells.slice(1,6), ['SANS','L01','—',example.author,'2026-12-14']);
+      assert.deepEqual(cells.slice(1,6), ['Test','SANS','L01',example.author,'2026-12-14']);
       assert.equal(await partRow.locator('button').count(), 0);
       assert.ok((await partRow.locator('a').getAttribute('href')).endsWith('id=' + cells[6]));
       await page.locator('[data-dialog="scan"]').first().click();
