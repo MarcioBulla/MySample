@@ -5,6 +5,7 @@
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pymupdf
@@ -21,6 +22,12 @@ def verify(path):
         assert abs(page.rect.width - 595.28) < 1 and abs(page.rect.height - 841.89) < 1
         pixels = page.get_pixmap(dpi=300)
         image = Image.frombytes("RGB", (pixels.width, pixels.height), pixels.samples)
+        if Path(path).name in {"vector-svg.pdf", "vector-pdf.pdf", "vector-eps.pdf"}:
+            # The synthetic logo should fill the left slot and share the QR centerline.
+            header = image.crop((0, 0, 700, 310)).convert("L")
+            bounds = header.point(lambda value: 255 if value < 210 else 0).getbbox()
+            assert bounds and abs(bounds[0] - 175) < 15 and bounds[2] - bounds[0] > 370, bounds
+            assert abs((bounds[1] + bounds[3]) / 2 - 44 * 300 / 72) < 8, bounds
         results = zxingcpp.read_barcodes(image)
         qr, = [r.text for r in results if r.format == zxingcpp.BarcodeFormat.QRCode]
         identity = identity or parse_qs(urlparse(qr).query)["id"][0]

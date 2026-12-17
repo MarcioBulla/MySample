@@ -211,14 +211,14 @@ export async function checkSampleSheet(browser) {
       const { PDFDocument, rgb } = await import('pdf-lib');
       const logoPdf = await PDFDocument.create();
       for (const color of [rgb(0, 0, 1), rgb(0, 1, 0)])
-        logoPdf.addPage([200, 60]).drawRectangle({ width: 200, height: 60, color });
+        logoPdf.addPage([600, 840]).drawRectangle({ x: 350, y: 670, width: 200, height: 60, color });
       for (const [ext, mimeType, content] of [
         [
           'svg',
           'image/svg+xml',
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><!--' +
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840"><!--' +
             ' '.repeat(1100000) +
-            '--><rect width="200" height="60" fill="green"/></svg>',
+            '--><rect x="350" y="110" width="200" height="60" fill="green"/></svg>',
         ],
         ['pdf', 'application/pdf', await logoPdf.save()],
         [

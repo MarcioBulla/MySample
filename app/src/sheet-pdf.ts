@@ -123,16 +123,70 @@ async function content(el: Element): Promise<any> {
   return { ...inline(el), ...(el.matches('h1,h2,h3,h4,h5,h6') ? title : { margin: [0, 3, 0, 5] }) };
 }
 
+// Measure actual ink, including for logos already saved with a large blank artboard.
+async function logoBounds(src: string) {
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  const w = (canvas.width = image.naturalWidth),
+    h = (canvas.height = image.naturalHeight);
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, w, h).data;
+  let x = w,
+    y = h,
+    right = 0,
+    bottom = 0;
+  for (let i = 0; i < w * h; i++) {
+    const j = i * 4;
+    if (pixels[j + 3] < 5 || Math.min(pixels[j], pixels[j + 1], pixels[j + 2]) > 250) continue;
+    const col = i % w,
+      row = Math.floor(i / w);
+    x = Math.min(x, col);
+    y = Math.min(y, row);
+    right = Math.max(right, col + 1);
+    bottom = Math.max(bottom, row + 1);
+  }
+  if (right === 0) return { canvas, x: 0, y: 0, width: w, height: h };
+  x = Math.max(0, x - 1);
+  y = Math.max(0, y - 1);
+  return { canvas, x, y, width: Math.min(w, right + 1) - x, height: Math.min(h, bottom + 1) - y };
+}
+
+function headerLogo(
+  logo: NonNullable<Awaited<ReturnType<typeof readRecordLogo>>>,
+  bounds: Awaited<ReturnType<typeof logoBounds>>,
+) {
+  const { canvas, x, y, width: w, height: h } = bounds;
+  const scale = Math.min(100 / w, 48 / h);
+  const layout = { width: w * scale, height: h * scale, margin: [0, (48 - h * scale) / 2, 0, 0] };
+  if (logo.svg) {
+    const svg = new DOMParser().parseFromString(logo.svg, 'image/svg+xml').documentElement;
+    const box = (svg as unknown as SVGSVGElement).viewBox.baseVal;
+    if (box.width && Math.abs(box.width / box.height - canvas.width / canvas.height) < 0.01) {
+      const dx = box.width / canvas.width,
+        dy = box.height / canvas.height;
+      svg.setAttribute('viewBox', [box.x + x * dx, box.y + y * dy, w * dx, h * dy].join(' '));
+      svg.setAttribute('width', String(w));
+      svg.setAttribute('height', String(h));
+      return { ...layout, svg: svg.outerHTML };
+    }
+  }
+  const crop = document.createElement('canvas');
+  crop.width = w;
+  crop.height = h;
+  crop.getContext('2d')!.drawImage(canvas, -x, -y);
+  return { ...layout, image: crop.toDataURL() };
+}
+
 export async function exportSheet(root: HTMLElement) {
   const main = root.querySelector<HTMLElement>('.sheet-main')!;
   const name = text(main.querySelector('h1')!);
   const address = root.querySelector<HTMLAnchorElement>('.sheet-header a')!;
   const logo = await readRecordLogo();
-  const brand = logo?.svg
-    ? { svg: logo.svg, fit: [100, 45] }
-    : logo && !logo.vector
-      ? { image: logo.preview, fit: [100, 45] }
-      : null;
+  const bounds = logo && (await logoBounds(logo.preview));
+  const brand = logo && bounds && !logo.vector ? headerLogo(logo, bounds) : null;
   const qr = symbol(root.querySelector('.sheet-header svg')!, 48);
   const dm = symbol(main.querySelector('.sheet-identity svg')!);
   const response = await fetch('/fonts/jetbrains-mono.ttf');
@@ -232,7 +286,7 @@ export async function exportSheet(root: HTMLElement) {
       stack: [
         {
           columns: [
-            ...(brand ? [brand] : []),
+            ...(brand ? [{ ...brand }] : []),
             {
               width: '*',
               alignment: 'right',
@@ -278,17 +332,33 @@ export async function exportSheet(root: HTMLElement) {
     content: body,
   };
   const generated = pdfMake.createPdf(doc, undefined, family, vfs);
-  if (!logo?.vector) {
+  if (!logo?.vector || !bounds) {
     await new Promise<void>((resolve) => generated.download(main.id + '.pdf', resolve));
     return;
   }
   const { PDFDocument } = await import('pdf-lib');
   const documentBytes = await new Promise<Uint8Array>((resolve) => generated.getBuffer(resolve));
   const pdf = await PDFDocument.load(documentBytes);
-  const [stamp] = await pdf.embedPdf(logo.vector, [0]);
-  const size = stamp.scale(Math.min(100 / stamp.width, 45 / stamp.height));
+  const source = (await PDFDocument.load(logo.vector)).getPage(0);
+  const { width: w, height: h } = source.getSize();
+  // Ghostscript centers the page in the fixed preview. Undo that padding before clipping.
+  const { canvas, x, y, width: inkWidth, height: inkHeight } = bounds;
+  // PDFFitPage rotates portrait pages clockwise to fit the landscape preview.
+  const rotated = h > w && canvas.width > canvas.height;
+  const pw = rotated ? canvas.height : canvas.width;
+  const ph = rotated ? canvas.width : canvas.height;
+  const ratio = Math.min(pw / w, ph / h);
+  const left = ((rotated ? y : x) - (pw - w * ratio) / 2) / ratio;
+  const top = h - ((rotated ? ph - x - inkWidth : y) - (ph - h * ratio) / 2) / ratio;
+  const stamp = await pdf.embedPage(source, {
+    left: Math.max(0, left),
+    right: Math.min(w, left + (rotated ? inkHeight : inkWidth) / ratio),
+    top: Math.min(h, top),
+    bottom: Math.max(0, top - (rotated ? inkWidth : inkHeight) / ratio),
+  });
+  const size = stamp.scale(Math.min(100 / stamp.width, 48 / stamp.height));
   for (const page of pdf.getPages()) {
-    page.drawPage(stamp, { ...size, x: 42, y: page.getHeight() - 20 - size.height });
+    page.drawPage(stamp, { ...size, x: 42, y: page.getHeight() - 44 - size.height / 2 });
   }
   const url = URL.createObjectURL(
     new Blob([await pdf.save({ useObjectStreams: false })], { type: 'application/pdf' }),
