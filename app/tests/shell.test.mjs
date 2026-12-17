@@ -859,3 +859,33 @@ test('mobile scanner reads camera, pasted Data Matrix and uploaded QR, then open
   await submit.click();
   await page.waitForSelector('#scan[open]',{state:'hidden'});
 }));
+
+test('furnace rate edits shift later vertices without changing their durations', () => usePage(async page => {
+  await visit(page, '/furnace-ramp');
+  const rows = page.locator('[data-furnace-tool] .furnace-ramp-row');
+  const field = (row, column) => rows.nth(row).locator('input').nth(column);
+  const add = page.locator('[data-furnace-tool] [id^="vertices-"] > button');
+  const times = () => rows.evaluateAll(nodes =>
+    nodes.map(node => Array.from(node.querySelectorAll('input'), input => input.value).slice(0, 2)));
+  for (const [index, duration, temp] of [[1, '1h', '145'], [2, '20m', '145'], [3, '30m', '25']]) {
+    if (index > 1) await add.click();
+    await field(index, 1).fill(duration);
+    await field(index, 2).fill(temp);
+  }
+  const setRate = async value => {
+    await field(1, 3).fill(value);
+    await field(1, 3).blur();
+  };
+  await setRate('1');
+  assert.deepEqual(await times(), [
+    ['00:00:00', '00:00:00'], ['02:00:00', '02:00:00'],
+    ['02:20:00', '00:20:00'], ['02:50:00', '00:30:00'],
+  ]);
+  await setRate('4');
+  const faster = await times();
+  assert.deepEqual(faster.slice(1), [
+    ['00:30:00', '00:30:00'], ['00:50:00', '00:20:00'], ['01:20:00', '00:30:00'],
+  ]);
+  await setRate('0.0201'); // The first step fits, but the final vertex exceeds 99:59:59.
+  assert.deepEqual(await times(), faster);
+}));

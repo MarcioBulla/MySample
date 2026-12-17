@@ -136,6 +136,25 @@ export function mountFurnaceRamp(host: HTMLElement, copy: RampCopy, value = '[]'
   const formatTime = (seconds: number) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(part => String(part).padStart(2, '0')).join(':');
   const previousTime = (index: number) => index === 0 ? 0 : parseRampTime(fields[index - 1].time.value.trim());
+  // Validate the entire shift before changing any absolute times.
+  const applyDuration = (index: number, duration: number | null) => {
+    const previous = previousTime(index);
+    if (previous === null || !duration) return false;
+    let absolute = previous + duration;
+    const times = [absolute];
+    for (const next of fields.slice(index + 1)) {
+      if (!next.time.value.trim() && !next.relative.value.trim()) break;
+      const interval = parseRampDuration(next.relative.value);
+      if (!interval) return false;
+      absolute += interval;
+      times.push(absolute);
+    }
+    if (absolute >= 360000) return false;
+    times.forEach((seconds, offset) => {
+      fields[index + offset].time.value = formatTime(seconds);
+    });
+    return true;
+  };
   const syncRelativeTimes = () => {
     fields.forEach((row, index) => {
       if (row.time.value === '—') return;
@@ -197,32 +216,9 @@ export function mountFurnaceRamp(host: HTMLElement, copy: RampCopy, value = '[]'
     const time = input(copy.rampTime, point?.time ?? '', 'HH:MM:SS', 'numeric', () => syncRelativeTimes());
     const relative = input(copy.rampRelativeTime, '', '20m + 2s', 'text', () => {
       const index = fields.findIndex(item => item.relative === relative);
-      const previous = previousTime(index);
-      const duration = parseRampDuration(relative.value);
-      // Later intervals stay fixed, even while the user types a partial duration.
-      if (previous === null || !duration) {
+      if (!applyDuration(index, parseRampDuration(relative.value))) {
         time.value = relative.value.trim() ? '—' : '';
-        return;
       }
-      let absolute = previous + duration;
-      const times = [absolute];
-      for (const next of fields.slice(index + 1)) {
-        if (!next.time.value.trim() && !next.relative.value.trim()) break;
-        const interval = parseRampDuration(next.relative.value);
-        if (!interval) {
-          time.value = '—';
-          return;
-        }
-        absolute += interval;
-        times.push(absolute);
-      }
-      if (absolute >= 360000) {
-        time.value = '—';
-        return;
-      }
-      times.forEach((seconds, offset) => {
-        fields[index + offset].time.value = formatTime(seconds);
-      });
     });
     time.title = copy.rampTimeHint;
     relative.title = copy.rampRelativeHint;
@@ -245,18 +241,18 @@ export function mountFurnaceRamp(host: HTMLElement, copy: RampCopy, value = '[]'
     const row = { container, time, relative, temperature, rate, celsius: point?.temperature ?? null };
     rate.addEventListener('change', () => {
       const index = fields.indexOf(row);
-      const start = previousTime(index);
       const from = fields[index - 1].celsius;
       const speed = Math.abs(Number(rate.value.trim().replace(',', '.')));
       const delta = from !== null && row.celsius !== null ? row.celsius - from : NaN;
       // The two endpoints determine direction, including cooling ramps.
       const duration = Math.round(Math.abs(delta) * units[unitIndex].scale * 60 / speed);
-      if (start === null || !(duration >= 1 && start + duration < 360000)) {
+      if (!applyDuration(index, duration)) {
         status.textContent = copy.rampRateInvalid;
         return;
       }
-      time.value = formatTime(start + duration);
-      sortRows();
+      relative.value = formatTime(duration);
+      update();
+      onChange();
     });
     rate.addEventListener('blur', () => {
       const invalid = status.textContent === copy.rampRateInvalid;
