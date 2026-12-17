@@ -144,32 +144,28 @@ export async function checkSampleSheet(browser) {
           await page.evaluate((src) => localStorage.setItem('mysample-record-print-logo', src), logo);
         await page.goto(origin + prefix + '/samples/record?id=' + sample.uid);
         await page.locator('[data-note-reader]').waitFor({ state: 'visible' });
-        assert.equal(
-          await page.locator('.sheet-header img').count(),
-          Number(sample === example || sample === long),
-        );
-        assert.equal(
-          await page.locator('.sheet-header a').first().getAttribute('href'),
-          origin + prefix + '/samples/record?id=' + sample.uid,
-        );
-        const portionCount = await page.locator('[data-note-reader] .sample-portion').count();
+        assert.equal(await page.locator('.sheet-header, .sheet-links, .scientific-sheet').count(), 0);
+        assert.equal(await page.locator('[data-original-id] code').textContent(), sample.uid);
+        assert.equal(await page.locator('.sample-record-heading h1').textContent(), sample.title);
+        assert.equal(await page.locator('[data-record-tag]').textContent(), sample.tag);
+        const portionCount = await page.locator('.portion-panels > .panel:has(.sample-portion)').count();
         assert.equal(portionCount, sample === many ? 24 : sample === example ? 2 : 0);
-        assert.equal(await page.locator('.sheet-links a').count(), portionCount);
-        if (sample === long) assert.equal(await page.locator('.sheet-notes table').count(), 1);
+        assert.equal(await page.locator('[data-note-reader] .sample-portion a').count(), portionCount);
+        if (sample === long) assert.equal(await page.locator('[data-note-reader] table').count(), 1);
         if (sample === example) {
           assert.equal(
-            await page.locator('[data-note-reader] .sample-portion').first().locator('a[download]').count(),
+            await page.locator('.portion-panels > .panel:has(.sample-portion)').first().locator('a[download]').count(),
             1,
           );
           assert.equal(
-            await page.locator('[data-note-reader] .sample-portion').last().locator('table').count(),
+            await page.locator('.portion-panels > .panel:has(.sample-portion)').last().locator('table').count(),
             1,
           );
           assert.equal(
-            await page.locator('[data-note-reader] .sample-portion').last().locator('.katex').count(),
+            await page.locator('.portion-panels > .panel:has(.sample-portion)').last().locator('.katex').count(),
             1,
           );
-          assert.equal(await page.locator('.sheet-main table').count(), 0);
+          assert.equal(await page.locator('.portion-panels > section:first-child table').count(), 0);
         }
         if (sample === many) {
           assert.ok((await page.locator('[data-note-reader]').innerText()).includes(longText.slice(0, 80)));
@@ -177,16 +173,16 @@ export async function checkSampleSheet(browser) {
         }
         if (sample === example) {
           const originalIds = await page
-            .locator('.scientific-sheet section[id]')
+            .locator('[data-note-reader] .sample-portion[id]')
             .evaluateAll((nodes) => nodes.map((n) => n.id));
-          await page.locator('.sheet-links a').last().click();
+          await page.locator('[data-note-reader] .sample-portion a').last().click();
           await page.locator('.sample-portion[data-current]').waitFor();
           assert.deepEqual(
-            await page.locator('.scientific-sheet section[id]').evaluateAll((nodes) => nodes.map((n) => n.id)),
+            await page.locator('[data-note-reader] .sample-portion[id]').evaluateAll((nodes) => nodes.map((n) => n.id)),
             originalIds,
           );
           assert.equal(
-            await page.locator('.sheet-header a').last().getAttribute('href'),
+            await page.locator('[data-original-id]').evaluate(a => a.href),
             origin + '/samples/record?id=' + sample.uid,
           );
         }

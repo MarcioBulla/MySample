@@ -9,7 +9,6 @@ import QRCode from 'qrcode';
 import MarkdownIt from 'markdown-it';
 import renderMath from 'katex/contrib/auto-render';
 import 'katex/dist/katex.min.css';
-import './styles/scientific-sheet.css';
 
 const markdown = new MarkdownIt({ html: false, breaks: true, linkify: false });
 // Never fetch external images or execute arbitrary MDX in an authenticated sheet.
@@ -82,70 +81,12 @@ export function mountRecordPrint(
     parent.append(element);
     return element;
   };
-  const buildSheet = () => {
-    const root = document.createElement('article');
-    root.className = 'scientific-sheet';
-    const name = field('title').value;
-    const mainId = uid();
-    const url = new URL(location.href);
-    url.search = '';
-    url.hash = '';
-    url.searchParams.set('id', mainId);
-    const header = document.createElement('header');
-    header.className = 'sheet-header';
-    const logo = readRecordLogo();
-    if (logo) {
-      const image = new Image();
-      image.src = logo;
-      image.alt = '';
-      header.append(image);
-    }
-    const address = addText(header, 'a', '') as HTMLAnchorElement;
-    address.href = url.href;
-    addText(address, 'strong', copy.sheetTitle);
-    addText(address, 'span', url.origin);
-    const qr = addText(header, 'a', '') as HTMLAnchorElement;
-    qr.href = url.href;
-    qr.setAttribute('aria-label', copy.openRecord);
-    qr.append(symbol(QRCode.create(url.href).modules, 4));
-    root.append(header);
-
-    const parts = blocks();
-    const portions = parts.filter((b) => b.type === 'portion' && b.portionUid);
-    const link = (parent: HTMLElement, id: string, value: string) => {
-      const anchor = addText(parent, 'a', value) as HTMLAnchorElement;
-      anchor.href = '?id=' + encodeURIComponent(id);
-      return anchor;
-    };
-    const identity = (part?: PrintableBlock) => {
-      const section = document.createElement('section');
-      root.append(section);
-      section.id = part?.portionUid ?? mainId;
-      section.className = part ? 'sample-portion' : 'sheet-main';
-      const head = addText(section, 'div', '');
-      head.className = 'sheet-identity';
-      addText(head, part ? 'h2' : 'h1', part ? name + ' · ' + part.value : name);
-      link(head, section.id, section.id);
-      head.append(matrix(section.id));
-      const meta = addText(section, 'dl', '');
-      for (const key of part ? ['tag', 'lin', 'label_date'] : ['tag', 'lin', 'label_date', 'author']) {
-        const value = part ? part[key as 'tag' | 'lin' | 'label_date'] : field(key).value;
-        if (!value) continue;
-        const pair = addText(meta, 'div', '');
-        addText(pair, 'dt', field(key).labels![0].firstChild!.textContent!.trim());
-        addText(pair, 'dd', value).className = 'sheet-' + key;
-      }
-      const notes = addText(section, 'div', '');
-      notes.className = 'sheet-notes';
-      return notes;
-    };
-    let sheet = identity();
-    const main = sheet;
+  const renderBlocks = (sheet: HTMLElement, parts: PrintableBlock[], startPortion: (part: PrintableBlock) => HTMLElement) => {
     const rampUnits = form.querySelectorAll<HTMLButtonElement>('.furnace-ramp-unit');
     let rampIndex = 0;
     for (const block of parts) {
       if (block.type === 'portion') {
-        if (block.portionUid) sheet = identity(block);
+        if (block.portionUid) sheet = startPortion(block);
       } else if (block.type === 'image' && block.value) {
         const image = new Image();
         image.src = block.value;
@@ -209,6 +150,105 @@ export function mountRecordPrint(
         addText(sheet, headingTags.get(block.type) ?? 'p', block.value);
       }
     }
+  };
+  const buildReadView = () => {
+    const root = document.createElement('article');
+    const parts = blocks();
+    const hasPortions = parts.some(block => block.type === 'portion' && block.portionUid);
+    if (hasPortions) root.className = 'portion-panels stack';
+    const panel = () => {
+      const container = document.createElement('section');
+      container.className = 'panel panel-body';
+      root.append(container);
+      return container;
+    };
+    const main = hasPortions ? panel() : root;
+    renderBlocks(main, parts, block => {
+      const container = panel();
+      const section = document.createElement('section');
+      section.className = 'sample-portion';
+      section.id = block.portionUid!;
+      addText(section, 'h3', copy.portionTitle + ' · ' + block.value);
+      const anchor = document.createElement('a');
+      anchor.href = '?id=' + encodeURIComponent(section.id);
+      anchor.title = copy.portionLink;
+      anchor.setAttribute('aria-label', copy.portionLink + ' ' + section.id);
+      addText(anchor, 'code', section.id);
+      section.append(anchor);
+      const details = addText(section, 'dl', '');
+      details.className = 'sample-record-meta';
+      for (const key of ['tag', 'lin', 'label_date'] as const) {
+        const value = block[key] ?? field(key).value;
+        if (!value) continue;
+        const pair = addText(details, 'div', '');
+        addText(pair, 'dt', field(key).labels![0].firstChild!.textContent ?? key);
+        addText(pair, 'dd', value);
+      }
+      container.append(section);
+      return container;
+    });
+    if (hasPortions && !main.childElementCount) main.remove();
+    return root;
+  };
+  const buildSheet = () => {
+    const root = document.createElement('article');
+    root.className = 'scientific-sheet';
+    const name = field('title').value;
+    const mainId = uid();
+    const url = new URL(location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('id', mainId);
+    const header = document.createElement('header');
+    header.className = 'sheet-header';
+    const logo = readRecordLogo();
+    if (logo) {
+      const image = new Image();
+      image.src = logo;
+      image.alt = '';
+      header.append(image);
+    }
+    const address = addText(header, 'a', '') as HTMLAnchorElement;
+    address.href = url.href;
+    addText(address, 'strong', copy.sheetTitle);
+    addText(address, 'span', url.origin);
+    const qr = addText(header, 'a', '') as HTMLAnchorElement;
+    qr.href = url.href;
+    qr.setAttribute('aria-label', copy.openRecord);
+    qr.append(symbol(QRCode.create(url.href).modules, 4));
+    root.append(header);
+
+    const parts = blocks();
+    const portions = parts.filter((b) => b.type === 'portion' && b.portionUid);
+    const link = (parent: HTMLElement, id: string, value: string) => {
+      const anchor = addText(parent, 'a', value) as HTMLAnchorElement;
+      anchor.href = '?id=' + encodeURIComponent(id);
+      return anchor;
+    };
+    const identity = (part?: PrintableBlock) => {
+      const section = document.createElement('section');
+      root.append(section);
+      section.id = part?.portionUid ?? mainId;
+      section.className = part ? 'sample-portion' : 'sheet-main';
+      const head = addText(section, 'div', '');
+      head.className = 'sheet-identity';
+      addText(head, part ? 'h2' : 'h1', part ? name + ' · ' + part.value : name);
+      link(head, section.id, section.id);
+      head.append(matrix(section.id));
+      const meta = addText(section, 'dl', '');
+      for (const key of part ? ['tag', 'lin', 'label_date'] : ['tag', 'lin', 'label_date', 'author']) {
+        const value = part ? part[key as 'tag' | 'lin' | 'label_date'] : field(key).value;
+        if (!value) continue;
+        const pair = addText(meta, 'div', '');
+        addText(pair, 'dt', field(key).labels![0].firstChild!.textContent!.trim());
+        addText(pair, 'dd', value).className = 'sheet-' + key;
+      }
+      const notes = addText(section, 'div', '');
+      notes.className = 'sheet-notes';
+      return notes;
+    };
+    const main = identity();
+    renderBlocks(main, parts, identity);
     for (const notes of root.querySelectorAll('.sheet-notes')) {
       if (!notes.childElementCount) continue;
       const heading = document.createElement('h3');
@@ -252,5 +292,5 @@ export function mountRecordPrint(
     },
     { signal },
   );
-  return buildSheet;
+  return buildReadView;
 }

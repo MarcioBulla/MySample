@@ -100,19 +100,27 @@
   font-family: "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums slashed-zero;
 }
-.sample-record-heading h1, [data-note-results] td:first-child,
-.scientific-sheet :is(.sheet-tag, .sheet-lin, .sheet-label_date, dt),
-.sample-tag, .sample-lin, .sample-portion-fields label,
+.sample-record-heading h1,
+.sample-record-meta dd,
+[data-note-results] td:first-child {
+  font-family: "JetBrains Mono", monospace;
+}
+.sample-record-meta:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.25rem;
+  margin: .5rem 0 0;
+}
+.sample-record-meta > div:not([hidden]) { display: flex; gap: .45rem; }
+.sample-record-meta dt { font-weight: 600; }
+:is(.sample-tag, .sample-lin, [data-record-tag], [data-record-lin]),
+.sample-record-meta dt, .sample-portion-fields label,
 [data-note-form] input:is([name="tag"], [name="lin"]),
 [data-note-form] label:has(input[name="tag"], input[name="lin"]),
 [data-sample-sort="tag"], [data-sample-sort="lin"] {
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }
-
-.scientific-sheet h1 {
-  font-family: "JetBrains Mono", monospace;
-  overflow-wrap: anywhere;
-}
+.sample-record-meta dd { margin: 0; }
 [data-label-menu] .menu-popover:has([data-portion-picker]:not([hidden])) {
   width: min(22rem, 88vw);
 }
@@ -140,12 +148,16 @@
 .ramp-editor-header .button { margin-inline-start: auto; }
 
 /* Keep editable blocks as siblings for selection, ordering and drag-and-drop. */
+.record-reader:has(.portion-panels),
 [data-note-form]:has(.note-block-portion) {
   background: transparent;
   border: 0;
   padding: 0;
 }
+.portion-panels > section { overflow-x: auto; }
+.portion-panels .sample-portion,
 .note-block .sample-portion { margin: 0; padding: 0; border: 0; }
+.portion-panels .sample-portion h3 { margin-top: 0; }
 [data-note-form]:has(.note-block-portion) {
   gap: 0;
   > .fields, > section > h2, [data-note-blocks] > .note-block {
@@ -171,7 +183,8 @@
   }
 }
 .record-reader .sample-portion[id] { scroll-margin-top: calc(var(--top) + 1.5rem); }
-.sample-record-heading { scroll-margin-top: calc(var(--top) + 1.5rem); }
+.portion-panels > .panel:has(> .sample-portion[data-current]) { border-color: var(--accent); }
+.sample-record-heading { min-width: 0; max-width: 100%; overflow-wrap: anywhere; scroll-margin-top: calc(var(--top) + 1.5rem); }
 [data-original-id] code { font-family: "JetBrains Mono", monospace; }
 
 .sample-list-tools { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }

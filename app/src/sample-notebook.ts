@@ -260,6 +260,7 @@ export function mountSampleNotebook() {
   if (!room) return;
   const form = room.querySelector<HTMLFormElement>('[data-note-form]')!;
   const reader = room.querySelector<HTMLElement>('[data-note-reader]')!;
+  const byline = document.querySelector<HTMLElement>('[data-record-byline]')!;
   const edit = document.querySelector<HTMLButtonElement>('[data-edit-record]')!;
   const blocks = room.querySelector<HTMLElement>('[data-note-blocks]')!;
   const status = room.querySelector<HTMLElement>('[data-note-status]')!;
@@ -682,7 +683,20 @@ export function mountSampleNotebook() {
       parentLink.textContent = record.parent_title ?? copy.source;
     }
     printRecord.disabled = false;
-    document.querySelector<HTMLElement>('.sample-record-heading')!.hidden = true;
+    const original = document.querySelector<HTMLAnchorElement>('[data-original-id]')!;
+    original.parentElement!.id = record.uid;
+    original.href = recordUrl(base, record.uid);
+    original.querySelector('code')!.textContent = record.uid;
+    original.hidden = false;
+    const metadata = document.querySelector<HTMLElement>('[data-record-meta]')!;
+    for (const [key, value] of Object.entries({ tag: record.tag, lin: record.lin, date: record.label_date })) {
+      const item = metadata.querySelector<HTMLElement>(`[data-record-${key}]`)!;
+      item.textContent = value;
+      item.parentElement!.hidden = !value;
+    }
+    metadata.hidden = false;
+    byline.textContent = record.author;
+    byline.hidden = !record.author;
     form.hidden = true;
     reader.replaceChildren(buildReadView());
     reader.hidden = false;
@@ -743,7 +757,6 @@ export function mountSampleNotebook() {
       form.requestSubmit();
       return;
     }
-    document.querySelector<HTMLElement>('.sample-record-heading')!.hidden = false;
     printRecord.disabled = true;
     reader.hidden = true;
     form.hidden = false;
