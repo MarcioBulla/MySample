@@ -2,14 +2,12 @@
 import PageTitle from '../src/components/PageTitle.astro';
 import Icon from '../src/components/Icon.astro';
 import { getI18n } from '../src/i18n';
-import { encodeLabelUid } from '../src/label-data-matrix';
 import Help from './Help.astro';
 import copy from '../../scripts/demo-copy.json';
 const lang = Astro.props.lang as keyof typeof copy;
 const c = copy[lang];
 const { t, href } = getI18n(Astro.url.pathname);
 const uid = 'V0E8TZK05MDHJYSY';
-const matrix = encodeLabelUid(uid);
 const tools = [['samples','Amostras','flask'],['groups','Grupos','folder'],['calculations','Calculadora','grid'],['furnace-ramp','Rampa de forno','ramp-chart']];
 ---
 <section data-demo-home data-record={href('/samples/record')}>
@@ -30,12 +28,8 @@ const tools = [['samples','Amostras','flask'],['groups','Grupos','folder'],['cal
     <section class="panel">
       <div class="panel-header"><h2>{c.demoLabel}</h2><button class="button" data-dialog="scan">{t('Escanear')}</button></div>
       <div class="panel-body">
-        <div class="ticket">
-          <div><strong>TEST-DEMO-001</strong><br/>TAG01 · LIN01<br/><code>{uid}</code></div>
-          <svg role="img" aria-label={uid} viewBox={`-2 -2 ${matrix.length+4} ${matrix.length+4}`} shape-rendering="crispEdges">
-            {matrix.map((row,y)=>row.map((on,x)=>on && <rect x={x} y={y} width="1" height="1"/>))}
-          </svg>
-        </div>
+        <canvas class="ticket" width="472" height="142" role="img" data-uid={uid}
+          aria-label={`${c.demoLabel} · TEST-DEMO-001 · TAG01 · LIN01 · 17-12-26 · M. Bulla · ${uid}`}></canvas>
         <p>{c.scanHelp}</p>
       </div>
     </section>
@@ -43,6 +37,8 @@ const tools = [['samples','Amostras','flask'],['groups','Grupos','folder'],['cal
   <Help lang={lang}/>
 </section>
 <script>
+  import { drawLabelArtwork } from '../src/label-artwork';
+  import { encodeLabelUid } from '../src/label-data-matrix';
   import { request, reset } from './storage';
   document.addEventListener('astro:page-load', async () => {
     const home = document.querySelector<HTMLElement>('[data-demo-home]');
@@ -53,6 +49,14 @@ const tools = [['samples','Amostras','flask'],['groups','Grupos','folder'],['cal
       return;
     }
     home.querySelector<HTMLButtonElement>('[data-reset-demo]')!.onclick = reset;
+    const label = home.querySelector<HTMLCanvasElement>('.ticket')!;
+    await document.fonts.load('400 32px "JetBrains Mono"');
+    drawLabelArtwork(label, 0, {
+      lines: ['TEST-DEMO-001', 'TAG01', 'LIN01'],
+      matrix: encodeLabelUid(label.dataset.uid!),
+      date: '17-12-26',
+      author: 'M. Bulla',
+    });
     const { samples } = await (await request('/api/samples')).json();
     const { groups } = await (await request('/api/groups')).json();
     home.querySelector('[data-stat=samples]')!.textContent = samples.length;
@@ -76,9 +80,7 @@ const tools = [['samples','Amostras','flask'],['groups','Grupos','folder'],['cal
   .stats { margin-block:1.3rem; }
   .stat { text-decoration:none; }
   .stat:hover { border-color:currentColor; }
-  .ticket { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:.85rem; margin-bottom:.9rem; background:white; color:#14283a; border-radius:.6rem; font: .92rem/1.8 'JetBrains Mono',monospace; }
-  .ticket svg { width:100px; fill:black; }
-  .ticket code { color:inherit; }
+  .ticket { display:block; width:100%; max-width:472px; height:auto; margin:0 auto .9rem; border-radius:.45rem; }
   [data-demo-list] :global(.panel-body) { border-bottom:1px solid var(--line); gap:.3rem; overflow-wrap:anywhere; }
   [data-demo-list] :global(a) { font: bold 1.05rem 'JetBrains Mono',monospace; }
 </style>

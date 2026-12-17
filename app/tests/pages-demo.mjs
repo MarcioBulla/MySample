@@ -16,7 +16,7 @@ try {
   await page.locator('[data-demo-list] a').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   if (process.env.DEMO_SCREENSHOT) await page.screenshot({ path: process.env.DEMO_SCREENSHOT, animations: 'disabled' });
-  const label = await page.locator('.ticket svg').screenshot();
+  const label = await page.locator('canvas.ticket').screenshot();
   await page.click('[data-demo-banner] button');
   await page.locator('[data-dialog=scan]').first().click();
   await page.locator('#scan input[type=file]').setInputFiles(process.env.DEMO_PHOTO ||

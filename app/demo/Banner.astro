@@ -24,8 +24,9 @@ const copy = messages[Astro.props.lang as keyof typeof messages];
   aside:not([hidden]) {
     display:flex; align-items:center; gap:1rem; justify-content:space-between;
     padding:.45rem clamp(.8rem,3vw,2rem); font-size:.9rem;
-    color:var(--ink); background:color-mix(in srgb, var(--accent) 12%, var(--surface));
-    border-bottom:1px solid var(--line);
+    color:#492f00; background:#ffe58a;
+    border-bottom:1px solid #d6a723;
   }
-  button { flex:none; }
+  button { flex:none; color:inherit; }
+  button:hover, button:focus-visible { background:#ffda55; color:#382400; outline-color:currentColor; }
 </style>
