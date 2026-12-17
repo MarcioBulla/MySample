@@ -211,3 +211,5 @@
 [data-sample-sort] span::after { content: '↕'; opacity: .7; }
 th[aria-sort="ascending"] [data-sample-sort] span::after { content: '↑'; opacity: 1; }
 th[aria-sort="descending"] [data-sample-sort] span::after { content: '↓'; opacity: 1; }
+
+[data-note-results] .portion-row td:first-child { padding-inline-start: 1.8rem; border-inline-start: 2px solid var(--mint); }

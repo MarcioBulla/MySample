@@ -110,7 +110,7 @@ export async function checkSampleSheet(browser) {
             { time: '03:50:00', temperature: 25 },
           ]),
         },
-        { type: 'portion', value: 'SANS', tag: 'SANS', lin: 'L01', label_date: '2026-12-15' },
+        { type: 'portion', value: 'SANS', tag: 'SANS', lin: 'L01', label_date: '2026-12-14' },
         { type: 'text', value: 'Independent note A.' },
         { type: 'attachment', name: 'data', extension: '.txt', value: 'YWJj' },
         { type: 'portion', value: 'DRX', tag: 'DRX', lin: 'L02', label_date: '2026-12-16' },
@@ -280,6 +280,11 @@ showpage
         const row = page.locator('[data-note-results] tr').filter({hasText:sample.uid});
         assert.equal(await row.locator('td').nth(3).innerText(), String(total));
       }
+      const partRow = page.locator('[data-note-results] tr.portion-row').filter({hasText:'STF50-asdf · SANS'});
+      const cells = await partRow.locator('td').allTextContents();
+      assert.deepEqual(cells.slice(1,6), ['SANS','L01','—',example.author,'2026-12-14']);
+      assert.equal(await partRow.locator('button').count(), 0);
+      assert.ok((await partRow.locator('a').getAttribute('href')).endsWith('id=' + cells[6]));
       await page.locator('[data-dialog="scan"]').first().click();
       const code = page.locator('#scan input[name=id]');
       const options = page.locator('#scan-options [role=option]');

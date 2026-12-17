@@ -11,7 +11,7 @@ type BlockType = keyof typeof scientificBlocks;
 type Block = { tag?: string; lin?: string; label_date?: string; portionUid?: string; id?: string; type: BlockType; value?: string; name?: string; extension?: string; downloadName?: string; rows?: Record<string, unknown>[]; batchScale?: number };
 type Sample = {
   delete_at: string | null;
-  portions?: { uid: string; name: string; tag?: string; lin?: string }[];
+  portions?: { uid: string; name: string; tag?: string; lin?: string; label_date?: string }[];
   uid: string; code: string; title: string; tag: string; lin: string; author: string;
   label_date: string; updated_at: string; parent_uid: string | null; parent_title?: string; group_key: string | null;
   document_changed_externally?: boolean;
@@ -172,8 +172,17 @@ export function mountSampleNotebook() {
     let direction = 1;
     const render = () => {
       const query = filter.value.trim().toLocaleLowerCase();
-      const items = samples.filter(sample => (!listing.dataset.group || sample.group_key === listing.dataset.group) && [...(sample.portions ?? []).flatMap(item => [item.uid, item.name, item.tag ?? '', item.lin ?? '']), sample.title, sample.code, sample.uid, sample.tag, sample.lin, sample.author, sample.label_date]
-        .some(value => value.toLocaleLowerCase().includes(query)));
+      const items = samples.filter(sample => !listing.dataset.group || sample.group_key === listing.dataset.group)
+        .flatMap(sample => [
+          sample,
+          ...(sample.portions ?? []).map(part => ({
+            ...sample, uid: part.uid, title: sample.title + ' · ' + part.name,
+            tag: part.tag ?? sample.tag, lin: part.lin ?? sample.lin,
+            label_date: part.label_date ?? sample.label_date, portions: undefined,
+          })),
+        ])
+        .filter(item => [item.title, item.code, item.uid, item.tag, item.lin, item.author, item.label_date]
+          .some(value => value.toLocaleLowerCase().includes(query)));
       if (sortKey) {
         const key = sortKey;
         items.sort((a, b) => {
@@ -186,8 +195,9 @@ export function mountSampleNotebook() {
       }
       results.replaceChildren(...items.map(sample => {
         const row = document.createElement('tr');
-        const match = sample.portions?.find(part => part.uid === query.toUpperCase());
-        const recordLink = link(base, match?.uid ?? sample.uid, sample.title);
+        const isPortion = sample.portions === undefined;
+        if (isPortion) row.className = 'portion-row';
+        const recordLink = link(base, sample.uid, sample.title);
         row.insertCell().append(sample.delete_at ? sample.title : recordLink);
         for (const key of ['tag', 'lin'] as const) {
           const cell = row.insertCell();
@@ -199,7 +209,7 @@ export function mountSampleNotebook() {
           }
           cell.className = 'sample-identifier';
         }
-        row.insertCell().textContent = String(1 + (sample.portions?.length ?? 0));
+        row.insertCell().textContent = isPortion ? '—' : String(1 + (sample.portions?.length ?? 0));
         const author = row.insertCell();
         author.textContent = sample.author;
         const date = row.insertCell();
@@ -211,7 +221,8 @@ export function mountSampleNotebook() {
         if (sample.delete_at) {
           row.insertCell().textContent = new Date(sample.delete_at).toLocaleString(document.documentElement.lang);
         }
-        row.insertCell().append(makeActions(copy, sample, action => void openAction(sample, action), () => deletion.open(sample, () => {
+        const actions = row.insertCell();
+        if (!isPortion) actions.append(makeActions(copy, sample, action => void openAction(sample, action), () => deletion.open(sample, () => {
           samples.splice(samples.indexOf(sample), 1);
           render();
           status.textContent = deletion.deleted;

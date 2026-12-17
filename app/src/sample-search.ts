@@ -6,10 +6,11 @@ export async function sampleIndex(): Promise<Match[]> {
   const response = await fetch('/api/samples', { cache: 'no-store' });
   if (!response.ok) throw new Error('Sample lookup unavailable');
   const { samples }: { samples: Sample[] } = await response.json();
-  return samples.flatMap(({ uid, title, tag, lin, portions }) => [
-    { uid, name: title, tag, lin },
-    ...(portions ?? []).map((part) => ({ ...part, name: title + ' · ' + part.name })),
-  ]);
+  return [
+    ...samples.map(({ uid, title, tag, lin }) => ({ uid, name: title, tag, lin })),
+    ...samples.flatMap(({title, portions}) =>
+      (portions ?? []).map(part => ({ ...part, name: title + ' · ' + part.name }))),
+  ];
 }
 
 export function findSamples(records: Match[], query: string) {

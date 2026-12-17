@@ -169,12 +169,12 @@ export function openSamples(directory) {
     block_id TEXT NOT NULL, name TEXT NOT NULL, UNIQUE(sample_uid, block_id)
   )`);
   const portionColumns = db.prepare('PRAGMA table_info(sample_portions)').all();
-  for (const key of ['tag', 'lin']) {
+  for (const key of ['tag', 'lin', 'label_date']) {
     if (!portionColumns.some(column => column.name === key)) db.exec('ALTER TABLE sample_portions ADD COLUMN ' + key + ' TEXT');
   }
-  const portions = db.prepare('SELECT uid, block_id, name, tag, lin FROM sample_portions WHERE sample_uid=?');
-  const savePortion = db.prepare(`INSERT INTO sample_portions(uid,sample_uid,block_id,name,tag,lin) VALUES (?,?,?,?,?,?)
-    ON CONFLICT(sample_uid,block_id) DO UPDATE SET name=excluded.name, tag=excluded.tag, lin=excluded.lin`);
+  const portions = db.prepare('SELECT uid, block_id, name, tag, lin, label_date FROM sample_portions WHERE sample_uid=?');
+  const savePortion = db.prepare(`INSERT INTO sample_portions(uid,sample_uid,block_id,name,tag,lin,label_date) VALUES (?,?,?,?,?,?,?)
+    ON CONFLICT(sample_uid,block_id) DO UPDATE SET name=excluded.name, tag=excluded.tag, lin=excluded.lin, label_date=excluded.label_date`);
   const groups = openGroups(db);
   const prefix = sampleGroupPrefix;
   db.exec('BEGIN IMMEDIATE');
@@ -242,7 +242,7 @@ export function openSamples(directory) {
     for (const block of blocks) {
       if (block.type !== 'portion') continue;
       active.add(block.id);
-      savePortion.run(nextUid(), row.uid, block.id, block.value, block.tag ?? '', block.lin ?? '');
+      savePortion.run(nextUid(), row.uid, block.id, block.value, block.tag ?? row.tag, block.lin ?? row.lin, block.label_date ?? row.label_date);
     }
     for (const portion of portions.all(row.uid)) {
       if (!active.has(portion.block_id)) db.prepare('DELETE FROM sample_portions WHERE uid=?').run(portion.uid);
@@ -276,13 +276,14 @@ export function openSamples(directory) {
   }
 
   // Populate the search index without rewriting records or IDs.
-  const missing = db.prepare('SELECT DISTINCT sample_uid FROM sample_portions WHERE tag IS NULL OR lin IS NULL');
-  const indexPortion = db.prepare('UPDATE sample_portions SET tag=?, lin=? WHERE sample_uid=? AND block_id=?');
+  const missing = db.prepare('SELECT DISTINCT sample_uid FROM sample_portions WHERE tag IS NULL OR lin IS NULL OR label_date IS NULL');
+  const indexPortion = db.prepare('UPDATE sample_portions SET tag=?, lin=?, label_date=? WHERE sample_uid=? AND block_id=?');
   for (const { sample_uid: uid } of missing.all()) {
     try {
-      const { blocks } = documents.read(uid, get.get(uid).document_digest);
+      const row = get.get(uid);
+      const { blocks } = documents.read(uid, row.document_digest);
       for (const block of blocks) {
-        if (block.type === 'portion') indexPortion.run(block.tag ?? '', block.lin ?? '', uid, block.id);
+        if (block.type === 'portion') indexPortion.run(block.tag ?? row.tag, block.lin ?? row.lin, block.label_date ?? row.label_date, uid, block.id);
       }
     } catch {
       console.warn('Could not index portion metadata for sample', uid);
