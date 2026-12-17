@@ -15,7 +15,7 @@ const headings = {
   measuredMass: t('Massa pesada (g)'),
 };
 ---
-<section class="panel reagent-grid" aria-labelledby="reagent-grid-title" data-reagent-grid>
+<section class="panel reagent-grid" aria-labelledby="reagent-grid-title" data-reagent-grid data-demo={Astro.props.demo || undefined}>
   <div class="panel-header">
     <h2 id="reagent-grid-title">{t('Planilha de síntese')}</h2>
     <button class="button" type="button" data-grid-add disabled>
@@ -107,7 +107,7 @@ const headings = {
   ]);
 
   document.addEventListener('astro:page-load', () => {
-    const grid = document.querySelector<HTMLElement>('[data-reagent-grid]');
+    const grid = document.querySelector<HTMLElement>('[data-reagent-grid][data-demo]') ?? document.querySelector<HTMLElement>('[data-reagent-grid]');
     const host = grid?.querySelector<HTMLElement>('[data-grid-table]');
     const addButton = grid?.querySelector<HTMLButtonElement>('[data-grid-add]');
     const status = grid?.querySelector<HTMLElement>('[data-grid-status]');
@@ -123,6 +123,7 @@ const headings = {
     const denominatorError = grid?.querySelector<HTMLElement>('#scale-denominator-error');
 
     if (host && addButton && status && resultsPanel && candidatesHost && recipeScaleInput && mode && percentFields && ratioFields && numerator && denominator && denominatorError) {
+      const demo = grid.hasAttribute("data-demo");
       const headings: Record<string, string> = JSON.parse(host.dataset.headings ?? '{}');
       const removeLabel = host.dataset.removeLabel ?? '';
       const reagentOptionsList = grid.querySelector<HTMLDataListElement>('#reagent-name-options');
@@ -213,7 +214,9 @@ const headings = {
         maxHeight: '23rem',
         rowHeight: 42,
         placeholder: host.dataset.emptyLabel,
-        data: [{ id: 1 }, { id: 2 }, { id: 3 }],
+        data: demo ? [["Silica", "SiO2", 0.1, 99.9, 6.015], ["Alumina", "Al2O3", 0.02, 99.5, 2.05], ["Zinc oxide", "ZnO", 0.01, 99, 0.822]].map(([reagent, formula, stoichiometricRatio, purity, measuredMass], i) => ({
+          id: i + 1, reagent, formula, stoichiometricRatio, purity, measuredMass, molarMass: calculateMolarMass(String(formula)),
+        })) : [{ id: 1 }, { id: 2 }, { id: 3 }],
         columnDefaults: { headerSort: false, minWidth: 98, resizable: false, headerWordWrap: true, formatter: 'plaintext' },
         columns: [
           textColumn('reagent'),
@@ -270,7 +273,7 @@ const headings = {
           candidatesHost.replaceChildren();
           resultsPanel.hidden = true;
         }
-        if (cell.getField() !== 'reagent' || !reagentOptionsList) return;
+        if (demo || cell.getField() !== "reagent" || !reagentOptionsList) return;
         const element = cell.getElement();
         if (element.dataset.pubchemAutocomplete === 'true') return;
         element.dataset.pubchemAutocomplete = 'true';
@@ -320,7 +323,7 @@ const headings = {
           if (!data.molarMassOverride) changes.molarMass = mass;
           await row.update(changes);
         }
-        if (field === 'reagent' || field === 'formula') {
+        if (!demo && (field === "reagent" || field === "formula")) {
           const query = String(cell.getValue() ?? '').trim();
           const direction = field === 'formula' ? 'formula' : 'name';
           status.setAttribute('role', 'status');

@@ -1,4 +1,4 @@
-import { readRecordLogo } from './record-print-logo';
+import { readRecordLogo, prepareRecordLogo } from './record-print-logo';
 // Loaded only on export. The reader DOM is the shared, inert representation of saved MDX.
 import pdfMake from 'pdfmake/build/pdfmake';
 import fonts from 'pdfmake/build/vfs_fonts';
@@ -184,12 +184,15 @@ export async function exportSheet(root: HTMLElement) {
   const main = root.querySelector<HTMLElement>('.sheet-main')!;
   const name = text(main.querySelector('h1')!);
   const address = root.querySelector<HTMLAnchorElement>('.sheet-header a')!;
-  const logo = await readRecordLogo();
+  const demo = document.querySelector('[data-batches]');
+  const logo = demo
+    ? await prepareRecordLogo(new File([await (await fetch('/MySample/logo.svg')).blob()], 'logo.svg'))
+    : await readRecordLogo();
   const bounds = logo && (await logoBounds(logo.preview));
   const brand = logo && bounds && !logo.vector ? headerLogo(logo, bounds) : null;
   const qr = symbol(root.querySelector('.sheet-header svg')!, 48);
   const dm = symbol(main.querySelector('.sheet-identity svg')!);
-  const response = await fetch('/fonts/jetbrains-mono.ttf');
+  const response = await fetch(demo ? '/MySample/fonts/jetbrains-mono.ttf' : '/fonts/jetbrains-mono.ttf');
   if (!response.ok) throw new Error('Sheet font unavailable');
   const bytes = new Uint8Array(await response.arrayBuffer());
   let binary = '';

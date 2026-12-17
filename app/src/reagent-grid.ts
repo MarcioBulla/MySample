@@ -129,7 +129,7 @@ export function mountReagentGrid(grid: HTMLElement, rows: Record<string, unknown
       lookupResults.replaceChildren();
       lookupResults.hidden = true;
       const query = String(cell.getValue() ?? '').trim();
-      if (query.length < (field === 'formula' ? 1 : 3)) return;
+      if (grid.closest('[data-batches]') || query.length < (field === 'formula' ? 1 : 3)) return;
       const row = cell.getRow();
       const original = { ...row.getData() };
       const request = new AbortController();

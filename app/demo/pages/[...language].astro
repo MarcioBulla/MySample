@@ -1,0 +1,51 @@
+---
+import SampleNotebook from '../../src/components/SampleNotebook.astro';
+import { batches } from '../fixtures';
+import ReagentGrid from '../../src/components/ReagentGrid.astro';
+import FurnaceRamp from '../../src/components/FurnaceRamp.astro';
+import '../../src/styles/system.css';
+import copy from '../../../scripts/demo-copy.json';
+
+export function getStaticPaths() {
+  return [undefined, 'en', 'es'].map(language => ({ params: { language } }));
+}
+const lang = Astro.params.language || 'pt';
+const t = copy[lang as keyof typeof copy];
+---
+<!doctype html>
+<html lang={lang === 'pt' ? 'pt-BR' : lang === 'es' ? 'es-AR' : 'en'}>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>MySample · Demo</title>
+</head>
+<body>
+  <main>
+    <header>
+      <a class="brand" href="https://github.com/MarcioBulla/MySample"><img width="36" src="/MySample/mysample-mark.svg" alt=""/>MySample</a>
+      <nav aria-label={t.language}><a href="/MySample/">PT-BR</a><a href="/MySample/en/">EN</a><a href="/MySample/es/">ES-AR</a></nav>
+    </header>
+    <p>{t.notice}</p><p>{t.help}</p>
+    <nav><a class="button" href="#calculator">{t.calculator}</a><a class="button" href="#ramp">{t.ramp}</a><a class="button" href="#notebook">{t.notebook}</a></nav>
+    <section id="notebook" data-batches={JSON.stringify(batches(t))}>
+      <nav>{batches(t).map(({uid}, i) => <a class="button" href={'?id=' + uid + '#notebook'}>{i ? t.second : t.first}</a>)}</nav>
+      <SampleNotebook/>
+    </section>
+    <section id="calculator"><ReagentGrid demo/></section>
+    <section id="ramp"><FurnaceRamp/></section>
+  </main>
+  <script>document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('astro:page-load')));</script>
+</body>
+</html>
+<style>
+  #notebook :global([data-note-print]) { display:none; }
+  main { max-width: 76rem; margin: auto; padding: clamp(.8rem, 3vw, 2rem); }
+  header, nav, .brand { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+  main > p { margin: .85rem 0; }
+  #notebook > nav { margin-bottom:1rem; }
+  #notebook > nav a { border-color:var(--accent); }
+  header { justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:1rem; }
+  .brand { font-size:1.45rem; font-weight:750; text-decoration:none; }
+  section { margin-block:2rem; scroll-margin-top:1rem; }
+  #notebook img { width:100%; border-radius:.7rem; }
+</style>
