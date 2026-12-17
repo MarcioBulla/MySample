@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["/MySample/_astro/storage.B9ldpgyO.js","/MySample/_astro/rolldown-runtime.DoHqwKmD.js"])))=>i.map(i=>d[i]);
+import{n as e,t}from"./preload-helper.BhOIyuWm.js";e();var n=async(e,n)=>(await t(async()=>{let{request:e}=await import(`./storage.B9ldpgyO.js`).then(e=>e.r);return{request:e}},__vite__mapDeps([0,1]),import.meta.url)).request(e,n);export{n as t};
