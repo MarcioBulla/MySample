@@ -124,6 +124,7 @@ export function openAuthentication(directory) {
     );
   `);
   const administratorColumns = new Set(db.prepare('PRAGMA table_info(administrator)').all().map(column => column.name));
+  if (!administratorColumns.has('author_name')) db.exec("ALTER TABLE administrator ADD COLUMN author_name TEXT NOT NULL DEFAULT ''");
   if (!administratorColumns.has('webauthn_user_id')) db.exec('ALTER TABLE administrator ADD COLUMN webauthn_user_id TEXT');
   db.prepare('UPDATE administrator SET webauthn_user_id = ? WHERE id = 1 AND webauthn_user_id IS NULL').run(random());
   const reagentColumns = new Set(db.prepare('PRAGMA table_info(reagents)').all().map(column => column.name));
@@ -146,7 +147,7 @@ export function openAuthentication(directory) {
     decipher.setAuthTag(Buffer.from(value.secret_tag, 'base64url'));
     return Buffer.concat([decipher.update(Buffer.from(value.secret_ciphertext, 'base64url')), decipher.final()]);
   };
-  const getAdmin = db.prepare('SELECT username, salt, password_hash FROM administrator WHERE id = 1');
+  const getAdmin = db.prepare('SELECT username, author_name, salt, password_hash FROM administrator WHERE id = 1');
   if (getAdmin.get()) {
     rmSync(bootstrapFile, { force: true });
   } else {
@@ -242,7 +243,8 @@ export function openAuthentication(directory) {
   const currentUser = request => {
     const hash = sessionHash(request);
     if (!hash || !db.prepare('SELECT 1 FROM sessions WHERE token_hash = ? AND expires_at > ?').get(hash, Date.now())) return null;
-    return { username: getAdmin.get().username };
+    const { username, author_name: authorName } = getAdmin.get();
+    return authorName ? { username, authorName } : { username };
   };
   const sessionCookie = (value, age, secure) =>
     `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure ? '; Secure' : ''}`;
@@ -303,6 +305,7 @@ export function openAuthentication(directory) {
   };
   const securityStatus = request => currentUser(request) ? {
     username: getAdmin.get().username,
+    authorName: getAdmin.get().author_name,
     passkeys: listPasskeys(),
     totpEnabled: Boolean(db.prepare('SELECT 1 FROM totp_settings WHERE id = 1 AND enabled_at IS NOT NULL').get()),
   } : null;
@@ -312,6 +315,13 @@ export function openAuthentication(directory) {
     const user = currentUser(request);
     if (!hash || !user) return reject(401, 'unauthorized');
     const rpId = new URL(origin).hostname;
+    if (action === 'author-name') {
+      if (typeof data.authorName !== 'string' || data.authorName.length > 100 ||
+          /[\u0000-\u001f\u007f]/u.test(data.authorName)) return reject(400, 'invalid-input');
+      const authorName = data.authorName.trim();
+      db.prepare('UPDATE administrator SET author_name=? WHERE username=?').run(authorName, user.username);
+      return { status: 200, body: { authorName } };
+    }
     if (action === 'passkey-registration-auth') {
       const keys = credentials();
       if (!keys.length) return reject(409, 'passkey-required');

@@ -1,5 +1,8 @@
 // Localized scientific tools, guide, settings, and workspace dialogs.
 export const componentMessages: Record<string, readonly [string, string]> = {
+  "Nome de autoria": ["Author name", "Nombre de autoría"],
+  "Usado em novas fichas. Deixe em branco para usar seu nome de usuário.": ["Used on new records. Leave blank to use your username.", "Se usa en fichas nuevas. Dejalo en blanco para usar tu nombre de usuario."],
+  "Nome de autoria salvo.": ["Author name saved.", "Se guardó el nombre de autoría."],
   "16 caracteres Crockford Base32": ["16 Crockford Base32 characters", "16 caracteres Crockford Base32"],
   "A porção física terá UID próprio quando o cadastro estiver disponível.": ["The physical portion will receive its own UID when registration is enabled.", "Cada porción física tendrá su propio UID cuando se habilite el alta."],
   "Abrir": ["Open", "Abrir"],

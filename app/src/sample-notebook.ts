@@ -829,7 +829,7 @@ export function mountSampleNotebook() {
         field('tag').value = template.tag;
         field('lin').value = template.lin;
       }
-      field('author').value = user.username;
+      field('author').value = user.authorName || user.username;
       field('label_date').value = localDate();
       form.hidden = false;
       edit.textContent = edit.dataset.saveLabel!;

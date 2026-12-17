@@ -99,6 +99,15 @@ const { t } = getI18n(Astro.url.pathname);
     </div>
   </section>
 
+  <section class="panel" aria-labelledby="author-title">
+    <header class="panel-header"><h2 id="author-title">{t('Nome de autoria')}</h2></header>
+    <form class="panel-body security-form" data-author-form data-success={t('Nome de autoria salvo.')}>
+      <label>{t('Autor')}<input name="authorName" maxlength="100" autocomplete="off" disabled/></label>
+      <p class="muted">{t('Usado em novas fichas. Deixe em branco para usar seu nome de usuário.')}</p>
+      <button class="button primary" type="submit" disabled>{t('Salvar')}</button>
+      <span role="status"></span>
+    </form>
+  </section>
   <p class="security-message" data-security-message role="status" aria-live="polite" hidden></p>
 </div>
 
@@ -130,10 +139,33 @@ const { t } = getI18n(Astro.url.pathname);
       if (!response.ok) throw new Error(data.error ?? 'unavailable');
       return data;
     };
+    const authorForm = root.querySelector<HTMLFormElement>('[data-author-form]')!;
+    const author = authorForm.querySelector('input')!;
+    const saveAuthor = authorForm.querySelector('button')!;
+    const feedback = authorForm.querySelector('[role=status]')!;
+    author.oninput = () => { feedback.textContent = ''; };
+    authorForm.onsubmit = async event => {
+      event.preventDefault();
+      saveAuthor.disabled = author.readOnly = true;
+      try {
+        const result = await post('author-name', { authorName: author.value });
+        author.value = result.authorName;
+        feedback.textContent = authorForm.dataset.success!;
+      } catch {
+        feedback.textContent = root.dataset.saveError!;
+      } finally {
+        saveAuthor.disabled = author.readOnly = false;
+      }
+    };
     const refresh = async () => {
       const response = await fetch('/api/account/security');
       if (!response.ok) throw new Error('unavailable');
       const data = await response.json();
+      if (author.disabled) {
+        author.placeholder = data.username;
+        author.value = data.authorName ?? '';
+        author.disabled = saveAuthor.disabled = false;
+      }
       root.querySelectorAll<HTMLInputElement>('input[autocomplete="username"]').forEach(input => { input.value = data.username; });
       root.querySelector('[data-account-name]')!.textContent = data.username ? ` · ${data.username}` : '';
       hasPasskeys = data.passkeys.length > 0;

@@ -15,7 +15,7 @@ const mime = {
 };
 const publicPages = new Set(['/login']);
 const authActions = new Set(['setup', 'login', 'login-passkey-options', 'login-passkey', 'logout']);
-const securityActions = new Set(['passkey-registration-auth', 'passkey-options', 'passkey-verify', 'passkey-remove', 'totp-options', 'totp-start', 'totp-confirm', 'totp-disable', 'password-change-options', 'password-change']);
+const securityActions = new Set(['author-name', 'passkey-registration-auth', 'passkey-options', 'passkey-verify', 'passkey-remove', 'totp-options', 'totp-start', 'totp-confirm', 'totp-disable', 'password-change-options', 'password-change']);
 
 export function createMySampleServer({ directory, webRoot, publicOrigin, localOrigin, pubchem = {
   search: searchPubChemReagents,

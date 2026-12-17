@@ -333,6 +333,20 @@ showpage
       const summary = page.locator('[data-scan-match]');
       await summary.waitFor();
       assert.match(await summary.innerText(), /TAG SANS · LIN L01/);
+      for (const name of ['M. Álvarez', '']) {
+        await page.goto(origin + '/settings/account');
+        const authorForm = page.locator('[data-author-form]');
+        await authorForm.locator('input').fill(name);
+        await authorForm.locator('button').click();
+        await authorForm.getByText('Nome de autoria salvo.').waitFor();
+        await page.goto(origin + '/samples/record');
+        const author = page.locator('input[name=author]');
+        await author.waitFor();
+        assert.equal(await author.inputValue(), name || credentials.username);
+        await page.goto(origin + '/samples/record?id=' + example.uid);
+        await page.locator('[data-record-byline]').waitFor();
+        assert.equal(await page.locator('[data-record-byline]').innerText(), example.author);
+      }
       assert.deepEqual(errors, []);
     } finally {
       await page.close();
