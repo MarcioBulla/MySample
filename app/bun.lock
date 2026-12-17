@@ -30,6 +30,7 @@
         "pdf-lib": "^1.17.1",
         "pdfmake": "0.2",
         "playwright": "1.65.1",
+        "rapidfuzz-js": "^0.13.0",
         "zxing-wasm": "^3.1.9",
       },
     },
@@ -958,6 +959,8 @@
     "qrcode": ["qrcode@1.5.4", "", { "dependencies": { "dijkstrajs": "^1.0.1", "pngjs": "^5.0.0", "yargs": "^15.3.1" }, "bin": { "qrcode": "bin/qrcode" } }, "sha512-1ca71Zgiu6ORjHqFBDpnSMTR2ReToX4l1Au1VFLyVeBTFavzQnv5JxMFr3ukHVKpSrSA2MCk0lNJSykjUfz7Zg=="],
 
     "radix3": ["radix3@1.1.2", "", {}, "sha512-b484I/7b8rDEdSDKckSSBA8knMpcdsXudlE/LNL639wFoHKwLbEkQFZHWEYwDC0wa0FKUcCY+GAF73Z7wxNVFA=="],
+
+    "rapidfuzz-js": ["rapidfuzz-js@0.13.0", "", { "peerDependencies": { "typescript": ">=5.4" }, "optionalPeers": ["typescript"] }, "sha512-mm2SoNmJEcYqNXYuTub9Xlhu0YyjIsT+k5fKP0cK7ZVPvZIMfDbKAU0qx16Yv+lnj4I3Zvim5BAOOMk/zTIgDQ=="],
 
     "readdirp": ["readdirp@5.1.1", "", {}, "sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA=="],
 

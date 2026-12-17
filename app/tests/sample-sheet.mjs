@@ -281,6 +281,14 @@ showpage
       const original = page.locator('[data-note-results] tr').filter({hasText:example.uid});
       assert.equal(await original.locator('td').nth(1).innerText(), 'Test');
       const partRow = page.locator('[data-note-results] tr.portion-row').filter({hasText:'STF50-asdf · SANS'});
+      const filter = page.locator('[data-note-search]');
+      await filter.fill('sft50');
+      await partRow.waitFor();
+      await filter.fill('snas');
+      await partRow.waitFor();
+      await filter.fill('sans');
+      assert.ok((await page.locator('[data-note-results] tr').first().innerText()).includes('SANS'));
+      await filter.fill('');
       const cells = await partRow.locator('td').allTextContents();
       assert.deepEqual(cells.slice(1,6), ['Test','SANS','L01',example.author,'2026-12-14']);
       assert.equal(await partRow.locator('button').count(), 0);
@@ -310,6 +318,8 @@ showpage
       await page.waitForURL(origin + '/samples/record?id=' + portionId);
       await page.locator('.sample-portion[data-current]').waitFor();
       await page.locator('[data-dialog="search"]').first().click();
+      await page.locator('#global-search').fill('sft50 snas');
+      await page.locator('[data-sample-results] a').filter({ hasText: portionId }).waitFor();
       await page.locator('#global-search').fill('l01');
       const result = page.locator('[data-sample-results] a').filter({ hasText: portionId });
       assert.ok((await result.innerText()).includes('TAG SANS'));

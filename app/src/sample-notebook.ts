@@ -1,3 +1,4 @@
+import { rankRecords, searchScore } from './search-ranking';
 import { templateBlocks } from '../server/groups.mjs';
 import { formatSampleTitle, sampleGroupPrefix } from '../server/sample-title.mjs';
 import { mountFurnaceRamp, type RampCopy } from './furnace-ramp';
@@ -172,7 +173,7 @@ export function mountSampleNotebook() {
     let direction = 1;
     const render = () => {
       const query = filter.value.trim().toLocaleLowerCase();
-      const items = samples.filter(sample => !listing.dataset.group || sample.group_key === listing.dataset.group)
+      const entries = samples.filter(sample => !listing.dataset.group || sample.group_key === listing.dataset.group)
         .flatMap(sample => [
           sample,
           ...(sample.portions ?? []).map(part => ({
@@ -180,9 +181,9 @@ export function mountSampleNotebook() {
             tag: part.tag ?? sample.tag, lin: part.lin ?? sample.lin,
             label_date: part.label_date ?? sample.label_date, portions: undefined,
           })),
-        ])
-        .filter(item => [item.title, item.group_name, item.code, item.uid, item.tag, item.lin, item.author, item.label_date]
-          .some(value => value.toLocaleLowerCase().includes(query)));
+        ]);
+      const items = rankRecords(entries, query, item =>
+        searchScore(query, [item.title, item.group_name, item.code, item.tag, item.lin, item.author, item.label_date], item.uid));
       if (sortKey) {
         const key = sortKey;
         items.sort((a, b) => {

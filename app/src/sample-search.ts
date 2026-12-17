@@ -1,3 +1,5 @@
+import { rankRecords, searchScore } from './search-ranking';
+
 type Metadata = { uid: string; tag: string; lin: string };
 type Match = Metadata & { name: string };
 type Sample = Metadata & { title: string; portions?: Match[] };
@@ -40,14 +42,16 @@ export function setupSampleSearch() {
   const refresh = async () => {
     const run = ++version;
     const query = input.value.trim().toLowerCase();
-    items.forEach((item) => (item.hidden = !item.textContent?.toLowerCase().includes(query)));
+    items.forEach(item => { item.hidden = !searchScore(query, [item.textContent ?? '']); });
     results.replaceChildren();
     empty.hidden = items.some((item) => !item.hidden);
     if (!query) return;
     try {
       const records = await (index ??= sampleIndex());
       if (run !== version) return;
-      for (const match of findSamples(records, query)) {
+      const matches = rankRecords(records, query, item =>
+        searchScore(query, [item.name, item.tag, item.lin], item.uid));
+      for (const match of matches) {
         const row = document.createElement('li');
         const link = document.createElement('a');
         const url = new URL(results.dataset.sampleResults!, location.origin);
