@@ -101,13 +101,15 @@ See [Architecture](docs/ARCHITECTURE.md) for runtime boundaries, the target desi
 
 ## 📸 Screenshots
 
-Captured in Chromium using the English interface and a temporary account. The scanner decoded a phone photo of a printed Data Matrix label and matched `TEST-DEMO-001`. Select an image to see it at full size.
+Application screenshots were captured in Chromium using the English interface and a temporary account. PDF previews show actual exported sample records. The scanner decoded a phone photo of a printed Data Matrix label and matched `TEST-DEMO-001`. Select an image to see it at full size.
 
 | **Overview** | **Samples and portions** |
 | --- | --- |
 | ![Application overview](docs/screenshots/0.3.0/overview.png) | ![Samples and portions](docs/screenshots/0.3.0/records.png) |
 | **Scientific notebook** | **Global search** |
 | ![Scientific notebook with synthesis worksheet and furnace ramp](docs/screenshots/0.3.0/notebook.png) | ![Global search](docs/screenshots/0.3.0/find.png) |
+| **PDF · Sample record (page 1)** | **PDF · Portions (page 3)** |
+| ![PDF sample record, page 1](docs/screenshots/0.3.0/pdf-record.png) | ![PDF portions, page 3](docs/screenshots/0.3.0/pdf-portions.png) |
 | **Scanner result** | **Furnace ramp** |
 | ![Data Matrix scanner result](docs/screenshots/0.3.0/scan.png) | ![Furnace ramp](docs/screenshots/0.3.0/thermal-chart.png) |
 | **Label simulation** | **Synthesis calculator** |
