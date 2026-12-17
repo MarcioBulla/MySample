@@ -95,13 +95,13 @@ See [Architecture](docs/ARCHITECTURE.md) for runtime boundaries, the target desi
 
 ## 📸 Screenshots
 
-Captured in Chromium using the English interface and a temporary account. All sample records, identifiers and QR codes are fictional. Select an image to see it at full size.
+Captured in Chromium using the English interface and a temporary account. The scanner decoded a phone photo of a printed Data Matrix label and matched `TEST-DEMO-001`. Select an image to see it at full size.
 
 | **Samples and portions** | **Scientific notebook** |
 | --- | --- |
 | ![Samples and portions](docs/screenshots/0.3.0/records.png) | ![Scientific notebook](docs/screenshots/0.3.0/notebook.png) |
 | **Global search** | **Scanner result** |
-| ![Global search](docs/screenshots/0.3.0/find.png) | ![Scanner result](docs/screenshots/0.3.0/scan.png) |
+| ![Global search](docs/screenshots/0.3.0/find.png) | ![Data Matrix scanner result](docs/screenshots/0.3.0/scan.png) |
 | **Furnace ramp** | **Label simulation** |
 | ![Furnace ramp](docs/screenshots/0.3.0/thermal-chart.png) | ![Label simulation](docs/screenshots/0.3.0/labels.png) |
 | **General settings** | **Account and security** |
