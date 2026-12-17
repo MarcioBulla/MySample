@@ -1,0 +1,31 @@
+---
+import messages from '../../scripts/demo-copy.json';
+import Icon from '../src/components/Icon.astro';
+const copy = messages[Astro.props.lang as keyof typeof messages];
+---
+<aside data-demo-banner role="status" hidden>
+  <span>{copy.banner}</span>
+  <button class="icon-button" type="button" aria-label={copy.closeBanner} title={copy.closeBanner}><Icon name="close"/></button>
+</aside>
+<script>
+  const key = 'mysample.pages.notice-dismissed';
+  document.addEventListener('astro:page-load', () => {
+    const banner = document.querySelector<HTMLElement>('[data-demo-banner]');
+    if (!banner) return;
+    try { if (sessionStorage.getItem(key)) return; } catch {}
+    banner.hidden = false;
+    banner.querySelector('button')!.onclick = () => {
+      banner.hidden = true;
+      try { sessionStorage.setItem(key, '1'); } catch {}
+    };
+  });
+</script>
+<style>
+  aside:not([hidden]) {
+    display:flex; align-items:center; gap:1rem; justify-content:space-between;
+    padding:.45rem clamp(.8rem,3vw,2rem); font-size:.9rem;
+    color:var(--ink); background:color-mix(in srgb, var(--accent) 12%, var(--surface));
+    border-bottom:1px solid var(--line);
+  }
+  button { flex:none; }
+</style>

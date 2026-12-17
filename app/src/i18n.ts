@@ -25,6 +25,11 @@ export function getI18n(pathname: string) {
     const [pathnamePart, ...tail] = path.split(/(?=[?#])/);
     const clean = pathnamePart.replace(/^\/(en|es)(?=\/|$)/, '') || '/';
     const prefix = targetLocale === 'pt-BR' ? '' : `/${targetLocale}`;
+    if (import.meta.env.PUBLIC_MYSAMPLE_DEMO === 'true') {
+      const route = clean === '/samples/sample01' ? '/samples/record/' : clean.replace(/\/?$/, '/');
+      const query = clean === '/samples/sample01' ? '?id=V0E8TZK05MDHJYSY' : tail.join('');
+      return `/MySample${prefix}${route}${query}`;
+    }
     return `${prefix}${clean === '/' ? '/' : clean}${tail.join('')}`;
   };
   return { locale, t, href, missingKeys };

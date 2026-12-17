@@ -5,7 +5,7 @@ function sampleId(value: string) {
   let code = value.trim();
   try {
     const url = new URL(code, location.origin);
-    if (/^https?:$/.test(url.protocol) && /^\/(?:en\/|es\/)?samples\/record\/?$/.test(url.pathname)) {
+    if (/^https?:$/.test(url.protocol) && /^\/(?:en\/|es\/)?samples\/record\/?$/.test(url.pathname.replace(/^\/MySample(?=\/)/, ''))) {
       code = url.searchParams.get('id') ?? '';
     }
   } catch {

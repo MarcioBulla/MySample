@@ -184,7 +184,7 @@ export async function exportSheet(root: HTMLElement) {
   const main = root.querySelector<HTMLElement>('.sheet-main')!;
   const name = text(main.querySelector('h1')!);
   const address = root.querySelector<HTMLAnchorElement>('.sheet-header a')!;
-  const demo = document.querySelector('[data-batches]');
+  const demo = import.meta.env.PUBLIC_MYSAMPLE_DEMO === 'true';
   const logo = demo
     ? await prepareRecordLogo(new File([await (await fetch('/MySample/logo.svg')).blob()], 'logo.svg'))
     : await readRecordLogo();

@@ -1,9 +1,9 @@
 export function batches(t: Record<string, string>) {
   return [
-    ['W21KP5YAXJ9CKM8C', 'QVFD3T8K19E6JTXG', 'J8D00D26S2620YJ6'],
+    ['V0E8TZK05MDHJYSY', 'QVFD3T8K19E6JTXG', 'J8D00D26S2620YJ6'],
     ['V1GY4B65MYK2J4HP', '6D24BAA7KMR95VPZ', 'RYCV5F44WYQCBZ6Q'],
   ].map(([uid, inspection, archive], index) => {
-    const date = '2026-12-' + (16 + index);
+    const date = '2026-12-' + (17 - index);
     const scale = index ? 0.5 : 1;
     const rows = [
       ['Silica', 'SiO2', 60.083, 0.1, 99.9, 6.015],

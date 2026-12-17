@@ -1,3 +1,4 @@
+import { workspaceRequest } from './workspace-request';
 import { rankRecords, searchScore } from './search-ranking';
 
 type Metadata = { uid: string; tag: string; lin: string };
@@ -5,7 +6,7 @@ type Match = Metadata & { name: string };
 type Sample = Metadata & { title: string; portions?: Match[] };
 
 export async function sampleIndex(): Promise<Match[]> {
-  const response = await fetch('/api/samples', { cache: 'no-store' });
+  const response = await workspaceRequest('/api/samples', { cache: 'no-store' });
   if (!response.ok) throw new Error('Sample lookup unavailable');
   const { samples }: { samples: Sample[] } = await response.json();
   return [

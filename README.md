@@ -4,7 +4,17 @@ MySample is a standalone Astro application for scientific records. **Input** is 
 
 [Try the interactive demo](https://marciobulla.github.io/MySample/en/) · [Download the sample sheet (PDF)](docs/examples/TEST-DEMO-001.pdf)
 
-Explore two fictional mixed oxide batches with filled synthesis worksheets, furnace ramps and separate inspection and archive notes. Choose **Edit**, **Save**, then **Export PDF**. The demo keeps edits in memory until navigation or reload. QR links open the original example. Chemical lookup is disabled.
+The demo opens directly at the workspace without sign-in. Create and edit sample records, try the scanner, and explore two fictional mixed oxide batches with filled synthesis worksheets, furnace ramps and separate inspection and archive notes. Choose **Edit**, **Save**, then **Export PDF**. Demo data is kept in browser local storage and can be cleared with **Reset demo**. The demo does not use SQLite or online chemical lookup. QR links identify the record in the current browser. Locally created records are unavailable on other devices.
+
+## 🚧 Work in progress
+
+1. 🔐 Add multi-user account management and backend-enforced roles: administrators can add sample records, while regular users can only view records they are authorized to access.
+2. 💾 Expand persistence to scientific files, templates, revisions and richer record data.
+3. 🔎 Validate camera scanning on physical phones and complete publication of authorized records and downloads.
+4. 🖨️ Check Bluetooth discovery and transport across browsers and verify alignment on other label sizes.
+5. 🚀 Verify update, backup and recovery on the intended host, then complete the ColdLab deployment and HTTPS routing after approval.
+6. ✍️ Suggest rewrites for sample and portion notes for the author to review.
+7. 🌐 Automatically translate scientific records into the reader’s language while preserving the original text and scientific notation.
 
 ## ✨ Features
 
@@ -24,16 +34,6 @@ Open a saved record and select **Export PDF**. Select a PNG, JPEG, SVG, EPS or P
 PDF and EPS logo conversion uses [GhostPDL WebAssembly](https://github.com/okathira/ghostpdl-wasm) (AGPL-3.0-or-later). SVGs with text, embedded images, stylesheets or filters use a browser-rendered image in the exported document.
 
 Portions use their existing IDs and keep their own notes until the next portion. The linked record list opens each portion directly. Ramps remain vector charts. Attachments are downloadable in the authenticated reader and listed by filename in the PDF. Unknown MDX components are preserved as inert source. The existing 2 MB MDX size limit applies to the complete record.
-
-## 🚧 Work in progress
-
-1. 🔐 Add multi-user account management and backend-enforced roles: administrators can add sample records, while regular users can only view records they are authorized to access.
-2. 💾 Expand persistence to scientific files, templates, revisions and richer record data.
-3. 🔎 Validate camera scanning on physical phones and complete publication of authorized records and downloads.
-4. 🖨️ Check Bluetooth discovery and transport across browsers and verify alignment on other label sizes.
-5. 🚀 Verify update, backup and recovery on the intended host, then complete the ColdLab deployment and HTTPS routing after approval.
-6. ✍️ Suggest rewrites for sample and portion notes for the author to review.
-7. 🌐 Automatically translate scientific records into the reader’s language while preserving the original text and scientific notation.
 
 ## 🏗️ Architecture
 
@@ -103,17 +103,15 @@ See [Architecture](docs/ARCHITECTURE.md) for runtime boundaries, the target desi
 
 Captured in Chromium using the English interface and a temporary account. The scanner decoded a phone photo of a printed Data Matrix label and matched `TEST-DEMO-001`. Select an image to see it at full size.
 
-| **Samples and portions** | **Scientific notebook** |
+| **Overview** | **Samples and portions** |
 | --- | --- |
-| ![Samples and portions](docs/screenshots/0.3.0/records.png) | ![Scientific notebook](docs/screenshots/0.3.0/notebook.png) |
-| **Global search** | **Scanner result** |
-| ![Global search](docs/screenshots/0.3.0/find.png) | ![Data Matrix scanner result](docs/screenshots/0.3.0/scan.png) |
-| **Furnace ramp** | **Label simulation** |
-| ![Furnace ramp](docs/screenshots/0.3.0/thermal-chart.png) | ![Label simulation](docs/screenshots/0.3.0/labels.png) |
-
-**Synthesis calculator**
-
-![Synthesis calculator](docs/screenshots/0.3.0/calculator.png)
+| ![Application overview](docs/screenshots/0.3.0/overview.png) | ![Samples and portions](docs/screenshots/0.3.0/records.png) |
+| **Scientific notebook** | **Global search** |
+| ![Scientific notebook with synthesis worksheet and furnace ramp](docs/screenshots/0.3.0/notebook.png) | ![Global search](docs/screenshots/0.3.0/find.png) |
+| **Scanner result** | **Furnace ramp** |
+| ![Data Matrix scanner result](docs/screenshots/0.3.0/scan.png) | ![Furnace ramp](docs/screenshots/0.3.0/thermal-chart.png) |
+| **Label simulation** | **Synthesis calculator** |
+| ![Label simulation](docs/screenshots/0.3.0/labels.png) | ![Synthesis calculator](docs/screenshots/0.3.0/calculator.png) |
 | **General settings** | **Account and security** |
 | ![General settings](docs/screenshots/0.3.0/preferences.png) | ![Account and security](docs/screenshots/0.3.0/account.png) |
 

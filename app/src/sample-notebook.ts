@@ -1,3 +1,4 @@
+import { workspaceRequest } from './workspace-request';
 import { rankRecords, searchScore } from './search-ranking';
 import { templateBlocks } from '../server/groups.mjs';
 import { formatSampleTitle, sampleGroupPrefix } from '../server/sample-title.mjs';
@@ -26,7 +27,7 @@ class SampleRequestError extends Error {
   }
 }
 const read = async (url: string, options: RequestInit = {}) => {
-  const response = await fetch(url, { cache: 'no-store', ...options });
+  const response = await workspaceRequest(url, { cache: 'no-store', ...options });
   if (!response.headers.get('Content-Type')?.includes('application/json')) throw new SampleRequestError();
   const result = await response.json();
   if (!response.ok) throw new SampleRequestError(result.error);
@@ -299,8 +300,7 @@ export function mountSampleNotebook() {
 
   let importAfter: HTMLElement | undefined;
   const copy: Record<string, string> = JSON.parse(room.dataset.copy!);
-  const fixtures: Sample[] | undefined = JSON.parse(room.closest<HTMLElement>('[data-batches]')?.dataset.batches ?? 'null');
-  const base = fixtures ? location.pathname : room.dataset.recordUrl!;
+  const base = room.dataset.recordUrl!;
   const parent = room.querySelector<HTMLElement>('[data-note-parent]')!;
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
   let sample: Sample | undefined;
@@ -801,10 +801,9 @@ export function mountSampleNotebook() {
       titleInput.focus();
       return;
     }
-    const uid = params.get('id') || fixtures?.[0].uid;
+    const uid = params.get('id');
     if (uid) {
-      const demo = fixtures?.find(item => item.uid === uid || item.blocks.some(block => block.portionUid === uid));
-      const { sample: record } = fixtures ? { sample: demo ?? fixtures[0] } : await read(`${api}/${encodeURIComponent(uid)}`, { signal: bindings.signal });
+      const { sample: record } = await read(`${api}/${encodeURIComponent(uid)}`, { signal: bindings.signal });
       form.hidden = false;
       for (const key of ['tag', 'lin', 'label_date'] as const) field(key).value = record[key];
       record.blocks.forEach((block: Block) => add(block));
@@ -931,14 +930,7 @@ export function mountSampleNotebook() {
         location.assign(location.pathname + (params.has('draft') ? '?resume=' + result.id : ''));
         return;
       }
-      const response = fixtures && sample ? {
-        sample: { ...sample, ...data, blocks: readBlocks().map(block => {
-          if (block.type !== 'portion') return block;
-          const saved = sample?.blocks.find(previous => previous.id === block.id);
-          const portionUid = saved?.portionUid ?? crypto.randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase();
-          return { ...block, portionUid };
-        }) },
-      } : await read(sample ? `${api}/${sample.uid}` : api, {
+      const response = await read(sample ? `${api}/${sample.uid}` : api, {
         method: sample ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...data, group_key: sample ? sample.group_key : new URLSearchParams(location.search).get('group'), updated_at: sample?.updated_at, blocks: readBlocks() }),
       });

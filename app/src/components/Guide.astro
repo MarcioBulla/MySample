@@ -5,12 +5,12 @@ import Action from './Action.astro';
 
 const { topic } = Astro.props;
 const { locale, t, href } = getI18n(Astro.url.pathname);
-const topics = [
+const topics = ([
   ['groups-samples', 'Grupos e amostras'],
   ['calculations', 'Calculadora'],
   ['label-studio', 'Etiqueta'],
   ['account-security', 'Segurança da conta'],
-] as const;
+] as const).filter(([slug]) => import.meta.env.PUBLIC_MYSAMPLE_DEMO !== 'true' || slug !== 'account-security');
 
 const sampleGuide = {
   'pt-BR': {

@@ -1,3 +1,4 @@
+import { workspaceRequest } from './workspace-request';
 type Group = { name: string; key: string; template: string; template_id?: string };
 
 document.addEventListener('astro:page-load', async () => {
@@ -19,7 +20,7 @@ document.addEventListener('astro:page-load', async () => {
   const picker = form.querySelector<HTMLSelectElement>('[name=template_id]')!;
   const library = document.querySelector<HTMLElement>('[data-library]');
   const catalog = library?.querySelector<HTMLElement>('[data-library-list]');
-  const response = await fetch('/api/groups').catch(() => null);
+  const response = await workspaceRequest('/api/groups').catch(() => null);
   if (!form.isConnected) return;
   if (!response?.ok) {
     if (catalog) catalog.textContent = library!.dataset.error!;
@@ -126,7 +127,7 @@ document.addEventListener('astro:page-load', async () => {
   form.onsubmit = async event => {
     event.preventDefault();
     submit.disabled = true;
-    const result = await fetch('/api/groups', {
+    const result = await workspaceRequest('/api/groups', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key: key.value.toLowerCase(), name: name.value, template_id: picker.value, template: template.value.trim(), edit: key.readOnly }),
     }).catch(() => null);

@@ -1,3 +1,4 @@
+import { workspaceRequest } from './workspace-request';
 export function mountSampleDelete(dialog: HTMLDialogElement, api: string) {
   const copy = JSON.parse(dialog.dataset.copy!);
   const form = dialog.querySelector('form')!;
@@ -34,7 +35,7 @@ export function mountSampleDelete(dialog: HTMLDialogElement, api: string) {
     error.textContent = '';
     sync();
     try {
-      const response = await fetch(`${api}/${uid}`, {
+      const response = await workspaceRequest(`${api}/${uid}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmation: input.value }),

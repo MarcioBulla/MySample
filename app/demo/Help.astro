@@ -1,0 +1,40 @@
+---
+interface Props {
+  lang: 'pt' | 'en' | 'es';
+}
+
+const { lang } = Astro.props;
+const help = {
+  pt: {
+    title: 'Como usar a demonstração',
+    create: 'Selecione Nova amostra, preencha a ficha e salve. Use a calculadora para editar reagentes e proporções e a rampa para ajustar tempos e temperaturas. Só as alterações salvas na ficha ficam neste navegador.',
+    scan: 'O scanner reconhece somente as etiquetas e amostras fictícias desta demonstração. Não use dados reais.',
+    lookup: 'A busca química remota está desativada nesta demonstração.',
+  },
+  en: {
+    title: 'Using the demo',
+    create: 'Choose New sample, complete the record and save. Use the calculator to edit reagents and ratios, and the ramp to adjust times and temperatures. Only changes saved in a record persist in this browser.',
+    scan: 'The scanner recognizes only fictional labels and samples included in this demo. Do not use real data.',
+    lookup: 'Remote chemical lookup is disabled in this demo.',
+  },
+  es: {
+    title: 'Cómo usar la demostración',
+    create: 'Elegí Nueva muestra, completá la ficha y guardala. Usá la calculadora para editar reactivos y proporciones, y la rampa para ajustar tiempos y temperaturas. Solo se conservan los cambios guardados en la ficha.',
+    scan: 'El escáner reconoce únicamente las etiquetas y muestras ficticias de esta demostración. No uses datos reales.',
+    lookup: 'La búsqueda química remota está desactivada en esta demostración.',
+  },
+}[lang];
+---
+
+<details class="demo-help">
+  <summary>{help.title}</summary>
+  <p>{help.create}</p>
+  <p>{help.scan}</p>
+  <p>{help.lookup}</p>
+</details>
+
+<style>
+  .demo-help { margin-block: 1rem; border: 1px solid var(--line); border-radius: .6rem; padding: .75rem 1rem; color: var(--ink); background: var(--surface, #192d40); }
+  .demo-help summary { cursor: pointer; font-weight: 700; }
+  .demo-help p { margin-block: .75rem 0; line-height: 1.55; }
+</style>
