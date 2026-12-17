@@ -11,7 +11,7 @@ const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
-  '.ttf': 'font/ttf', '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.woff2': 'font/woff2',
 };
 const publicPages = new Set(['/login']);
 const authActions = new Set(['setup', 'login', 'login-passkey-options', 'login-passkey', 'logout']);

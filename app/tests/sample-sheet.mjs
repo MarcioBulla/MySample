@@ -154,7 +154,11 @@ export async function checkSampleSheet(browser) {
         if (sample === long) assert.equal(await page.locator('[data-note-reader] table').count(), 1);
         if (sample === example) {
           assert.equal(
-            await page.locator('.portion-panels > .panel:has(.sample-portion)').first().locator('a[download]').count(),
+            await page
+              .locator('.portion-panels > .panel:has(.sample-portion)')
+              .first()
+              .locator('a[download]')
+              .count(),
             1,
           );
           assert.equal(
@@ -178,11 +182,13 @@ export async function checkSampleSheet(browser) {
           await page.locator('[data-note-reader] .sample-portion a').last().click();
           await page.locator('.sample-portion[data-current]').waitFor();
           assert.deepEqual(
-            await page.locator('[data-note-reader] .sample-portion[id]').evaluateAll((nodes) => nodes.map((n) => n.id)),
+            await page
+              .locator('[data-note-reader] .sample-portion[id]')
+              .evaluateAll((nodes) => nodes.map((n) => n.id)),
             originalIds,
           );
           assert.equal(
-            await page.locator('[data-original-id]').evaluate(a => a.href),
+            await page.locator('[data-original-id]').evaluate((a) => a.href),
             origin + '/samples/record?id=' + sample.uid,
           );
         }
@@ -202,6 +208,57 @@ export async function checkSampleSheet(browser) {
         if (process.env.SHEET_OUTPUT)
           await pdf.saveAs(join(process.env.SHEET_OUTPUT, sample.title.slice(0, 34) + '.pdf'));
       }
+      const { PDFDocument, rgb } = await import('pdf-lib');
+      const logoPdf = await PDFDocument.create();
+      for (const color of [rgb(0, 0, 1), rgb(0, 1, 0)])
+        logoPdf.addPage([200, 60]).drawRectangle({ width: 200, height: 60, color });
+      for (const [ext, mimeType, content] of [
+        [
+          'svg',
+          'image/svg+xml',
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><!--' +
+            ' '.repeat(1100000) +
+            '--><rect width="200" height="60" fill="green"/></svg>',
+        ],
+        ['pdf', 'application/pdf', await logoPdf.save()],
+        [
+          'eps',
+          'application/postscript',
+          `%!PS-Adobe-3.0 EPSF-3.0
+%%BoundingBox: 0 0 200 60
+1 0 0 setrgbcolor 0 0 200 60 rectfill
+showpage
+%%EOF`,
+        ],
+      ]) {
+        await page.goto(origin + '/settings/record-print');
+        const upload = async (buffer) => {
+          await page
+            .locator('[data-record-logo]:enabled')
+            .setInputFiles({ name: 'logo.' + ext, mimeType, buffer });
+          await page.locator('[data-record-print-settings]:not([aria-busy])').waitFor({ timeout: 50000 });
+        };
+        await upload(Buffer.from(content));
+        assert.equal(await page.locator('[data-logo-error]').isVisible(), false, ext);
+        await page.reload();
+        const preview = page.locator('[data-logo-preview]');
+        await preview.waitFor();
+        const saved = await preview.getAttribute('src');
+        await upload(Buffer.from('invalid'));
+        assert.ok(await page.locator('[data-logo-error]').isVisible());
+        assert.equal(await preview.getAttribute('src'), saved);
+        await page.goto(origin + '/samples/record?id=' + example.uid);
+        const download = page.waitForEvent('download');
+        await page.locator('[data-print-record]').click();
+        const exported = await download;
+        const result = await PDFDocument.load(await readFile(await exported.path()));
+        assert.ok(result.getPageCount() >= 2);
+        if (process.env.SHEET_OUTPUT)
+          await exported.saveAs(join(process.env.SHEET_OUTPUT, 'vector-' + ext + '.pdf'));
+      }
+      await page.goto(origin + '/settings/record-print');
+      await page.locator('[data-remove-logo]').click();
+      await page.locator('[data-logo-preview]').waitFor({ state: 'hidden' });
       assert.deepEqual(errors, []);
     } finally {
       await page.close();

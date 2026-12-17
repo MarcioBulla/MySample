@@ -1,7 +1,6 @@
 import { drawFurnaceRamp, type RampCopy } from './furnace-ramp';
 import { parseRamp } from '../server/furnace-ramp.mjs';
 import { encodeLabelUid } from './label-data-matrix';
-import { readRecordLogo } from './record-print-logo';
 import { calculateRecipeMass } from './recipe-scale.mjs';
 import { scientificBlocks } from '../server/scientific-blocks.mjs';
 
@@ -201,13 +200,6 @@ export function mountRecordPrint(
     url.searchParams.set('id', mainId);
     const header = document.createElement('header');
     header.className = 'sheet-header';
-    const logo = readRecordLogo();
-    if (logo) {
-      const image = new Image();
-      image.src = logo;
-      image.alt = '';
-      header.append(image);
-    }
     const address = addText(header, 'a', '') as HTMLAnchorElement;
     address.href = url.href;
     addText(address, 'strong', copy.sheetTitle);

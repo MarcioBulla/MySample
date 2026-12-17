@@ -1,3 +1,4 @@
+import { readRecordLogo } from './record-print-logo';
 // Loaded only on export. The reader DOM is the shared, inert representation of saved MDX.
 import pdfMake from 'pdfmake/build/pdfmake';
 import fonts from 'pdfmake/build/vfs_fonts';
@@ -126,8 +127,12 @@ export async function exportSheet(root: HTMLElement) {
   const main = root.querySelector<HTMLElement>('.sheet-main')!;
   const name = text(main.querySelector('h1')!);
   const address = root.querySelector<HTMLAnchorElement>('.sheet-header a')!;
-  const logo = root.querySelector<HTMLImageElement>('.sheet-header img');
-  const brand = logo && (await picture(logo));
+  const logo = await readRecordLogo();
+  const brand = logo?.svg
+    ? { svg: logo.svg, fit: [100, 45] }
+    : logo && !logo.vector
+      ? { image: logo.preview, fit: [100, 45] }
+      : null;
   const qr = symbol(root.querySelector('.sheet-header svg')!, 48);
   const dm = symbol(main.querySelector('.sheet-identity svg')!);
   const response = await fetch('/fonts/jetbrains-mono.ttf');
@@ -227,7 +232,7 @@ export async function exportSheet(root: HTMLElement) {
       stack: [
         {
           columns: [
-            ...(brand ? [{ image: brand, fit: [100, 45], width: 104 }] : []),
+            ...(brand ? [brand] : []),
             {
               width: '*',
               alignment: 'right',
@@ -272,11 +277,25 @@ export async function exportSheet(root: HTMLElement) {
     }),
     content: body,
   };
-  await new Promise<void>((resolve, reject) => {
-    try {
-      pdfMake.createPdf(doc, undefined, family, vfs).download(main.id + '.pdf', resolve);
-    } catch (error) {
-      reject(error);
-    }
-  });
+  const generated = pdfMake.createPdf(doc, undefined, family, vfs);
+  if (!logo?.vector) {
+    await new Promise<void>((resolve) => generated.download(main.id + '.pdf', resolve));
+    return;
+  }
+  const { PDFDocument } = await import('pdf-lib');
+  const documentBytes = await new Promise<Uint8Array>((resolve) => generated.getBuffer(resolve));
+  const pdf = await PDFDocument.load(documentBytes);
+  const [stamp] = await pdf.embedPdf(logo.vector, [0]);
+  const size = stamp.scale(Math.min(100 / stamp.width, 45 / stamp.height));
+  for (const page of pdf.getPages()) {
+    page.drawPage(stamp, { ...size, x: 42, y: page.getHeight() - 20 - size.height });
+  }
+  const url = URL.createObjectURL(
+    new Blob([await pdf.save({ useObjectStreams: false })], { type: 'application/pdf' }),
+  );
+  const download = document.createElement('a');
+  download.href = url;
+  download.download = main.id + '.pdf';
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
