@@ -550,6 +550,12 @@ export const componentMessages: Record<string, readonly [string, string]> = {
   "Não foi possível concluir a impressão.": ["Could not complete the print.", "No se pudo completar la impresión."],
 
   "Ficha da amostra": ["Sample record", "Ficha de la muestra"],
+  "Notas": ["Notes", "Notas"],
+  "Notas da amostra": ["Sample notes", "Notas de la muestra"],
+  "Abrir ficha da amostra": ["Open sample record", "Abrir ficha de la muestra"],
+  "Exportar PDF": ["Export PDF", "Exportar PDF"],
+  "Não foi possível exportar o PDF.": ["Could not export the PDF.", "No se pudo exportar el PDF."],
+  "Salve as alterações antes de imprimir.": ["Save your changes before printing.", "Guardá los cambios antes de imprimir."],
   "Título da amostra": ["Sample title", "Título de la muestra"],
   "Salvar ficha": ["Save record", "Guardar ficha"],
   "Ficha salva": ["Record saved", "Ficha guardada"],

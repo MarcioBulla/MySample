@@ -346,7 +346,7 @@ export function openSamples(directory) {
       const name = text(data.name, 160)?.trim();
       const tag = text(data.tag ?? '', 120);
       const lin = text(data.lin ?? '', 120);
-      if (!name || tag === null || lin === null || !Array.isArray(data.blocks) || data.blocks.length > 80) return 400;
+      if (!name || tag === null || lin === null || !Array.isArray(data.blocks)) return 400;
       const blocks = data.blocks.map(validateBlock);
       if (blocks.includes(null)) return 400;
       const id = randomUUID();
@@ -381,7 +381,7 @@ export function openSamples(directory) {
       if (group !== null && !groups.get(group)) return { status: 400 };
       const day = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : null;
       const ids = new Set();
-      const blocks = Array.isArray(data.blocks) && data.blocks.length <= 80 ? data.blocks.map(block => {
+      const blocks = Array.isArray(data.blocks) ? data.blocks.map(block => {
         const value = validateBlock(block);
         if (!value) return null;
         const id = block.id ?? randomUUID();

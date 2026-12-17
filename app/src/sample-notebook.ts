@@ -261,7 +261,6 @@ export function mountSampleNotebook() {
   const form = room.querySelector<HTMLFormElement>('[data-note-form]')!;
   const reader = room.querySelector<HTMLElement>('[data-note-reader]')!;
   const edit = document.querySelector<HTMLButtonElement>('[data-edit-record]')!;
-  const byline = document.querySelector<HTMLElement>('[data-record-byline]')!;
   const blocks = room.querySelector<HTMLElement>('[data-note-blocks]')!;
   const status = room.querySelector<HTMLElement>('[data-note-status]')!;
   const print = document.querySelector<HTMLElement>('[data-note-print]')!;
@@ -478,7 +477,6 @@ export function mountSampleNotebook() {
       const last = selected.at(-1)!;
       button('up').disabled = button('first').disabled = !first.previousElementSibling;
       button('down').disabled = button('last').disabled = !last.nextElementSibling;
-      button('duplicate').disabled = ordered().length + selected.length > 80;
       button('select').setAttribute('aria-pressed', String(chosen.has(frame)));
       const current = editors.get(frame)?.read();
       transform.open = false;
@@ -510,7 +508,6 @@ export function mountSampleNotebook() {
     move('last', () => blocks.lastElementChild, false);
     invoke('duplicate', () => {
       const selected = selectionFor(frame);
-      if (ordered().length + selected.length > 80) return;
       checkpoint();
       for (const item of selected) add({ ...editors.get(item)!.read(), id: undefined }, true, item);
     });
@@ -684,20 +681,8 @@ export function mountSampleNotebook() {
       parentLink.href = recordUrl(base, record.parent_uid);
       parentLink.textContent = record.parent_title ?? copy.source;
     }
-    const original = document.querySelector<HTMLAnchorElement>('[data-original-id]')!;
-    original.parentElement!.id = record.uid;
-    original.href = recordUrl(base, record.uid);
-    original.querySelector('code')!.textContent = record.uid;
-    original.hidden = false;
-    const metadata = document.querySelector<HTMLElement>('[data-record-meta]')!;
-    for (const [key, value] of Object.entries({ tag: record.tag, lin: record.lin, date: record.label_date })) {
-      const item = metadata.querySelector<HTMLElement>(`[data-record-${key}]`)!;
-      item.textContent = value;
-      item.parentElement!.hidden = !value;
-    }
-    metadata.hidden = false;
-    byline.textContent = record.author;
-    byline.hidden = !record.author;
+    printRecord.disabled = false;
+    document.querySelector<HTMLElement>('.sample-record-heading')!.hidden = true;
     form.hidden = true;
     reader.replaceChildren(buildReadView());
     reader.hidden = false;
@@ -758,6 +743,8 @@ export function mountSampleNotebook() {
       form.requestSubmit();
       return;
     }
+    document.querySelector<HTMLElement>('.sample-record-heading')!.hidden = false;
+    printRecord.disabled = true;
     reader.hidden = true;
     form.hidden = false;
     edit.textContent = edit.dataset.saveLabel!;
@@ -791,7 +778,6 @@ export function mountSampleNotebook() {
     if (uid) {
       const { sample: record } = await read(`${api}/${encodeURIComponent(uid)}`, { signal: bindings.signal });
       form.hidden = false;
-      printRecord.disabled = false;
       for (const key of ['tag', 'lin', 'label_date'] as const) field(key).value = record[key];
       record.blocks.forEach((block: Block) => add(block));
       emptyMenu.hidden = blocks.childElementCount > 0;
@@ -822,7 +808,6 @@ export function mountSampleNotebook() {
       form.hidden = false;
       edit.textContent = edit.dataset.saveLabel!;
       edit.hidden = false;
-      printRecord.disabled = false;
       if (initial.length) initial.forEach(block => add(block));
       else add({ type: 'text' });
     }

@@ -341,9 +341,9 @@ body:has(dialog[open]) { overflow: hidden; }
     --rose: light-dark(#a5295c, #ff96bd);
   }
   [data-module="flask"], [data-module="grid"], [data-block-kind="calculation"],
-  [data-add-block="calculation"], .reagent-grid, .sample-tag, [data-record-tag] { --tone: var(--mint); }
+  [data-add-block="calculation"], .reagent-grid, .sample-tag, .sheet-tag { --tone: var(--mint); }
   [data-module="layers"], [data-module="book"], [data-block-kind="code"],
-  [data-add-block="code"], .sample-lin, [data-record-lin], [data-note-list], [data-note-form] { --tone: var(--violet); }
+  [data-add-block="code"], .sample-lin, .sheet-lin, [data-note-list], [data-note-form] { --tone: var(--violet); }
   [data-module="folder"], [data-module="ramp-chart"], [data-furnace-tool],
   [data-block-kind="furnaceRamp"], [data-add-block="furnaceRamp"] { --tone: var(--orange); }
   [data-module="tag"], [data-add-block="portion"], [data-block-kind="portion"],
@@ -363,7 +363,7 @@ body:has(dialog[open]) { overflow: hidden; }
   [data-note-results] tr:nth-child(even) { background: color-mix(in srgb, var(--mint) 5%, var(--surface)); }
   [data-note-results] tr:hover { background: color-mix(in srgb, var(--mint) 13%, var(--surface)); }
   [data-note-results] tr a { color: var(--mint); font-weight: 650; }
-  :is(.sample-tag, .sample-lin, [data-record-tag], [data-record-lin]):not(:empty) {
+  :is(.sample-tag, .sample-lin, .sheet-tag, .sheet-lin):not(:empty) {
     color: var(--tone);
     font-weight: 600;
     overflow-wrap: anywhere;

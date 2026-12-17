@@ -118,6 +118,5 @@ export function parseSampleMdx(source) {
     ids.add(id);
   }
   flush();
-  if (blocks.length > 80) throw new Error('Sample MDX exceeds its block limit');
   return { metadata, blocks };
 }

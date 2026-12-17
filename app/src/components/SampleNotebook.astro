@@ -12,6 +12,11 @@ const blockIcons: Record<string, string> = {
   code: 'code', calculation: 'grid', furnaceRamp: 'ramp-chart', image: 'image', attachment: 'attachment',
 };
 const labels = {
+  sheetTitle: t('Ficha da amostra'), notes: t('Notas'), sampleNotes: t('Notas da amostra'),
+  linkedRecords: t('Registros relacionados'), origin: t('Amostra de origem'),
+  exportError: t('Não foi possível exportar o PDF.'),
+  saveBeforePrint: t('Salve as alterações antes de imprimir.'),
+  openRecord: t('Abrir ficha da amostra'), exportPdf: t('Exportar PDF'),
   move: t('Mover de grupo'), ungroup: t('Tirar do grupo'), archive: t('Arquivar ficha'), restore: t('Restaurar ficha'),
   archiveHint: t('Fichas arquivadas ficam ocultas e são excluídas definitivamente após 30 dias.'),
   moveHint: t('A mudança atualiza o prefixo do nome e preserva o conteúdo. O modelo do grupo de destino precisa ser compatível.'),
@@ -67,14 +72,14 @@ const labels = {
   </div>
 </section> : <>
   <header class="page-title">
-    <div class="sample-record-heading"><h1>{t('Ficha da amostra')}</h1><a data-original-id hidden><code></code></a><dl class="sample-record-meta" data-record-meta hidden><div><dt>TAG</dt><dd data-record-tag></dd></div><div><dt>LIN</dt><dd data-record-lin></dd></div><div><dt>{t('Data')}</dt><dd data-record-date></dd></div></dl><p class="muted" data-record-byline hidden></p></div>
+    <div class="sample-record-heading"><h1>{t('Ficha da amostra')}</h1></div>
     <div class="actions">
       <div data-note-print hidden><LabelWorkspace embedded/></div>
-      <button class="button" type="button" data-print-record disabled>{t('Imprimir ficha')}</button>
+      <button class="button" type="button" data-print-record disabled>{t('Exportar PDF')}</button>
       <button class="button primary" type="button" data-edit-record data-edit-label={t('Editar')} data-save-label={t('Salvar')} hidden>{t('Editar')}</button>
     </div>
   </header>
-  <div class="stack" data-sample-note data-print-title={t('Ficha da amostra')} data-copy={JSON.stringify(labels)} data-record-url={href('/samples/record')}>
+  <div class="stack" data-sample-note data-copy={JSON.stringify(labels)} data-record-url={href('/samples/record')}>
     <p data-note-status role="status"></p>
     <p data-note-parent hidden>{t('Ficha de origem')} <a></a></p>
     <div class="panel panel-body record-reader" data-note-reader hidden></div>
@@ -96,7 +101,7 @@ const labels = {
         <input type="file" data-note-attachment hidden/>
       </section>
     </form>
-    <p class="muted" data-note-print-hint>{t('Salve a ficha antes de imprimir.')}</p>
+    <p class="muted" data-note-print-hint>{labels.saveBeforePrint}</p>
     <template data-note-block-actions>
       <div class="note-block-actions">
         <button class="button icon-button note-block-handle" type="button" draggable="true" aria-label={t('Ações do bloco')} title={t('Ações do bloco')}>
