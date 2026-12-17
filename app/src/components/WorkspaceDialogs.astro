@@ -21,23 +21,30 @@ const { t, href } = getI18n(Astro.url.pathname);
     </div>
     <button class="button" type="button" data-camera data-start={t('Abrir câmera')} data-stop={t('Fechar câmera')}>{t('Abrir câmera')}</button>
     <label>{t('Imagem para leitura')}<input type="file" accept="image/*"/></label>
-    <label>{t('Código da amostra')}<input name="id" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="scan-options" placeholder={t('Nome ou ID da amostra ou porção')} autocapitalize="characters" autocomplete="off" spellcheck="false"/></label>
+    <label>{t('Buscar amostra ou porção')}<input name="id" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="scan-options" placeholder={t('ID, nome, TAG ou LIN')} autocapitalize="none" autocomplete="off" spellcheck="false"/></label>
     <div id="scan-options" hidden role="listbox" aria-label={t('Sugestões de amostras e porções')}></div>
+    <div data-scan-match hidden aria-live="polite"></div>
     <span role="status" aria-live="polite"></span>
     <div class="dialog-footer"><button class="button primary" type="submit">{t('Consultar')}</button></div>
   </form>
 </Dialog>
 <style>
+  [data-sample-results]:empty { display:none; }
+  [data-sample-results] :global(a) { display:grid; gap:.2rem; overflow-wrap:anywhere; }
+  [data-sample-results] :global(code) { font-size:.85rem; }
   #scan-options { max-height: min(15rem, 32dvh); overflow-y: auto; border: 1px solid var(--line); border-radius: .5rem; }
   #scan-options :global([role=option]) { display: grid; gap: .2rem; padding: .55rem .75rem; cursor: pointer; overflow-wrap: anywhere; }
   #scan-options :global([role=option]:is(:hover,[aria-selected=true])) { background: var(--accent-soft); color: var(--accent); }
-  #scan-options :global(code) { font-size: .85rem; }
+  [data-scan-match]:not([hidden]) { display: grid; gap: .3rem; padding: .65rem; background: var(--subtle); border-radius: .5rem; overflow-wrap: anywhere; }
+  [data-scan-match] :global(code), #scan-options :global(code) { font-size: .85rem; }
   [data-scanner], [data-scanner] label, [data-scanner] input { min-width: 0; max-width: 100%; }
   .scanner-preview { padding: .75rem; grid-template-columns: minmax(0, 1fr); }
   .scanner-preview :is(img,video) { width: 100%; max-height: 32dvh; object-fit: contain; }
   .scanner-preview :is(img,video)[hidden], .scanner-preview:has(:is(img,video):not([hidden])) :global(svg) { display:none; }
 </style>
 <script>
+  import { setupSampleSearch } from '../sample-search';
+  document.addEventListener('astro:page-load', setupSampleSearch);
   import { setupScanner } from '../scanner';
   document.addEventListener('astro:page-load', setupScanner);
 </script>
@@ -66,7 +73,8 @@ const { t, href } = getI18n(Astro.url.pathname);
   </form>
 </Dialog>
 <Dialog id="search" title={t('Busca global')} preview={false}>
-  <label>{t('Buscar no espaço de trabalho')}<input id="global-search" type="search" placeholder={t('Módulo, grupo ou amostra')} autofocus/></label>
+  <label>{t('Buscar no espaço de trabalho')}<input id="global-search" type="search" placeholder={t('ID, nome, TAG ou LIN')} autofocus/></label>
+  <ul class="search-results" data-sample-results={href('/samples/record')}></ul>
   <ul class="search-results">
     {[...sections.flatMap(section => Array.from(section.items)), [fixture.groupUrl, 'Test · grupo de demonstração', 'folder'], [fixture.sampleUrl, 'Sample01 · amostra de demonstração', 'flask']].map(([url, name, icon]) => <li data-search-item><a href={href(url)}><Icon name={icon} size={17}/>{t(name)}</a></li>)}
   </ul>

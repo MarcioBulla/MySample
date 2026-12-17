@@ -65,7 +65,7 @@ const labels = {
     </dialog>
     <p data-note-list-state role="status" hidden></p>
     <div class="table-scroll"><table><thead><tr>
-      {[['title', t('Nome da amostra')], ['tag', 'TAG'], ['lin', 'LIN'], ['author', t('Autor')], ['label_date', t('Data')]].map(([key, label]) => (
+      {[['title', t('Nome da amostra')], ['tag', 'TAG'], ['lin', 'LIN'], ['portions', t('Porções')], ['author', t('Autor')], ['label_date', t('Data')]].map(([key, label]) => (
         <th scope="col"><button type="button" data-sample-sort={key}>{label}<span aria-hidden="true"></span></button></th>
       ))}
       <th scope="col">ID</th><th scope="col" data-expiry hidden>{t('Exclusão prevista para')}</th><th scope="col">{t('Ações')}</th></tr></thead><tbody data-note-results></tbody></table></div>

@@ -276,6 +276,10 @@ showpage
       await page.locator('[data-remove-logo]').click();
       await page.locator('[data-logo-preview]').waitFor({ state: 'hidden' });
       await page.goto(origin + '/samples');
+      for (const [sample, total] of [[empty, 1], [example, 3], [many, 25]]) {
+        const row = page.locator('[data-note-results] tr').filter({hasText:sample.uid});
+        assert.equal(await row.locator('td').nth(3).innerText(), String(total));
+      }
       await page.locator('[data-dialog="scan"]').first().click();
       const code = page.locator('#scan input[name=id]');
       const options = page.locator('#scan-options [role=option]');
@@ -285,14 +289,35 @@ showpage
       await code.press('Enter');
       assert.equal(await code.inputValue(), example.uid);
       assert.equal(await options.count(), 0);
+      for (const query of ['saxs', 'lin001']) {
+        await code.fill(query);
+        await options.filter({ hasText: example.uid }).waitFor();
+      }
       await code.fill('stf50');
       const portion = options.filter({ hasText: 'SANS' });
-      const portionId = await portion.locator('code').innerText();
+      const portionId = await portion.getAttribute('data-id');
+      await code.fill('l01');
+      await portion.waitFor();
+      assert.ok((await portion.innerText()).includes('LIN L01'));
       await portion.click();
       assert.equal(await code.inputValue(), portionId);
       await page.locator('#scan button[type=submit]').click();
       await page.waitForURL(origin + '/samples/record?id=' + portionId);
       await page.locator('.sample-portion[data-current]').waitFor();
+      await page.locator('[data-dialog="search"]').first().click();
+      await page.locator('#global-search').fill('l01');
+      const result = page.locator('[data-sample-results] a').filter({ hasText: portionId });
+      assert.ok((await result.innerText()).includes('TAG SANS'));
+      assert.ok((await result.getAttribute('href')).endsWith('id=' + portionId));
+      await page.locator('#search .dialog-header button').click();
+      await page.locator('[data-dialog="scan"]').first().click();
+      const { default: qr } = await import('qrcode');
+      await page.locator('#scan input[type=file]').setInputFiles({
+        name:'portion.png', mimeType:'image/png', buffer:await qr.toBuffer(portionId),
+      });
+      const summary = page.locator('[data-scan-match]');
+      await summary.waitFor();
+      assert.match(await summary.innerText(), /TAG SANS · LIN L01/);
       assert.deepEqual(errors, []);
     } finally {
       await page.close();

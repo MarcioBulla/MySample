@@ -258,13 +258,6 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
           group.addEventListener('change', updateGroupSelection);
           updateGroupSelection();
         }
-        const search = document.querySelector<HTMLInputElement>('#global-search');
-        const searchItems = Array.from(document.querySelectorAll<HTMLElement>('[data-search-item]'));
-        search?.addEventListener('input', () => {
-          const query = search.value.trim().toLocaleLowerCase(root.lang);
-          searchItems.forEach(item => { item.hidden = !item.textContent?.toLocaleLowerCase(root.lang).includes(query); });
-          document.getElementById('search-empty')?.toggleAttribute('hidden', searchItems.some(item => !item.hidden));
-        });
         const filter = document.querySelector<HTMLInputElement>('[data-filter]');
         const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-filter-row]'));
         const updateFilter = () => {

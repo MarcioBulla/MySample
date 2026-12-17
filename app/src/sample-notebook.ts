@@ -11,7 +11,7 @@ type BlockType = keyof typeof scientificBlocks;
 type Block = { tag?: string; lin?: string; label_date?: string; portionUid?: string; id?: string; type: BlockType; value?: string; name?: string; extension?: string; downloadName?: string; rows?: Record<string, unknown>[]; batchScale?: number };
 type Sample = {
   delete_at: string | null;
-  portions?: { uid: string; name: string }[];
+  portions?: { uid: string; name: string; tag?: string; lin?: string }[];
   uid: string; code: string; title: string; tag: string; lin: string; author: string;
   label_date: string; updated_at: string; parent_uid: string | null; parent_title?: string; group_key: string | null;
   document_changed_externally?: boolean;
@@ -166,17 +166,18 @@ export function mountSampleNotebook() {
         }
       };
     };
-    type SortKey = 'title' | 'tag' | 'lin' | 'author' | 'label_date';
+    type SortKey = 'portions' | 'title' | 'tag' | 'lin' | 'author' | 'label_date';
     const collator = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: 'base' });
     let sortKey: SortKey | undefined;
     let direction = 1;
     const render = () => {
       const query = filter.value.trim().toLocaleLowerCase();
-      const items = samples.filter(sample => (!listing.dataset.group || sample.group_key === listing.dataset.group) && [...(sample.portions ?? []).flatMap(item => [item.uid, item.name]), sample.title, sample.code, sample.uid, sample.tag, sample.lin, sample.author, sample.label_date]
+      const items = samples.filter(sample => (!listing.dataset.group || sample.group_key === listing.dataset.group) && [...(sample.portions ?? []).flatMap(item => [item.uid, item.name, item.tag ?? '', item.lin ?? '']), sample.title, sample.code, sample.uid, sample.tag, sample.lin, sample.author, sample.label_date]
         .some(value => value.toLocaleLowerCase().includes(query)));
       if (sortKey) {
         const key = sortKey;
         items.sort((a, b) => {
+          if (key === 'portions') return direction * ((a.portions?.length ?? 0) - (b.portions?.length ?? 0));
           const left = a[key].trim();
           const right = b[key].trim();
           if (!left || !right) return Number(!left) - Number(!right);
@@ -198,6 +199,7 @@ export function mountSampleNotebook() {
           }
           cell.className = 'sample-identifier';
         }
+        row.insertCell().textContent = String(1 + (sample.portions?.length ?? 0));
         const author = row.insertCell();
         author.textContent = sample.author;
         const date = row.insertCell();
