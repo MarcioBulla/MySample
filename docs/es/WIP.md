@@ -46,6 +46,8 @@ Los prototipos anteriores de integración y de edición quedaron **abandonados**
 
 ## Editor científico
 
+- **Planificado** — Sugerir reformulaciones de las notas de muestras y porciones para que el autor las revise.
+- **Planificado** — Traducir fichas automáticamente y conservar el texto original y la notación científica.
 - **Implementado parcialmente** — La demostración genérica comienza con un área de texto vacía. El texto es temporal. La barra de formato y el diálogo de sección reutilizable muestran la interfaz prevista.
 - **Placeholder de interfaz** — Acciones de la barra de herramientas para títulos, formato, tablas, ecuaciones, figuras, código y referencias. Los controles para adjuntar contenido científico y reutilizarlo no tienen una función para guardar ni subir archivos.
 - **Planificado** — Texto enriquecido, compatibilidad con Markdown o exportación, formato funcional, tablas, ecuaciones matemáticas, fórmulas químicas, imágenes, figuras científicas, bloques de código, referencias y citas, enlaces internos, adjuntos científicos, bloques reutilizables, componentes científicos integrados, guardado automático y revisiones.
@@ -59,7 +61,7 @@ Los prototipos anteriores de integración y de edición quedaron **abandonados**
 
 - **Implementado parcialmente** — La calculadora de reactivos analiza fórmulas químicas para obtener la masa molar. La modificación manual de la masa molar y el ajuste porcentual del lote calculan la masa del reactivo según la proporción estequiométrica y la pureza, sobre una base de 1 mol con pureza del 100 %. Los resultados no se guardan y no se pueden guardar planillas.
 - **Planificado** — Ampliar los cálculos con unidades científicas y una evaluación más general de fórmulas, reutilizar la planilla de la Calculadora en plantillas de fichas de muestra.
-- **Implementado, falta validar** — Validar la detección, el firmware, los errores de transporte, el ajuste y la alineación de impresión en una NIIMBOT D11-H física.
+- **Implementado, falta validar** — La etiqueta impresa se ajustó al tubo Eppendorf de 1,5 mL. Validar otros tamaños, alineación, detección, firmware y errores de transporte en la NIIMBOT D11-H.
 - **Placeholder de interfaz** — Escanear abre el diálogo de cámara/archivo/UID. Los controles de cámara y archivo están desactivados y la consulta del UID no tiene backend.
 - **Placeholder de interfaz** — Pantallas de caracterización, muestras derivadas y archivos científicos. La creación, la validación de relaciones y el acceso a archivos dependen de la persistencia científica.
 

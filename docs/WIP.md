@@ -46,6 +46,8 @@ Prior integration and editorial prototypes are **abandoned**. The two environmen
 
 ## Scientific editor
 
+- **Planned** — Suggest rewrites for sample and portion notes for author review.
+- **Planned** — Translate records automatically while preserving source text and scientific notation.
 - **Partially implemented** — The generic demonstration starts with an empty text area. Text is temporary. The formatting toolbar and reusable-section dialog illustrate the intended interface.
 - **Interface placeholder** — Toolbar actions for headings, formatting, tables, equations, figures, code and references. Scientific attachment and reusable content controls have no save or upload path.
 - **Planned** — Rich text, Markdown support or export, working formatting, tables, mathematical equations, chemical formulas, images, scientific figures, code blocks, references and citations, internal links, scientific attachments, reusable blocks, embedded scientific components, autosave and revisions.
@@ -59,7 +61,7 @@ Prior integration and editorial prototypes are **abandoned**. The two environmen
 
 - **Partially implemented** — The reagent calculator parses chemical formulas for molar mass. Manual molar-mass overrides and batch scaling calculate reagent mass from stoichiometric ratios and purity on a 1 mol, 100% purity basis. Results are not persisted and worksheets cannot be saved.
 - **Planned** — Extend calculations with scientific units and broader formula evaluation, reuse the calculator worksheet in sample record templates.
-- **Implemented with validation pending** — Verify discovery, firmware, transport errors, fit and print alignment on a physical NIIMBOT D11-H.
+- **Implemented with validation pending** — The printed label fit a 1.5 mL Eppendorf tube. Verify other sizes, alignment, discovery, firmware and transport errors on the NIIMBOT D11-H.
 - **Interface placeholder** — Scan opens the camera/file/UID dialog. Camera and file controls are disabled and UID lookup has no backend.
 - **Interface placeholder** — Characterization, derived-sample and scientific file screens. Creation, relationship validation and file access require scientific persistence.
 

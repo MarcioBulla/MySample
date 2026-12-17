@@ -2,13 +2,17 @@
 
 MySample is a standalone Astro application for scientific records. **Input** is the authenticated workspace for organizing records. **Output** provides printable scientific sheets for saved records and their portions. Both belong to the same application and Node server. External browser access will use HTTPS through the existing reverse proxy, which forwards to the Node HTTP listener on loopback.
 
+[Try the interactive demo](https://marciobulla.github.io/MySample/en/) · [Download the sample sheet (PDF)](docs/examples/TEST-DEMO-001.pdf)
+
+Explore two fictional mixed oxide batches with filled synthesis worksheets, furnace ramps and separate inspection and archive notes. Choose **Edit**, **Save**, then **Export PDF**. The demo keeps edits in memory until navigation or reload. QR links open the original example. Chemical lookup is disabled.
+
 ## ✨ Features
 
 - 🌐 Responsive interface with pt-BR, English and es-AR routes, themes, keyboard-accessible dialogs and contextual Help. Theme colors and date/time preferences are stored per browser. The sidebar opens by default on wide screens. Use the arrow below the logo to toggle it. It collapses at 1100 px and switches to a drawer at 800 px.
 - 🔐 First-administrator setup, SQLite-backed sessions and protected workspace routes. Sign in with username and passkey without a password, or username and password; the password route also requires TOTP when TOTP is enrolled. Before enrolling a factor, username and password are sufficient. WebAuthn requires HTTPS or localhost.
 - 🧪 Scientific sample metadata is indexed in SQLite and each record document is persisted as MDX. Printable sheets include an optional browser-stored logo and an authenticated link to the record. PDF validation covered test records with 0, 2 and 24 portions, logo and long-title layout; generated vector codes were digitally decoded at 300 dpi. The reagent calculator prioritizes a bundled, versioned catalog, then cross-references PubChem and NCI/CADD for name or formula lookups. SQLite persists resolved reagent data and lookup caches. Suggestions are applied only after selection; a formula match alone provides composition evidence, not chemical identity. Manual molar-mass overrides and batch scaling calculate mass from stoichiometry and purity on a 1 mol, 100% purity basis. Calculated masses and calculator worksheets are not saved. Label previews, UID-only Data Matrix and PDF export are also available.
 - 📷 Scanner uses ZXing-C++ WebAssembly to read photographed Data Matrix labels, QR record links, pasted images, image uploads and manual IDs. Manual lookup suggests samples and portions by ID, name, TAG or LIN. The global search uses RapidFuzz for typo-tolerant name, TAG and LIN matching. Selecting **Look up** opens the record or portion. Camera access requires HTTPS or localhost. Phone camera hardware still needs validation.
-- 🖨️ Bluetooth printing code for the NIIMBOT D11-H, pending validation on a physical printer.
+- 🖨️ NIIMBOT D11-H label printing. The printed demo label fit a 1.5 mL Eppendorf tube and its Data Matrix was readable from a phone photo.
 - 📦 Local rootless Podman Quadlet package and [signed GitHub releases](https://github.com/MarcioBulla/MySample/releases/latest).
 
 See [Features](docs/FEATURES.md) for the full inventory and [Work in progress](docs/WIP.md) for detailed implementation gaps. Both documents are also available in [Brazilian Portuguese](docs/pt-BR/FEATURES.md) and [Argentine Spanish](docs/es/FEATURES.md), with corresponding [pt-BR WIP](docs/pt-BR/WIP.md) and [es-AR WIP](docs/es/WIP.md) lists. Read the [architecture](docs/ARCHITECTURE.md), [development roadmap](docs/ROADMAP.md) and [verification evidence](docs/TESTING.md) for system boundaries and audit limits.
@@ -26,8 +30,10 @@ Portions use their existing IDs and keep their own notes until the next portion.
 1. 🔐 Add multi-user account management and backend-enforced roles: administrators can add sample records, while regular users can only view records they are authorized to access.
 2. 💾 Expand persistence to scientific files, templates, revisions and richer record data.
 3. 🔎 Validate camera scanning on physical phones and complete publication of authorized records and downloads.
-4. 🖨️ Validate discovery, transport, fit and print alignment on a physical NIIMBOT D11-H.
+4. 🖨️ Check Bluetooth discovery and transport across browsers and verify alignment on other label sizes.
 5. 🚀 Verify update, backup and recovery on the intended host, then complete the ColdLab deployment and HTTPS routing after approval.
+6. ✍️ Suggest rewrites for sample and portion notes for the author to review.
+7. 🌐 Automatically translate scientific records into the reader’s language while preserving the original text and scientific notation.
 
 ## 🏗️ Architecture
 
@@ -36,7 +42,7 @@ flowchart LR
   subgraph Clients["Client devices"]
     direction TB
     Browser(["Browser"])
-    Printer(["NIIMBOT D11-H<br/>Bluetooth printer<br/>physical validation pending"])
+    Printer(["NIIMBOT D11-H<br/>Bluetooth printer<br/>1.5 mL fit verified"])
     Browser <-->|"Web Bluetooth"| Printer
   end
 
@@ -104,6 +110,10 @@ Captured in Chromium using the English interface and a temporary account. The sc
 | ![Global search](docs/screenshots/0.3.0/find.png) | ![Data Matrix scanner result](docs/screenshots/0.3.0/scan.png) |
 | **Furnace ramp** | **Label simulation** |
 | ![Furnace ramp](docs/screenshots/0.3.0/thermal-chart.png) | ![Label simulation](docs/screenshots/0.3.0/labels.png) |
+
+**Synthesis calculator**
+
+![Synthesis calculator](docs/screenshots/0.3.0/calculator.png)
 | **General settings** | **Account and security** |
 | ![General settings](docs/screenshots/0.3.0/preferences.png) | ![Account and security](docs/screenshots/0.3.0/account.png) |
 
@@ -138,7 +148,7 @@ cd ..
 python3 -B -m unittest discover -s scripts
 ```
 
-The Astro build generates 120 localized pages. Run the browser suite above to check saved sample sheets and the other application workflows. The Quadlet definitions passed a generator dry run. The local Podman service returns HTTP 200 for sign-in; the v0.1.0 manifest signature verified against the tracked public key. In the local container, PUG REST returned data for Titanium isopropoxide and CID 16211566 for formula `FeH18N3O18`. NCI/CADD timed out from the host and container; provider integration and fallback behavior are covered by fixture-based tests, but live NCI/CADD egress remains unverified. Physical printer output, live update rollback recovery and ColdLab deployment remain untested. See [Testing](docs/TESTING.md) for details.
+The Astro build generates 120 localized pages. Run the browser suite above to check saved sample sheets and the other application workflows. The Quadlet definitions passed a generator dry run. The local Podman service returns HTTP 200 for sign-in; the v0.1.0 manifest signature verified against the tracked public key. In the local container, PUG REST returned data for Titanium isopropoxide and CID 16211566 for formula `FeH18N3O18`. NCI/CADD timed out from the host and container; provider integration and fallback behavior are covered by fixture-based tests, but live NCI/CADD egress remains unverified. Other label sizes, live update rollback recovery and ColdLab deployment remain untested. See [Testing](docs/TESTING.md) for details.
 
 ## 🏷️ Release
 

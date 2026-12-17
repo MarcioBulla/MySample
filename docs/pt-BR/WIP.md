@@ -46,6 +46,8 @@ Os protótipos de integração e editoriais anteriores estão **abandonados**. O
 
 ## Editor científico
 
+- **Planejado** — Sugerir reescritas das notas das amostras e porções para revisão do autor.
+- **Planejado** — Traduzir fichas automaticamente, preservando o texto original e a notação científica.
 - **Parcialmente implementado** — A demonstração genérica começa com uma área de texto vazia. O texto é temporário. A barra de formatação e o diálogo de seção reutilizável ilustram a interface prevista.
 - **Placeholder de interface** — Ações da barra de ferramentas para títulos, formatação, tabelas, equações, figuras, código e referências. Os controles de anexos científicos e conteúdo reutilizável não têm fluxo para salvar ou enviar arquivos.
 - **Planejado** — Texto formatado, suporte a Markdown ou exportação, formatação funcional, tabelas, equações matemáticas, fórmulas químicas, imagens, figuras científicas, blocos de código, referências e citações, links internos, anexos científicos, blocos reutilizáveis, componentes científicos incorporados, salvamento automático e revisões.
@@ -59,7 +61,7 @@ Os protótipos de integração e editoriais anteriores estão **abandonados**. O
 
 - **Parcialmente implementado** — A calculadora de reagentes analisa fórmulas químicas para obter a massa molar. A substituição manual da massa molar e o ajuste percentual do lote calculam a massa do reagente pela proporção estequiométrica e pela pureza, com base em 1 mol com pureza de 100%. Os resultados não são persistidos e não é possível salvar planilhas.
 - **Planejado** — Ampliar os cálculos com unidades científicas e avaliação mais abrangente de fórmulas, reaproveitar a planilha da Calculadora em modelos de fichas de amostra.
-- **Implementado, validação pendente** — Validar descoberta, firmware, erros de transporte, ajuste e alinhamento de impressão em uma NIIMBOT D11-H física.
+- **Implementado, validação pendente** — A etiqueta impressa se ajustou ao tubo Eppendorf de 1,5 mL. Validar outros tamanhos, alinhamento, descoberta, firmware e erros de transporte na NIIMBOT D11-H.
 - **Placeholder de interface** — A opção Escanear abre o diálogo de câmera/arquivo/UID. Os controles de câmera e arquivo estão desativados e a consulta de UID não tem backend.
 - **Placeholder de interface** — Telas de caracterização, amostras derivadas e arquivos científicos. A criação, a validação de relações e o acesso a arquivos dependem da persistência científica.
 
