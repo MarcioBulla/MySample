@@ -1,3 +1,5 @@
+import readerUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
+
 function sampleId(value: string) {
   let code = value.trim();
   try {
@@ -11,16 +13,15 @@ function sampleId(value: string) {
   return /^[0-9A-HJKMNP-TV-Z]{16}$/i.test(code) ? code.toUpperCase() : '';
 }
 
+// Keep the reader on this origin and reuse the module across scans.
+const readerOverrides = { locateFile: () => readerUrl };
+
 async function decoder() {
-  const { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatReader, RGBLuminanceSource } =
-    await import('@zxing/library');
-  const reader = new MultiFormatReader();
-  reader.setHints(
-    new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.DATA_MATRIX, BarcodeFormat.QR_CODE]]]),
-  );
+  const { prepareZXingModule, readBarcodes } = await import('zxing-wasm/reader');
+  prepareZXingModule({ overrides: readerOverrides });
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  return (source: HTMLImageElement | HTMLVideoElement) => {
+  return async (source: HTMLImageElement | HTMLVideoElement) => {
     const w = source instanceof HTMLImageElement ? source.naturalWidth : source.videoWidth;
     const h = source instanceof HTMLImageElement ? source.naturalHeight : source.videoHeight;
     if (!w || !h) return '';
@@ -30,20 +31,14 @@ async function decoder() {
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(source, 0, 0, width, height);
-    const pixels = ctx.getImageData(0, 0, width, height).data;
-    const gray = new Uint8ClampedArray(width * height);
-    for (let i = 0; i < gray.length; i++) {
-      const j = i * 4;
-      gray[i] = (pixels[j] + 2 * pixels[j + 1] + pixels[j + 2]) >> 2;
-    }
-    const bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(gray, width, height)));
-    try {
-      return sampleId(reader.decodeWithState(bitmap).getText());
-    } catch {
-      return '';
-    } finally {
-      reader.reset();
-    }
+    const results = await readBarcodes(ctx.getImageData(0, 0, width, height), {
+      formats: ['DataMatrix', 'QRCode'],
+      tryHarder: true,
+      tryRotate: true,
+      tryDownscale: true,
+    });
+    const ids = new Set(results.map(result => sampleId(result.text)).filter(Boolean));
+    return ids.size === 1 ? [...ids][0] : '';
   };
 }
 
@@ -92,7 +87,8 @@ export function setupScanner() {
       const [read] = await Promise.all([decoder(), image.decode()]);
       if (run !== generation) return;
       image.hidden = false;
-      accept(read(image));
+      const id = await read(image);
+      if (run === generation) accept(id);
     } catch {
       if (run === generation) accept('');
     }
@@ -127,15 +123,21 @@ export function setupScanner() {
       stream = media;
       video.srcObject = media;
       const [read] = await Promise.all([decoder(), video.play()]);
-      const frame = () => {
+      const frame = async () => {
         if (run !== generation) return;
-        const id = read(video);
+        const id = await read(video);
+        if (run !== generation) return;
         if (id) {
           stop();
           accept(id);
-        } else timer = window.setTimeout(frame, 240);
+        } else timer = window.setTimeout(() => frame().catch(failed), 240);
       };
-      frame();
+      const failed = () => {
+        if (run !== generation) return;
+        stop();
+        status.textContent = copy.invalid!;
+      };
+      await frame().catch(failed);
     } catch {
       if (run === generation) {
         stop();

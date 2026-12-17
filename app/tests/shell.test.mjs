@@ -826,12 +826,18 @@ test('mobile scanner reads camera, pasted Data Matrix and uploaded QR, then open
   assert.ok(await page.locator('#scan[open]').count());
   await page.evaluate(async modules=>{
     const canvas=document.createElement('canvas');
-    canvas.width=canvas.height=(modules.length+6)*10;
+    // A small, off-center label in a portrait frame, as in a phone photograph.
+    canvas.width=720;
+    canvas.height=1280;
     const ctx=canvas.getContext('2d');
     function draw(){
       ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.save();
+      ctx.translate(450, 750);
+      ctx.rotate(0.055);
       ctx.fillStyle='black';
-      modules.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect((x+3)*10,(y+3)*10,10,10);}));
+      modules.forEach((row,y)=>row.forEach((dark,x)=>{if(dark)ctx.fillRect(x*8,y*8,8,8);}));
+      ctx.restore();
     }
     draw();
     const transfer=new DataTransfer();
