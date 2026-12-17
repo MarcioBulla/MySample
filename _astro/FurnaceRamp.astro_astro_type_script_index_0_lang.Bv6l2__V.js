@@ -1,0 +1,1 @@
+import{n as e}from"./furnace-ramp.CtKQVDnw.js";document.addEventListener(`astro:page-load`,()=>{let t=document.querySelector(`[data-furnace-tool]`);t&&!t.childElementCount&&e(t,JSON.parse(t.dataset.copy))});

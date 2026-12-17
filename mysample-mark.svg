@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="460"
+   height="460"
+   viewBox="0 0 460 460"
+   role="img"
+   aria-labelledby="title description"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="MyLogo_clean.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.85"
+     inkscape:cx="230.27027"
+     inkscape:cy="294.86486"
+     inkscape:window-width="1902"
+     inkscape:window-height="1042"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg1" />
+  <title
+     id="title">Logo M carmesim</title>
+  <desc
+     id="description">Letra M composta por quatro trapézios carmesim sobre um quadrado azul-marinho de cantos arredondados.</desc>
+  <polygon
+     id="left-leg"
+     points="172,207 172,306 109,356 109,114 "
+     fill="#1677aa"
+     transform="matrix(1.5673442,0,0,1.5673442,-130.48917,-133.32589)" />
+  <polygon
+     id="right-leg"
+     points="351,356 288,306 288,207 351,114 "
+     fill="#4299cb"
+     transform="matrix(1.5673442,0,0,1.5673442,-130.48917,-133.32589)" />
+  <polygon
+     id="left-diagonal"
+     points="173,114 230,207 198,250 109,114 "
+     fill="#258ec6"
+     transform="matrix(1.5673442,0,0,1.5673442,-130.48917,-133.32589)" />
+  <polygon
+     id="right-diagonal"
+     points="351,114 230,299 198,250 287,114 "
+     fill="#329ed3"
+     transform="matrix(1.5673442,0,0,1.5673442,-130.48917,-133.32589)" />
+</svg>
