@@ -11,7 +11,8 @@ import PubChemSettings from './PubChemSettings.astro';
 import UpdateSettings from './UpdateSettings.astro';
 import AppearancePreferences from './AppearancePreferences.astro';
 import AccountSecurity from './AccountSecurity.astro';
-const { section = 'general', renderDialogs = false } = Astro.props;
+const { section: requestedSection = 'general', renderDialogs = false } = Astro.props;
+const section = requestedSection === 'record-print' ? 'general' : requestedSection;
 const active = settings.find(([slug]) => slug === section) ?? settings[0];
 const descriptions: Record<string, string> = {
   Perfil: 'Nome, identificação e preferências da conta.',
@@ -30,9 +31,9 @@ const { t, href } = getI18n(Astro.url.pathname);
   <PageTitle title={t('Configurações')} description={t('Preferências, conta e opções do laboratório.')}
     helpHref={section === 'account' ? href('/guide/account-security') : undefined}
     helpLabel={section === 'account' ? t('Segurança da conta') : undefined}/>
-  <nav class="subnav" aria-label={t('Categorias de configuração')}>{settings.filter(([slug]) => slug !== 'labels' && slug !== 'pubchem').map(([slug, label]) => <a href={href(slug === 'general' ? '/settings' : `/settings/${slug}`)} aria-current={slug === section ? 'page' : undefined}>{t(label)}</a>)}</nav>
+  <nav class="subnav" aria-label={t('Categorias de configuração')}>{settings.filter(([slug]) => slug !== 'labels' && slug !== 'pubchem' && slug !== 'record-print').map(([slug, label]) => <a href={href(slug === 'general' ? '/settings' : `/settings/${slug}`)} aria-current={slug === section ? 'page' : undefined}>{t(label)}</a>)}</nav>
   <div class:list={["settings-grid", { "settings-flow": section === "general" }]}>
-  {section === 'record-print' ? <RecordPrintSettings/> : section === 'account' ? <AccountSecurity/> : section === 'labels' ? <LabelSettings/> : section === 'updates' ? <UpdateSettings/> : section === 'pubchem' ? <PubChemSettings/> : active[2].length > 0 && <section class="panel settings-options">
+  {section === 'account' ? <AccountSecurity/> : section === 'labels' ? <LabelSettings/> : section === 'updates' ? <UpdateSettings/> : section === 'pubchem' ? <PubChemSettings/> : active[2].length > 0 && <section class="panel settings-options">
     <header class="panel-header"><h2>{t(active[1])}</h2></header>
     <div class="table-scroll"><table><thead><tr><th scope="col">{t('Opção')}</th><th scope="col">{t('Descrição')}</th><th scope="col">{t('Ação')}</th></tr></thead><tbody>
       {active[2].map((entry, index) => <tr><th scope="row">{t(entry)}</th><td>{t(descriptions[entry])}</td><td><div class="actions"><Status/><Action dialog={`setting-${index}`}>{t('Abrir')}</Action></div></td></tr>)}
@@ -44,6 +45,7 @@ const { t, href } = getI18n(Astro.url.pathname);
   </section>}
   {section === 'general' && <><AppearancePreferences/>
     <LabelSettings/>
-    <PubChemSettings/></>}
+    <PubChemSettings/>
+    <RecordPrintSettings/></>}
   </div>
 </>}

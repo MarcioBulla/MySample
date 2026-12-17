@@ -231,7 +231,9 @@ showpage
 %%EOF`,
         ],
       ]) {
-        await page.goto(origin + '/settings/record-print');
+        await page.goto(origin + '/settings');
+        assert.equal(await page.locator('.settings-flow [data-record-print-settings]').count(), 1);
+        assert.equal(await page.locator('.subnav a[href*="record-print"]').count(), 0);
         const upload = async (buffer) => {
           await page
             .locator('[data-record-logo]:enabled')

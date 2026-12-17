@@ -14,7 +14,7 @@ See [Features](docs/FEATURES.md) for the full inventory and [Work in progress](d
 
 ### Sample sheets
 
-Open a saved record and select **Export PDF**. Select a PNG, JPEG, SVG, EPS or PDF logo in **Settings → Record printing**. MySample processes and stores the logo in this browser. For a PDF logo, the first page appears in every sheet header. Browser storage and available memory determine the practical size limit. Every A4 page repeats the instance address, a clickable QR link to the main record, the main Data Matrix and the page count. Open the application through its shared HTTPS address before exporting a document intended for other devices. The QR uses the current browser origin and locale. Opening it requires a valid session.
+Open a saved record and select **Export PDF**. Select a PNG, JPEG, SVG, EPS or PDF logo in **Settings → General → Record printing**. MySample processes and stores the logo in this browser. For a PDF logo, the first page appears in every sheet header. Browser storage and available memory determine the practical size limit. Every A4 page repeats the instance address, a clickable QR link to the main record, the main Data Matrix and the page count. Open the application through its shared HTTPS address before exporting a document intended for other devices. The QR uses the current browser origin and locale. Opening it requires a valid session.
 
 PDF and EPS logo conversion uses [GhostPDL WebAssembly](https://github.com/okathira/ghostpdl-wasm) (AGPL-3.0-or-later). SVGs with text, embedded images, stylesheets or filters use a browser-rendered image in the exported document.
 
