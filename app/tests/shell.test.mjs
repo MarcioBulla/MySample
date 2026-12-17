@@ -795,9 +795,13 @@ test('localized static routes set the document language and preserve the current
     const sidebar = page.locator('.sidebar nav');
     assert.deepEqual(await sidebar.locator('.nav-section > p').allTextContents(), [workspace, tools]);
     assert.ok(await sidebar.locator('.nav-section').first().getByRole('link', { name: guide, exact: true }).isVisible());
-    for (const path of ['/catalog', '/settings']) {
-      assert.equal(await sidebar.locator(`a[href="${prefix}${path}"]`).count(), 0);
-    }
+    assert.equal(await sidebar.locator(`a[href="${prefix}/catalog"]`).count(), 0);
+    const shortcut = sidebar.getByRole('link', { name: settings, exact: true });
+    assert.equal(await shortcut.getAttribute('href'), prefix + '/settings');
+    await shortcut.click();
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === prefix + '/settings');
+    assert.equal(await shortcut.getAttribute('aria-current'), 'page');
+    await visit(page, prefix + '/');
     await page.locator('.user-menu summary').click();
     await page.locator('.user-menu').getByRole('link', { name: settings, exact: true }).click();
     await page.waitForURL(url => url.pathname.replace(/\/$/, '') === prefix + '/settings');

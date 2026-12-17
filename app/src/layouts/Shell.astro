@@ -55,6 +55,13 @@ const themeOptions = [['system', t('Sistema')], ['light', t('Claro')], ['dark', 
             return <a href={localizedHref} data-module={icon} class:list={[{ active }]} aria-current={unprefixedPath === target ? 'page' : active ? 'location' : undefined} aria-label={t(label)} title={t(label)}><Icon name={icon} size={18}/><span>{t(label)}</span></a>;
           })}
         </div>)}
+        <div class="nav-section">
+          <a href={href('/settings')} data-module="settings" title={t('Configurações')} aria-label={t('Configurações')}
+             class:list={[{ active: unprefixedPath.startsWith('/settings') }]}
+             aria-current={unprefixedPath === '/settings' ? 'page' : unprefixedPath.startsWith('/settings/') ? 'location' : undefined}>
+            <Icon name="settings" size={18}/><span>{t('Configurações')}</span>
+          </a>
+        </div>
       </nav>
       <div class="sidebar-footer"><a class="repository-link" href="https://github.com/MarcioBulla/MySample" target="_blank" rel="noopener noreferrer" aria-label={t('Repositório do MySample no GitHub')} title={t('Repositório do MySample no GitHub')}><Icon name="github" size={17}/><span>{t('Repositório no GitHub')}</span></a></div>
     </aside>}
