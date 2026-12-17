@@ -8,6 +8,7 @@ const { t, href } = getI18n(Astro.url.pathname);
 ---
 <Dialog id="scan" title={t('Escanear amostra')} preview={false}>
   <form class="fields" data-scanner action={href('/samples/record')} method="get"
+    data-empty={t('Nenhuma sugestão encontrada.')}
     data-invalid={t('Nenhum código de amostra válido encontrado.')}
     data-denied={t('Não foi possível abrir a câmera. Use HTTPS ou selecione uma imagem.')}
     data-reading={t('Lendo imagem…')}
@@ -20,12 +21,17 @@ const { t, href } = getI18n(Astro.url.pathname);
     </div>
     <button class="button" type="button" data-camera data-start={t('Abrir câmera')} data-stop={t('Fechar câmera')}>{t('Abrir câmera')}</button>
     <label>{t('Imagem para leitura')}<input type="file" accept="image/*"/></label>
-    <label>{t('Código da amostra')}<input name="id" required placeholder={t('16 caracteres Crockford Base32')} autocapitalize="characters" autocomplete="off" spellcheck="false"/></label>
+    <label>{t('Código da amostra')}<input name="id" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="scan-options" placeholder={t('Nome ou ID da amostra ou porção')} autocapitalize="characters" autocomplete="off" spellcheck="false"/></label>
+    <div id="scan-options" hidden role="listbox" aria-label={t('Sugestões de amostras e porções')}></div>
     <span role="status" aria-live="polite"></span>
     <div class="dialog-footer"><button class="button primary" type="submit">{t('Consultar')}</button></div>
   </form>
 </Dialog>
 <style>
+  #scan-options { max-height: min(15rem, 32dvh); overflow-y: auto; border: 1px solid var(--line); border-radius: .5rem; }
+  #scan-options :global([role=option]) { display: grid; gap: .2rem; padding: .55rem .75rem; cursor: pointer; overflow-wrap: anywhere; }
+  #scan-options :global([role=option]:is(:hover,[aria-selected=true])) { background: var(--accent-soft); color: var(--accent); }
+  #scan-options :global(code) { font-size: .85rem; }
   [data-scanner], [data-scanner] label, [data-scanner] input { min-width: 0; max-width: 100%; }
   .scanner-preview { padding: .75rem; grid-template-columns: minmax(0, 1fr); }
   .scanner-preview :is(img,video) { width: 100%; max-height: 32dvh; object-fit: contain; }

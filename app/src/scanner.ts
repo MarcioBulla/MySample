@@ -37,9 +37,22 @@ async function decoder() {
       tryRotate: true,
       tryDownscale: true,
     });
-    const ids = new Set(results.map(result => sampleId(result.text)).filter(Boolean));
+    const ids = new Set(results.map((result) => sampleId(result.text)).filter(Boolean));
     return ids.size === 1 ? [...ids][0] : '';
   };
+}
+
+type Match = { uid: string; name: string };
+type Sample = { uid: string; title: string; portions?: Match[] };
+
+async function sampleIndex(): Promise<Match[]> {
+  const response = await fetch('/api/samples', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Sample lookup unavailable');
+  const { samples }: { samples: Sample[] } = await response.json();
+  return samples.flatMap(({ uid, title, portions }) => [
+    { uid, name: title },
+    ...(portions ?? []).map((part) => ({ uid: part.uid, name: title + ' · ' + part.name })),
+  ]);
 }
 
 export function setupScanner() {
@@ -58,9 +71,20 @@ export function setupScanner() {
     timer = 0,
     url = '';
   let stream: MediaStream | undefined;
-  function stop() {
-    generation++;
+  const list = form.querySelector<HTMLElement>('#scan-options')!;
+  let index: Promise<Match[]> | undefined;
+  let selected = -1;
+  function dismiss() {
     clearTimeout(timer);
+    selected = -1;
+    list.replaceChildren();
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+  function stop() {
+    dismiss();
+    generation++;
     stream?.getTracks().forEach((track) => track.stop());
     stream = undefined;
     video.srcObject = null;
@@ -145,7 +169,66 @@ export function setupScanner() {
       }
     }
   };
-  input.oninput = stop;
+  function choose(option: Element) {
+    const id = option.getAttribute('data-id')!;
+    stop();
+    accept(id);
+    input.focus();
+  }
+  input.oninput = () => {
+    stop();
+    const query = input.value.trim().toLowerCase();
+    if (!query || sampleId(query)) return;
+    const run = generation;
+    timer = window.setTimeout(async () => {
+      try {
+        const records = await (index ??= sampleIndex());
+        if (run !== generation || !dialog.open) return;
+        const matches = records.filter(
+          (record) => record.uid.toLowerCase().startsWith(query) || record.name.toLowerCase().includes(query),
+        );
+        matches.sort(
+          (a, b) => Number(b.uid.toLowerCase().startsWith(query)) - Number(a.uid.toLowerCase().startsWith(query)),
+        );
+        for (const record of matches.slice(0, 8)) {
+          const option = document.createElement('div');
+          option.id = 'scan-option-' + record.uid;
+          option.dataset.id = record.uid;
+          option.setAttribute('role', 'option');
+          option.setAttribute('aria-selected', 'false');
+          const code = document.createElement('code');
+          code.textContent = record.uid;
+          option.append(record.name, code);
+          option.onclick = () => choose(option);
+          list.append(option);
+        }
+        list.hidden = matches.length === 0;
+        input.setAttribute('aria-expanded', String(!list.hidden));
+        if (list.hidden) status.textContent = copy.empty!;
+      } catch {
+        if (run === generation) index = undefined;
+      }
+    }, 150);
+  };
+  input.onkeydown = (event) => {
+    if (list.hidden) return;
+    const options = Array.from(list.children);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dismiss();
+    } else if (event.key === 'Enter' && selected >= 0) {
+      event.preventDefault();
+      choose(options[selected]);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      selected =
+        selected < 0 ? (step === 1 ? 0 : options.length - 1) : (selected + step + options.length) % options.length;
+      options.forEach((option, i) => option.setAttribute('aria-selected', String(i === selected)));
+      input.setAttribute('aria-activedescendant', options[selected].id);
+      options[selected].scrollIntoView({ block: 'nearest' });
+    }
+  };
   form.onsubmit = (event) => {
     event.preventDefault();
     const id = sampleId(input.value);
@@ -161,6 +244,7 @@ export function setupScanner() {
   };
   dialog.addEventListener('close', () => {
     stop();
+    index = undefined;
     form.reset();
   });
   const lifecycle = new AbortController();

@@ -275,6 +275,24 @@ showpage
       await page.goto(origin + '/settings/record-print');
       await page.locator('[data-remove-logo]').click();
       await page.locator('[data-logo-preview]').waitFor({ state: 'hidden' });
+      await page.goto(origin + '/samples');
+      await page.locator('[data-dialog="scan"]').first().click();
+      const code = page.locator('#scan input[name=id]');
+      const options = page.locator('#scan-options [role=option]');
+      await code.fill(example.uid.slice(0, 8).toLowerCase());
+      await options.first().waitFor();
+      await code.press('ArrowDown');
+      await code.press('Enter');
+      assert.equal(await code.inputValue(), example.uid);
+      assert.equal(await options.count(), 0);
+      await code.fill('stf50');
+      const portion = options.filter({ hasText: 'SANS' });
+      const portionId = await portion.locator('code').innerText();
+      await portion.click();
+      assert.equal(await code.inputValue(), portionId);
+      await page.locator('#scan button[type=submit]').click();
+      await page.waitForURL(origin + '/samples/record?id=' + portionId);
+      await page.locator('.sample-portion[data-current]').waitFor();
       assert.deepEqual(errors, []);
     } finally {
       await page.close();
