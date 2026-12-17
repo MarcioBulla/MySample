@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { createMySampleServer } from '../server/index.mjs';
+
+export async function checkSampleSheet(browser) {
+  const directory = await mkdtemp(join(tmpdir(), 'mysample-sheet-'));
+  const appRoot = new URL('../', import.meta.url);
+  let app, origin, credentials, cookie;
+
+  try {
+    const probe = createServer();
+    await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+    const port = probe.address().port;
+    await new Promise((resolve) => probe.close(resolve));
+    origin = `http://127.0.0.1:${port}`;
+    app = createMySampleServer({
+      directory,
+      webRoot: fileURLToPath(new URL('dist/', appRoot)),
+      publicOrigin: 'https://mysample.marciobulla.com',
+      localOrigin: origin,
+    });
+    await new Promise((resolve) => app.listen(port, '127.0.0.1', resolve));
+    credentials = { username: 'sheet-test', password: 'temporary-sheet-test-password' };
+    const token = (await readFile(join(directory, 'bootstrap-token'), 'utf8')).trim();
+    const setup = await fetch(origin + '/api/auth/setup', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ ...credentials, token }),
+    });
+    assert.equal(setup.status, 201);
+    cookie = setup.headers.get('set-cookie').split(';')[0];
+    const page = await browser.newPage({ acceptDownloads: true });
+    page.setDefaultTimeout(8500);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    try {
+      const create = async (title, blocks) => {
+        const response = await fetch(origin + '/api/samples', {
+          method: 'POST',
+          headers: { origin, cookie, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            title,
+            tag: 'SAXS',
+            lin: 'LIN001',
+            author: 'Test',
+            label_date: '2026-12-16',
+            blocks,
+          }),
+        });
+        assert.equal(
+          response.status,
+          201,
+          await response
+            .clone()
+            .text()
+            .then((t) => t.slice(0, 90)),
+        );
+        return (await response.json()).sample;
+      };
+      const lots = await create(
+        'OVER-80',
+        Array.from({ length: 81 }, (_, i) => ({ type: 'portion', value: 'P' + i })),
+      );
+      assert.equal(new Set(lots.blocks.map((b) => b.portionUid)).size, 81);
+      const empty = await create('TEST-EMPTY-001', []);
+      const longText = 'Synthetic note '.repeat(300);
+      const many = await create('TEST-MANY-001', [
+        { type: 'text', value: longText },
+        {
+          type: 'furnaceRamp',
+          title: 'Ramp test',
+          value: JSON.stringify([
+            { time: '00:00:00', temperature: 25 },
+            { time: '00:10:00', temperature: 125 },
+          ]),
+        },
+        ...Array.from({ length: 24 }, (_, i) => ({
+          type: 'portion',
+          value: `P-${String(i + 1).padStart(2, '0')}`,
+        })),
+      ]);
+      const logo = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 280;
+        canvas.height = 100;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#00645f';
+        ctx.fillRect(0, 0, 280, 100);
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 36px sans-serif';
+        ctx.fillText('MySample', 40, 62);
+        return canvas.toDataURL();
+      });
+      const example = await create('STF50-asdf', [
+        { type: 'text', value: 'Thermal cycle and sample preparation. [Reference](https://example.org/)' },
+        {
+          type: 'furnaceRamp',
+          title: 'Thermal cycle',
+          value: JSON.stringify([
+            { time: '00:00:00', temperature: 25 },
+            { time: '00:08:20', temperature: 50 },
+            { time: '01:31:40', temperature: 1000 },
+            { time: '02:55:00', temperature: 1000 },
+            { time: '03:50:00', temperature: 25 },
+          ]),
+        },
+        { type: 'portion', value: 'SANS', tag: 'SANS', lin: 'L01', label_date: '2026-12-15' },
+        { type: 'text', value: 'Independent note A.' },
+        { type: 'attachment', name: 'data', extension: '.txt', value: 'YWJj' },
+        { type: 'portion', value: 'DRX', tag: 'DRX', lin: 'L02', label_date: '2026-12-16' },
+        { type: 'text', value: 'Independent note B.' },
+        { type: 'text', value: '| Time | Value |\n| --- | --- |\n| 12 | 17 |\n\n$$E=mc^2$$' },
+        { type: 'image', value: logo },
+      ]);
+      const long = await create('LONG-' + 'A'.repeat(133), [
+        { type: 'text', value: '- First\n- Second' },
+        {
+          type: 'calculation',
+          batchScale: 1,
+          rows: [{ reagent: 'Water', formula: 'H2O', molarMass: 18.015, stoichiometricRatio: 1, purity: 100 }],
+        },
+      ]);
+      assert.equal((await fetch(origin + '/api/samples/' + example.uid)).status, 401);
+      assert.equal(
+        (await fetch(origin + '/samples/record?id=' + example.uid, { redirect: 'manual' })).status,
+        303,
+      );
+      for (const [sample, prefix] of [
+        [empty, ''],
+        [many, '/en'],
+        [example, ''],
+        [long, '/es'],
+      ]) {
+        await page
+          .context()
+          .addCookies([{ name: cookie.split('=')[0], value: cookie.split('=')[1], url: origin, httpOnly: true }]);
+        if (sample === example)
+          await page.evaluate((src) => localStorage.setItem('mysample-record-print-logo', src), logo);
+        await page.goto(origin + prefix + '/samples/record?id=' + sample.uid);
+        await page.locator('[data-note-reader]').waitFor({ state: 'visible' });
+        assert.equal(
+          await page.locator('.sheet-header img').count(),
+          Number(sample === example || sample === long),
+        );
+        assert.equal(
+          await page.locator('.sheet-header a').first().getAttribute('href'),
+          origin + prefix + '/samples/record?id=' + sample.uid,
+        );
+        const portionCount = await page.locator('[data-note-reader] .sample-portion').count();
+        assert.equal(portionCount, sample === many ? 24 : sample === example ? 2 : 0);
+        assert.equal(await page.locator('.sheet-links a').count(), portionCount);
+        if (sample === long) assert.equal(await page.locator('.sheet-notes table').count(), 1);
+        if (sample === example) {
+          assert.equal(
+            await page.locator('[data-note-reader] .sample-portion').first().locator('a[download]').count(),
+            1,
+          );
+          assert.equal(
+            await page.locator('[data-note-reader] .sample-portion').last().locator('table').count(),
+            1,
+          );
+          assert.equal(
+            await page.locator('[data-note-reader] .sample-portion').last().locator('.katex').count(),
+            1,
+          );
+          assert.equal(await page.locator('.sheet-main table').count(), 0);
+        }
+        if (sample === many) {
+          assert.ok((await page.locator('[data-note-reader]').innerText()).includes(longText.slice(0, 80)));
+          assert.ok(await page.locator('[data-note-reader] .furnace-ramp-chart').count());
+        }
+        if (sample === example) {
+          const originalIds = await page
+            .locator('.scientific-sheet section[id]')
+            .evaluateAll((nodes) => nodes.map((n) => n.id));
+          await page.locator('.sheet-links a').last().click();
+          await page.locator('.sample-portion[data-current]').waitFor();
+          assert.deepEqual(
+            await page.locator('.scientific-sheet section[id]').evaluateAll((nodes) => nodes.map((n) => n.id)),
+            originalIds,
+          );
+          assert.equal(
+            await page.locator('.sheet-header a').last().getAttribute('href'),
+            origin + '/samples/record?id=' + sample.uid,
+          );
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const button = page.locator('[data-print-record]');
+        await button.waitFor({ state: 'visible' });
+        const download = page.waitForEvent('download');
+        await button.click();
+        const pdf = await download;
+        assert.match(pdf.suggestedFilename(), /\.pdf$/i);
+        const bytes = await readFile(await pdf.path());
+        assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+        const pages = bytes.toString('latin1').match(/\/Type \/Page\b/g)?.length;
+        if (sample === empty) assert.equal(pages, 1);
+        if (sample === many) assert.ok(pages > 2);
+        if (process.env.SHEET_OUTPUT)
+          await pdf.saveAs(join(process.env.SHEET_OUTPUT, sample.title.slice(0, 34) + '.pdf'));
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  } finally {
+    if (app?.listening) await new Promise((resolve) => app.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  }
+}

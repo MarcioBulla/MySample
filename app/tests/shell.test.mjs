@@ -1,3 +1,4 @@
+import { checkSampleSheet } from './sample-sheet.mjs';
 import { fileURLToPath } from "node:url";
 import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -799,3 +800,5 @@ test('localized static routes set the document language and preserve the current
     await page.getByRole('heading', { level: 1, name: settings, exact: true }).waitFor();
   }
 }));
+
+test('saved sheets export authenticated A4 documents across locales and portions', () => checkSampleSheet(browser));
